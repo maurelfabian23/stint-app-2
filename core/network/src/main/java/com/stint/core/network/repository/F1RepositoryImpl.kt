@@ -25,9 +25,11 @@ import kotlinx.coroutines.flow.flow
 import java.time.Duration
 import java.time.Instant
 
-class F1RepositoryImpl(
-    private val client: HttpClient = StintHttpClient.client
+class F1RepositoryImpl internal constructor(
+    private val client: HttpClient
 ) : F1Repository {
+
+    constructor() : this(StintHttpClient.client)
 
     override fun getHomeDashboardStream(): Flow<Result<HomeDashboardData>> = flow {
         coroutineScope {

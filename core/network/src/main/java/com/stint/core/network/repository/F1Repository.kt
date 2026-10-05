@@ -14,4 +14,9 @@ interface F1Repository {
     suspend fun getDriverLeader(): DriverStanding?
     suspend fun getConstructorLeader(): ConstructorStanding?
     suspend fun getLastRaceSummary(): Pair<String, List<RaceResult>>?
+
+    companion object {
+        fun create(): F1Repository = F1RepositoryImpl()
+    }
 }
+
