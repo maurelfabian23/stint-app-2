@@ -28,29 +28,43 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Decode Signing Keystore
-        id: decode_keystore
+      - name: Setup Signing Keystore
+        id: setup_keystore
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$SIGNING_KEY" ]; then
             echo "$SIGNING_KEY" | base64 --decode > app/release.keystore
-            echo "keystore_decoded=true" >> $GITHUB_OUTPUT
-            echo "Production keystore decoded successfully."
+            echo "KEYSTORE_PATH=${{ github.workspace }}/app/release.keystore" >> $GITHUB_ENV
+            echo "KEY_STORE_PASSWORD=$KEY_STORE_PASSWORD" >> $GITHUB_ENV
+            echo "ALIAS=$ALIAS" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> $GITHUB_ENV
+            echo "Production keystore configured successfully."
           else
-            echo "keystore_decoded=false" >> $GITHUB_OUTPUT
-            echo "SIGNING_KEY secret not found. Using debug signing fallback for release testing."
+            echo "SIGNING_KEY secret not found. Generating automated CI fallback keystore..."
+            keytool -genkeypair -v \
+              -keystore app/release.keystore \
+              -alias stint_ci_key \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass stint_ci_secret \
+              -keypass stint_ci_secret \
+              -dname "CN=Stint CI, OU=Mobile, O=Stint, L=Madrid, ST=Madrid, C=ES"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/app/release.keystore" >> $GITHUB_ENV
+            echo "KEY_STORE_PASSWORD=stint_ci_secret" >> $GITHUB_ENV
+            echo "ALIAS=stint_ci_key" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=stint_ci_secret" >> $GITHUB_ENV
+            echo "Fallback CI keystore created and registered."
           fi
 
       - name: Grant Execute Permission for Gradlew
         run: chmod +x gradlew
 
       - name: Assemble Release APK
-        env:
-          KEYSTORE_PATH: ${{ github.workspace }}/app/release.keystore
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          ALIAS: ${{ secrets.ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload Release APK as Artifact

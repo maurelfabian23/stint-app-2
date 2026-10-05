@@ -28,18 +28,21 @@ android {
             val keyAlias = System.getenv("ALIAS") ?: System.getenv("KEY_ALIAS")
             val keyPassword = System.getenv("KEY_PASSWORD")
 
-            if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
-                storeFile = file(keystorePath)
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+            val explicitKeystore = if (!keystorePath.isNullOrBlank()) file(keystorePath) else file("release.keystore")
+
+            if (explicitKeystore.exists()) {
+                storeFile = explicitKeystore
+                storePassword = keystorePassword ?: "stint_ci_secret"
+                this.keyAlias = keyAlias ?: "stint_ci_key"
+                this.keyPassword = keyPassword ?: keystorePassword ?: "stint_ci_secret"
             } else {
-                // Fallback automático al keystore de debug para permitir probar Release sin configurar secretos
                 val debugConfig = getByName("debug")
-                storeFile = debugConfig.storeFile
-                storePassword = debugConfig.storePassword
-                this.keyAlias = debugConfig.keyAlias
-                this.keyPassword = debugConfig.keyPassword
+                if (debugConfig.storeFile?.exists() == true) {
+                    storeFile = debugConfig.storeFile
+                    storePassword = debugConfig.storePassword
+                    this.keyAlias = debugConfig.keyAlias
+                    this.keyPassword = debugConfig.keyPassword
+                }
             }
         }
     }
@@ -47,7 +50,12 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            val releaseConfig = signingConfigs.getByName("release")
+            signingConfig = if (releaseConfig.storeFile != null && releaseConfig.storeFile!!.exists()) {
+                releaseConfig
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
