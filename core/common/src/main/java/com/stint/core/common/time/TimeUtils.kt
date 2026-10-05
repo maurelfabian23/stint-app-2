@@ -20,7 +20,7 @@ object TimeUtils {
                 LocalTime.MIDNIGHT
             }
             ZonedDateTime.of(date, time, ZoneOffset.UTC).toInstant()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
@@ -29,7 +29,7 @@ object TimeUtils {
         if (isoStr.isNullOrBlank()) return null
         return try {
             Instant.parse(isoStr.trim())
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }

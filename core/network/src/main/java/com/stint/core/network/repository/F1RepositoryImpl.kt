@@ -49,7 +49,7 @@ class F1RepositoryImpl(
             if (nextGp != null && nextGp.sessions.isNotEmpty()) {
                 val sortedSessions = nextGp.sessions
                     .filter { it.startTime != null }
-                    .sortedBy { it.startTime }
+                    .sortedBy { it.startTime ?: Instant.MAX }
 
                 val upcomingSession = sortedSessions.firstOrNull { session ->
                     val start = session.startTime ?: return@firstOrNull false
@@ -102,7 +102,7 @@ class F1RepositoryImpl(
                 val raceEndTime = (gp.raceInstant ?: Instant.MIN).plus(Duration.ofHours(3))
                 now.isBefore(raceEndTime)
             } ?: mappedRaces.lastOrNull()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
@@ -127,7 +127,7 @@ class F1RepositoryImpl(
                 constructorId = constructor?.constructorId ?: "",
                 constructorName = constructor?.name ?: ""
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
@@ -146,7 +146,7 @@ class F1RepositoryImpl(
                 name = standingDto.Constructor.name,
                 nationality = standingDto.Constructor.nationality ?: ""
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
@@ -174,7 +174,7 @@ class F1RepositoryImpl(
                 )
             }
             Pair(race.raceName, results)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             null
         }
     }
@@ -269,7 +269,7 @@ class F1RepositoryImpl(
             raceDate = dto.date,
             raceTime = dto.time,
             raceInstant = raceInstant,
-            sessions = sessions.sortedBy { it.startTime }
+            sessions = sessions.sortedBy { it.startTime ?: Instant.MAX }
         )
     }
 }

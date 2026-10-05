@@ -46,8 +46,6 @@ fun StintApp(
                 )
             }
         },
-        containerColor = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = modifier.fillMaxSize()
     ) {
         Crossfade(
