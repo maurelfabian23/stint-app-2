@@ -148,7 +148,8 @@ class F1RepositoryImpl internal constructor(
                 wins = standingDto.wins.toIntOrNull() ?: 0,
                 constructorId = standingDto.Constructor.constructorId,
                 name = standingDto.Constructor.name,
-                nationality = standingDto.Constructor.nationality ?: ""
+                nationality = standingDto.Constructor.nationality ?: "",
+                logoUrl = ConstructorLogos.getLogoUrl(standingDto.Constructor.constructorId)
             )
         } catch (e: Exception) {
             null
@@ -372,7 +373,8 @@ class F1RepositoryImpl internal constructor(
                 constructorId = constructorId,
                 name = dto.Constructor.name,
                 nationality = dto.Constructor.nationality ?: "",
-                poles = poles
+                poles = poles,
+                logoUrl = ConstructorLogos.getLogoUrl(constructorId)
             )
         }
     }

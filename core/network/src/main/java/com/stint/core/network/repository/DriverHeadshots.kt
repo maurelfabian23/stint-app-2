@@ -6,15 +6,28 @@ package com.stint.core.network.repository
  */
 object DriverHeadshots {
 
-    // Verified high-resolution portrait for Arvid Lindblad (Red Bull / Racing Bulls rookie)
+    // Verified high-resolution portrait for Arvid Lindblad (Red Bull / Racing Bulls athlete CDN)
+    // Directly accessible by Android OkHttp/Coil (HTTP 200 OK) without user-agent restrictions
     private const val LINDBLAD_HEADSHOT =
-        "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Arvid_Lindblad_at_the_Red_Bull_Fan_Zone_%E2%80%93_Crown_Riverwalk%2C_Melbourne_%28028A7869%29_%28cropped%29.jpg/500px-Arvid_Lindblad_at_the_Red_Bull_Fan_Zone_%E2%80%93_Crown_Riverwalk%2C_Melbourne_%28028A7869%29_%28cropped%29.jpg"
+        "https://img.redbull.com/images/c_crop,x_2298,y_0,h_5352,w_3211/c_fill,w_486,h_810/q_auto,f_auto/redbullcom/2026/3/26/edwxecx3ltqzxpmxrkcn/arvid-lindblad-race-suit-qualifying-china-f1"
 
     private const val TSUNODA_HEADSHOT =
         "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/Y/YUKTSU01_Yuki_Tsunoda/yuktsu01.png.transform/1col/image.png"
 
     private const val DOOHAN_HEADSHOT =
         "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/J/JACDOO01_Jack_Doohan/jacdoo01.png.transform/1col/image.png"
+
+    private const val ZHOU_HEADSHOT =
+        "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/G/GUAZHO01_Guanyu_Zhou/guazho01.png.transform/1col/image.png"
+
+    private const val MAGNUSSEN_HEADSHOT =
+        "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/K/KEVMAG01_Kevin_Magnussen/kevmag01.png.transform/1col/image.png"
+
+    private const val RICCIARDO_HEADSHOT =
+        "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/D/DANRIC01_Daniel_Ricciardo/danric01.png.transform/1col/image.png"
+
+    private const val SARGEANT_HEADSHOT =
+        "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LOGSAR01_Logan_Sargeant/logsar01.png.transform/1col/image.png"
 
     private val FALLBACK_HEADSHOTS: Map<String, String> = mapOf(
         // Arvid Lindblad (#41, LIN)
@@ -140,7 +153,30 @@ object DriverHeadshots {
         // Sergio Pérez (#11, PER)
         "perez" to "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/S/SERPER01_Sergio_Perez/serper01.png.transform/1col/image.png",
         "11" to "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/S/SERPER01_Sergio_Perez/serper01.png.transform/1col/image.png",
-        "per" to "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/S/SERPER01_Sergio_Perez/serper01.png.transform/1col/image.png"
+        "per" to "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/S/SERPER01_Sergio_Perez/serper01.png.transform/1col/image.png",
+
+        // Guanyu Zhou (#24, ZHO)
+        "zhou" to ZHOU_HEADSHOT,
+        "guanyu_zhou" to ZHOU_HEADSHOT,
+        "24" to ZHOU_HEADSHOT,
+        "zho" to ZHOU_HEADSHOT,
+
+        // Kevin Magnussen (#20, MAG)
+        "magnussen" to MAGNUSSEN_HEADSHOT,
+        "kevin_magnussen" to MAGNUSSEN_HEADSHOT,
+        "20" to MAGNUSSEN_HEADSHOT,
+        "mag" to MAGNUSSEN_HEADSHOT,
+
+        // Daniel Ricciardo (#3, RIC)
+        "ricciardo" to RICCIARDO_HEADSHOT,
+        "daniel_ricciardo" to RICCIARDO_HEADSHOT,
+        "ric" to RICCIARDO_HEADSHOT,
+
+        // Logan Sargeant (#2, SAR)
+        "sargeant" to SARGEANT_HEADSHOT,
+        "logan_sargeant" to SARGEANT_HEADSHOT,
+        "2" to SARGEANT_HEADSHOT,
+        "sar" to SARGEANT_HEADSHOT
     )
 
     /**
