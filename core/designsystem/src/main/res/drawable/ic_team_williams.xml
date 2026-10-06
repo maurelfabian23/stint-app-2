@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Williams Outer Frame / Chevron Shape -->
+    <!-- Left Wing of W -->
+    <path
+        android:fillColor="#64C4FF"
+        android:pathData="M 6,10 L 14,38 L 19,38 L 13,10 Z" />
+
+    <!-- Center Apex of W -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 18,10 L 24,32 L 30,10 L 25,10 L 24,16 L 23,10 Z" />
+
+    <!-- Right Wing of W -->
+    <path
+        android:fillColor="#64C4FF"
+        android:pathData="M 35,10 L 29,38 L 34,38 L 42,10 Z" />
+
+    <!-- Williams Navy Lower Connectors -->
+    <path
+        android:fillColor="#041E42"
+        android:pathData="M 14,35 L 24,37 L 34,35 L 34,38 L 14,38 Z" />
+
+    <!-- Williams Cyan Arrow Accent -->
+    <path
+        android:fillColor="#00A0DE"
+        android:pathData="M 21,20 L 24,28 L 27,20 L 24,23 Z" />
+</vector>

@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Racing Shield Base -->
+    <path
+        android:fillColor="#1E1F2B"
+        android:strokeColor="#FF1E00"
+        android:strokeWidth="1.5"
+        android:pathData="M 10,6 L 38,6 C 38,6 40,26 24,42 C 8,26 10,6 10,6 Z" />
+
+    <!-- Checkered Pattern Tiles inside Shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 16,14 L 24,14 L 24,20 L 16,20 Z
+                         M 24,20 L 32,20 L 32,26 L 24,26 Z
+                         M 18,26 L 24,26 L 24,32 L 20,32 Z" />
+    <path
+        android:fillColor="#FF1E00"
+        android:pathData="M 24,14 L 32,14 L 32,20 L 24,20 Z
+                         M 16,20 L 24,20 L 24,26 L 16,26 Z
+                         M 24,26 L 30,26 L 28,32 L 24,32 Z" />
+</vector>

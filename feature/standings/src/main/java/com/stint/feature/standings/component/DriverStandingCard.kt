@@ -17,9 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -240,8 +244,15 @@ fun DriverStandingCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = "Victorias",
+                        modifier = Modifier.size(13.dp),
+                        tint = F1GoldAccent
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "🏆 ${driver.wins} ${if (driver.wins == 1) "victoria" else "victorias"}",
+                        text = "${driver.wins} ${if (driver.wins == 1) "victoria" else "victorias"}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp
@@ -255,8 +266,15 @@ fun DriverStandingCard(
                         color = MaterialTheme.colorScheme.outline
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.Timer,
+                        contentDescription = "Pole positions",
+                        modifier = Modifier.size(13.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "⏱️ ${driver.poles} ${if (driver.poles == 1) "pole position" else "pole positions"}",
+                        text = "${driver.poles} ${if (driver.poles == 1) "pole position" else "pole positions"}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp

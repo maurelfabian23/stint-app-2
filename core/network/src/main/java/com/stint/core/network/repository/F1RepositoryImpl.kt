@@ -310,10 +310,21 @@ class F1RepositoryImpl internal constructor(
             val familyName = dto.Driver.familyName
             val driverId = dto.Driver.driverId
 
-            val headshot = (if (driverNumber.isNotBlank()) headshotMap[driverNumber] else null)
+            val rawHeadshot = (if (driverNumber.isNotBlank()) headshotMap[driverNumber] else null)
                 ?: headshotMap[code.lowercase().trim()]
                 ?: headshotMap[driverId.lowercase().trim()]
                 ?: headshotMap[familyName.lowercase().trim()]
+
+            val headshot = if (DriverHeadshots.isBrokenHeadshotUrl(rawHeadshot)) {
+                DriverHeadshots.getHeadshotUrl(
+                    driverId = driverId,
+                    permanentNumber = driverNumber,
+                    code = code,
+                    familyName = familyName
+                )
+            } else {
+                rawHeadshot
+            }
 
             val poles = driverPoles[driverId] ?: 0
 
@@ -408,7 +419,7 @@ class F1RepositoryImpl internal constructor(
             val map = mutableMapOf<String, String>()
             for (d in drivers) {
                 val url = d.headshot_url
-                if (!url.isNullOrBlank()) {
+                if (!url.isNullOrBlank() && !DriverHeadshots.isBrokenHeadshotUrl(url)) {
                     d.driver_number?.let { map[it.toString()] = url }
                     d.name_acronym?.let { map[it.lowercase().trim()] = url }
                     d.last_name?.let { map[it.lowercase().trim()] = url }

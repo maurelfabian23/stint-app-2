@@ -29,5 +29,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     api(libs.bundles.ktor)
+
+    testImplementation(libs.junit)
 }
 

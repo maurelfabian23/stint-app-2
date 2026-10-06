@@ -64,10 +64,11 @@ class StandingsTest {
         )
 
         assertEquals(0, standing.poles)
+        assertNull(standing.logoUrl)
     }
 
     @Test
-    fun constructorStanding_customPoles_isPreserved() {
+    fun constructorStanding_customPolesAndLogo_arePreserved() {
         val standing = ConstructorStanding(
             position = 1,
             positionText = "1",
@@ -76,10 +77,12 @@ class StandingsTest {
             constructorId = "mercedes",
             name = "Mercedes",
             nationality = "German",
-            poles = 5
+            poles = 5,
+            logoUrl = "https://example.com/mercedes_logo.png"
         )
 
         assertEquals(5, standing.poles)
+        assertEquals("https://example.com/mercedes_logo.png", standing.logoUrl)
     }
 
     @Test
@@ -106,7 +109,7 @@ class StandingsTest {
     }
 
     @Test
-    fun constructorStanding_copy_allowsUpdatingPoles() {
+    fun constructorStanding_copy_allowsUpdatingPolesAndLogo() {
         val base = ConstructorStanding(
             position = 1,
             positionText = "1",
@@ -117,8 +120,9 @@ class StandingsTest {
             nationality = "German"
         )
 
-        val updated = base.copy(poles = 7)
+        val updated = base.copy(poles = 7, logoUrl = "https://example.com/logo.png")
         assertEquals(7, updated.poles)
+        assertEquals("https://example.com/logo.png", updated.logoUrl)
         assertEquals(base.name, updated.name)
     }
 }

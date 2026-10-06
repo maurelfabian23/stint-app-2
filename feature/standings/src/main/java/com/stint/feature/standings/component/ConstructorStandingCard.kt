@@ -14,9 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -28,12 +32,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.TeamColors
+import com.stint.core.designsystem.theme.TeamLogos
 import com.stint.core.model.ConstructorStanding
 
 @Composable
@@ -105,22 +115,36 @@ fun ConstructorStandingCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Team icon / badge container
-                Box(
+                // Official Team Crest / Shield
+                val logoResId = TeamLogos.forConstructor(constructor.constructorId)
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(constructor.logoUrl ?: logoResId)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "${constructor.name} Escudo Oficial",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(teamColor.copy(alpha = 0.15f))
-                        .border(1.dp, teamColor.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = teamColor
-                    )
-                }
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(teamColor.copy(alpha = 0.12f))
+                        .border(1.5.dp, teamColor.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .padding(6.dp),
+                    loading = {
+                        Image(
+                            painter = painterResource(id = logoResId),
+                            contentDescription = "${constructor.name} Escudo Oficial",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    },
+                    error = {
+                        Image(
+                            painter = painterResource(id = logoResId),
+                            contentDescription = "${constructor.name} Escudo Oficial",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                )
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -192,8 +216,15 @@ fun ConstructorStandingCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = "Victorias",
+                        modifier = Modifier.size(13.dp),
+                        tint = F1GoldAccent
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "🏆 ${constructor.wins} ${if (constructor.wins == 1) "victoria" else "victorias"}",
+                        text = "${constructor.wins} ${if (constructor.wins == 1) "victoria" else "victorias"}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp
@@ -207,8 +238,15 @@ fun ConstructorStandingCard(
                         color = MaterialTheme.colorScheme.outline
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.Timer,
+                        contentDescription = "Pole positions",
+                        modifier = Modifier.size(13.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "⏱️ ${constructor.poles} ${if (constructor.poles == 1) "pole position" else "pole positions"}",
+                        text = "${constructor.poles} ${if (constructor.poles == 1) "pole position" else "pole positions"}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp

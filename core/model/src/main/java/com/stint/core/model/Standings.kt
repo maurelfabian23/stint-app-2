@@ -27,5 +27,6 @@ data class ConstructorStanding(
     val constructorId: String,
     val name: String,
     val nationality: String,
-    val poles: Int = 0
+    val poles: Int = 0,
+    val logoUrl: String? = null
 )

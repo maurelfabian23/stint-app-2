@@ -1,0 +1,41 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cadillac Crest Shield Outline (Wide geometric shield) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:fillColor="#15151E"
+        android:pathData="M 8,14 L 40,14 L 38,28 L 24,38 L 10,28 Z" />
+
+    <!-- Top Plate (Gold / Amber) -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M 12,17 L 36,17 L 35,21 L 13,21 Z" />
+
+    <!-- Middle Geometric Quadrants -->
+    <!-- Quadrant 1 (Silver) -->
+    <path
+        android:fillColor="#C0C0C0"
+        android:pathData="M 13.5,22 L 23.5,22 L 23.5,28 L 14.5,28 Z" />
+    <!-- Quadrant 2 (Dark Gold / Bronze) -->
+    <path
+        android:fillColor="#996515"
+        android:pathData="M 24.5,22 L 34.5,22 L 33.5,28 L 24.5,28 Z" />
+
+    <!-- Lower Chevron Point -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M 15.5,29 L 32.5,29 L 24,35 Z" />
+
+    <!-- Silver Dividing Crossbars -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="0.8"
+        android:fillColor="#00000000"
+        android:pathData="M 24,17 L 24,35
+                         M 12,21.5 L 36,21.5
+                         M 14,28.5 L 34,28.5" />
+</vector>

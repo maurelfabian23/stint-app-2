@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Haas Red Outer Circle -->
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M 24,4 A 20,20 0 1,0 24,44 A 20,20 0 1,0 24,4 Z" />
+
+    <!-- White Inner Disc -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 24,8 A 16,16 0 1,0 24,40 A 16,16 0 1,0 24,8 Z" />
+
+    <!-- Haas Bold Red "H" -->
+    <!-- Left Stems and Right Stems connected by Crossbar -->
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M 14,14 L 20,14 L 20,21 L 28,21 L 28,14 L 34,14 L 34,34 L 28,34 L 28,27 L 20,27 L 20,34 L 14,34 Z" />
+
+    <!-- American Accent / Corner Notches -->
+    <path
+        android:fillColor="#15151E"
+        android:pathData="M 22,23 L 26,23 L 26,25 L 22,25 Z" />
+</vector>
