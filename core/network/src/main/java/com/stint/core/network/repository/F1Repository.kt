@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.Flow
 
 interface F1Repository {
     fun getHomeDashboardStream(): Flow<Result<HomeDashboardData>>
+    fun getDriverStandingsStream(): Flow<Result<List<DriverStanding>>>
+    fun getConstructorStandingsStream(): Flow<Result<List<ConstructorStanding>>>
+    suspend fun getDriverStandings(): List<DriverStanding>
+    suspend fun getConstructorStandings(): List<ConstructorStanding>
     suspend fun getNextGrandPrix(): GrandPrix?
     suspend fun getDriverLeader(): DriverStanding?
     suspend fun getConstructorLeader(): ConstructorStanding?

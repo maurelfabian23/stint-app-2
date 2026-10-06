@@ -26,20 +26,39 @@ object TeamColors {
     val KickSauber = Color(0xFF52E252)
     val Haas = Color(0xFFB6BABD)
     val RB = Color(0xFF6692FF)
+    val Audi = Color(0xFFF50537)
+    val Cadillac = Color(0xFF909090)
 
     fun forConstructor(constructorId: String?): Color {
-        return when (constructorId?.lowercase()?.trim()) {
+        val id = constructorId?.lowercase()?.trim() ?: return F1Red
+        return when (id) {
             "ferrari" -> Ferrari
             "mercedes" -> Mercedes
-            "red_bull", "redbull" -> RedBull
+            "red_bull", "redbull", "red bull", "red bull racing" -> RedBull
             "mclaren" -> McLaren
-            "aston_martin" -> AstonMartin
-            "alpine" -> Alpine
-            "williams" -> Williams
-            "sauber", "kick_sauber" -> KickSauber
-            "haas" -> Haas
-            "rb", "alphatauri" -> RB
-            else -> F1Red
+            "aston_martin", "astonmartin", "aston martin", "aston martin f1 team" -> AstonMartin
+            "alpine", "alpine f1 team" -> Alpine
+            "williams", "williams racing" -> Williams
+            "sauber", "kick_sauber", "kick sauber", "kick", "stake" -> KickSauber
+            "haas", "haas_f1_team", "haas f1 team" -> Haas
+            "rb", "alphatauri", "racing_bulls", "racing bulls", "rb f1 team", "vcarb" -> RB
+            "audi", "audi f1 team" -> Audi
+            "cadillac", "cadillac f1 team" -> Cadillac
+            else -> when {
+                id.contains("ferrari") -> Ferrari
+                id.contains("mercedes") -> Mercedes
+                id.contains("red bull") || id.contains("redbull") -> RedBull
+                id.contains("mclaren") -> McLaren
+                id.contains("aston") -> AstonMartin
+                id.contains("alpine") -> Alpine
+                id.contains("williams") -> Williams
+                id.contains("sauber") || id.contains("kick") || id.contains("stake") -> KickSauber
+                id.contains("haas") -> Haas
+                id.contains("audi") -> Audi
+                id.contains("cadillac") -> Cadillac
+                id.contains("racing bulls") || id.contains("alphatauri") || id.contains("vcarb") -> RB
+                else -> F1Red
+            }
         }
     }
 }

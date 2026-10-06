@@ -202,3 +202,36 @@ data class FastestLapDto(
 data class FastestLapTimeDto(
     val time: String? = null
 )
+
+@Serializable
+data class JolpicaQualifyingResponse(
+    val MRData: QualifyingMRData
+)
+
+@Serializable
+data class QualifyingMRData(
+    val RaceTable: QualifyingRaceTableDto
+)
+
+@Serializable
+data class QualifyingRaceTableDto(
+    val season: String? = null,
+    val Races: List<QualifyingRaceDto> = emptyList()
+)
+
+@Serializable
+data class QualifyingRaceDto(
+    val season: String? = null,
+    val round: String? = null,
+    val raceName: String? = null,
+    val QualifyingResults: List<QualifyingResultItemDto> = emptyList()
+)
+
+@Serializable
+data class QualifyingResultItemDto(
+    val number: String? = null,
+    val position: String? = null,
+    val Driver: DriverDto? = null,
+    val Constructor: ConstructorDto? = null
+)
+

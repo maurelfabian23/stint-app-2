@@ -12,7 +12,9 @@ data class DriverStanding(
     val familyName: String,
     val nationality: String,
     val constructorId: String,
-    val constructorName: String
+    val constructorName: String,
+    val poles: Int = 0,
+    val headshotUrl: String? = null
 ) {
     val fullName: String get() = "$givenName $familyName"
 }
@@ -24,5 +26,6 @@ data class ConstructorStanding(
     val wins: Int,
     val constructorId: String,
     val name: String,
-    val nationality: String
+    val nationality: String,
+    val poles: Int = 0
 )
