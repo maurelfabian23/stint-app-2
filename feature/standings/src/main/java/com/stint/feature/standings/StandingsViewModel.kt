@@ -1,0 +1,76 @@
+package com.stint.feature.standings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.stint.core.network.repository.F1Repository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class StandingsViewModel(
+    private val repository: F1Repository = F1Repository.create()
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<StandingsUiState>(StandingsUiState.Loading)
+    val uiState: StateFlow<StandingsUiState> = _uiState.asStateFlow()
+
+    private var currentTab = StandingsTab.DRIVERS
+    private var loadJob: Job? = null
+
+    init {
+        loadStandings()
+    }
+
+    fun selectTab(tab: StandingsTab) {
+        currentTab = tab
+        val current = _uiState.value
+        if (current is StandingsUiState.Success) {
+            _uiState.value = current.copy(selectedTab = tab)
+        }
+    }
+
+    fun refresh() {
+        loadStandings(isRefresh = true)
+    }
+
+    private fun loadStandings(isRefresh: Boolean = false) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val currentState = _uiState.value
+            if (isRefresh && currentState is StandingsUiState.Success) {
+                _uiState.value = currentState.copy(isRefreshing = true)
+            } else if (!isRefresh) {
+                _uiState.value = StandingsUiState.Loading
+            }
+
+            try {
+                val driversDeferred = async { repository.getDriverStandings() }
+                val constructorsDeferred = async { repository.getConstructorStandings() }
+
+                val drivers = driversDeferred.await()
+                val constructors = constructorsDeferred.await()
+
+                _uiState.value = StandingsUiState.Success(
+                    drivers = drivers,
+                    constructors = constructors,
+                    selectedTab = currentTab,
+                    isRefreshing = false
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                _uiState.value = StandingsUiState.Error(
+                    e.localizedMessage ?: "No se pudieron cargar las clasificaciones de la F1."
+                )
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel()
+    }
+}
