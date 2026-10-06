@@ -12,8 +12,10 @@ import com.stint.core.model.Session
 import com.stint.core.network.client.StintHttpClient
 import com.stint.core.network.dto.JolpicaConstructorStandingsResponse
 import com.stint.core.network.dto.JolpicaDriverStandingsResponse
+import com.stint.core.network.dto.JolpicaQualifyingResponse
 import com.stint.core.network.dto.JolpicaRaceResponse
 import com.stint.core.network.dto.JolpicaResultsResponse
+import com.stint.core.network.dto.OpenF1DriverDto
 import com.stint.core.network.dto.RaceDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -273,5 +275,150 @@ class F1RepositoryImpl internal constructor(
             raceInstant = raceInstant,
             sessions = sessions.sortedBy { it.startTime ?: Instant.MAX }
         )
+    }
+
+    private var cachedHeadshots: Map<String, String>? = null
+    private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
+
+    override fun getDriverStandingsStream(): Flow<Result<List<DriverStanding>>> = flow {
+        emit(getDriverStandings())
+    }.asResult()
+
+    override fun getConstructorStandingsStream(): Flow<Result<List<ConstructorStanding>>> = flow {
+        emit(getConstructorStandings())
+    }.asResult()
+
+    override suspend fun getDriverStandings(): List<DriverStanding> = coroutineScope {
+        val standingsDeferred = async {
+            client.get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json?limit=100")
+                .body<JolpicaDriverStandingsResponse>()
+        }
+        val polesDeferred = async { fetchPolePositions() }
+        val headshotsDeferred = async { fetchDriverHeadshots() }
+
+        val standingsResponse = standingsDeferred.await()
+        val (driverPoles, _) = polesDeferred.await()
+        val headshotMap = headshotsDeferred.await()
+
+        val standingsList = standingsResponse.MRData.StandingsTable.StandingsLists
+            .firstOrNull()?.DriverStandings ?: emptyList()
+
+        standingsList.map { dto ->
+            val constructor = dto.Constructors.firstOrNull()
+            val driverNumber = dto.Driver.permanentNumber ?: ""
+            val code = dto.Driver.code ?: dto.Driver.familyName.take(3).uppercase()
+            val familyName = dto.Driver.familyName
+            val driverId = dto.Driver.driverId
+
+            val headshot = (if (driverNumber.isNotBlank()) headshotMap[driverNumber] else null)
+                ?: headshotMap[code.lowercase().trim()]
+                ?: headshotMap[driverId.lowercase().trim()]
+                ?: headshotMap[familyName.lowercase().trim()]
+
+            val poles = driverPoles[driverId] ?: 0
+
+            DriverStanding(
+                position = dto.position.toIntOrNull() ?: 1,
+                positionText = dto.positionText ?: dto.position,
+                points = dto.points.toFloatOrNull() ?: 0f,
+                wins = dto.wins.toIntOrNull() ?: 0,
+                driverId = driverId,
+                permanentNumber = driverNumber,
+                code = code,
+                givenName = dto.Driver.givenName,
+                familyName = familyName,
+                nationality = dto.Driver.nationality ?: "",
+                constructorId = constructor?.constructorId ?: "",
+                constructorName = constructor?.name ?: "",
+                poles = poles,
+                headshotUrl = headshot
+            )
+        }
+    }
+
+    override suspend fun getConstructorStandings(): List<ConstructorStanding> = coroutineScope {
+        val standingsDeferred = async {
+            client.get("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json?limit=100")
+                .body<JolpicaConstructorStandingsResponse>()
+        }
+        val polesDeferred = async { fetchPolePositions() }
+
+        val standingsResponse = standingsDeferred.await()
+        val (_, constructorPoles) = polesDeferred.await()
+
+        val standingsList = standingsResponse.MRData.StandingsTable.StandingsLists
+            .firstOrNull()?.ConstructorStandings ?: emptyList()
+
+        standingsList.map { dto ->
+            val constructorId = dto.Constructor.constructorId
+            val poles = constructorPoles[constructorId] ?: 0
+
+            ConstructorStanding(
+                position = dto.position.toIntOrNull() ?: 1,
+                positionText = dto.positionText ?: dto.position,
+                points = dto.points.toFloatOrNull() ?: 0f,
+                wins = dto.wins.toIntOrNull() ?: 0,
+                constructorId = constructorId,
+                name = dto.Constructor.name,
+                nationality = dto.Constructor.nationality ?: "",
+                poles = poles
+            )
+        }
+    }
+
+    private suspend fun fetchPolePositions(forceRefresh: Boolean = false): Pair<Map<String, Int>, Map<String, Int>> {
+        if (!forceRefresh) {
+            cachedPolePositions?.let { return it }
+        }
+        return try {
+            val response: JolpicaQualifyingResponse = client.get("https://api.jolpi.ca/ergast/f1/current/qualifying/1.json?limit=100").body()
+            val driverPoles = mutableMapOf<String, Int>()
+            val constructorPoles = mutableMapOf<String, Int>()
+
+            val races = response.MRData.RaceTable.Races
+            for (race in races) {
+                for (result in race.QualifyingResults) {
+                    if (result.position == "1") {
+                        val dId = result.Driver?.driverId
+                        if (!dId.isNullOrEmpty()) {
+                            driverPoles[dId] = (driverPoles[dId] ?: 0) + 1
+                        }
+
+                        val cId = result.Constructor?.constructorId
+                        if (!cId.isNullOrEmpty()) {
+                            constructorPoles[cId] = (constructorPoles[cId] ?: 0) + 1
+                        }
+                    }
+                }
+            }
+            val resultPair = Pair(driverPoles, constructorPoles)
+            cachedPolePositions = resultPair
+            resultPair
+        } catch (e: Exception) {
+            cachedPolePositions ?: Pair(emptyMap(), emptyMap())
+        }
+    }
+
+    private suspend fun fetchDriverHeadshots(forceRefresh: Boolean = false): Map<String, String> {
+        if (!forceRefresh) {
+            cachedHeadshots?.let { return it }
+        }
+        return try {
+            val drivers: List<OpenF1DriverDto> = client.get("https://api.openf1.org/v1/drivers?session_key=latest").body()
+            val map = mutableMapOf<String, String>()
+            for (d in drivers) {
+                val url = d.headshot_url
+                if (!url.isNullOrBlank()) {
+                    d.driver_number?.let { map[it.toString()] = url }
+                    d.name_acronym?.let { map[it.lowercase().trim()] = url }
+                    d.last_name?.let { map[it.lowercase().trim()] = url }
+                    d.full_name?.let { map[it.lowercase().trim()] = url }
+                }
+            }
+            cachedHeadshots = map
+            map
+        } catch (e: Exception) {
+            cachedHeadshots ?: emptyMap()
+        }
     }
 }

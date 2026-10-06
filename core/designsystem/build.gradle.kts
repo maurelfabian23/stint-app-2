@@ -32,5 +32,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.coil.compose)
 
+    testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)
 }

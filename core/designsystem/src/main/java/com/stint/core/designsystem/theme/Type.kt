@@ -1,20 +1,62 @@
 package com.stint.core.designsystem.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.R
 
+@OptIn(ExperimentalTextApi::class)
 val GoogleSansFlexFamily = FontFamily(
-    Font(R.font.google_sans_flex, weight = FontWeight.Light),
-    Font(R.font.google_sans_flex, weight = FontWeight.Normal),
-    Font(R.font.google_sans_flex, weight = FontWeight.Medium),
-    Font(R.font.google_sans_flex, weight = FontWeight.SemiBold),
-    Font(R.font.google_sans_flex, weight = FontWeight.Bold),
-    Font(R.font.google_sans_flex, weight = FontWeight.Black)
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Thin,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Thin.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.ExtraLight,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.ExtraLight.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Light,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Light.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Normal.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Medium.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.SemiBold.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Bold.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.ExtraBold.weight))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Black.weight))
+    )
 )
 
 val StintTypography = Typography(
