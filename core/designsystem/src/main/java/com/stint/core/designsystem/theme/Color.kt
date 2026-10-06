@@ -4,13 +4,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// F1 Brand Colors
-val F1Red = Color(0xFFE10600)
-val F1RedDark = Color(0xFFB30400)
-val F1DarkAsphalt = Color(0xFF0F1015)
-val F1Carbon = Color(0xFF16181F)
-val F1SurfaceVariantDark = Color(0xFF222531)
-val F1CardBorderDark = Color(0xFF2E3344)
+// F1 Brand Colors Oficiales
+val F1Red = Color(0xFFFF1E00)
+val F1RedDark = Color(0xFFCC1800)
+val F1DarkAsphalt = Color(0xFF15151E)
+val F1Carbon = Color(0xFF1E1F2B)
+val F1SurfaceVariantDark = Color(0xFF262837)
+val F1CardBorderDark = Color(0xFF32364A)
 val F1GoldAccent = Color(0xFFFFB800)
 val F1GreenLive = Color(0xFF00E676)
 
