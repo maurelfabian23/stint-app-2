@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 import java.time.Instant
 
 @Serializable
-private data class SessionEntity(
+internal data class SessionEntity(
     val id: String,
     val name: String,
     val shortName: String,

@@ -32,9 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -188,16 +188,16 @@ fun SessionDetailBottomSheet(
 
             // Day Selector Tabs
             if (availableDates.size > 1) {
-                PrimaryTabRow(
-                    selectedTabIndex = selectedTabIndex.coerceIn(0, availableDates.size - 1),
+                val safeTabIndex = selectedTabIndex.coerceIn(0, availableDates.size - 1)
+                TabRow(
+                    selectedTabIndex = safeTabIndex,
                     containerColor = Color.Transparent,
                     contentColor = F1Red,
                     indicator = { tabPositions ->
-                        if (selectedTabIndex in tabPositions.indices) {
-                            TabRowDefaults.PrimaryIndicator(
-                                modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                                color = F1Red,
-                                width = 36.dp
+                        if (safeTabIndex in tabPositions.indices) {
+                            TabRowDefaults.SecondaryIndicator(
+                                modifier = Modifier.tabIndicatorOffset(tabPositions[safeTabIndex]),
+                                color = F1Red
                             )
                         }
                     },

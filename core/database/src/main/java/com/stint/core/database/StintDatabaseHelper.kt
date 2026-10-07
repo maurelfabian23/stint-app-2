@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 class StintDatabaseHelper(
     context: Context,
-    name: String = DATABASE_NAME
+    name: String? = DATABASE_NAME
 ) : SQLiteOpenHelper(context, name, null, DATABASE_VERSION) {
 
     override fun onCreate(db: SQLiteDatabase) {

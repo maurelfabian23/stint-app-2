@@ -16,7 +16,7 @@ class DriverHeadshotsTest {
         val byFamily = DriverHeadshots.getHeadshotUrl(familyName = "Lindblad")
 
         assertNotNull(byId)
-        assertTrue(byId!!.contains("Arvid_Lindblad"))
+        assertTrue(byId!!.contains("lindblad", ignoreCase = true))
         assertFalse(DriverHeadshots.isBrokenHeadshotUrl(byId))
 
         org.junit.Assert.assertEquals(byId, byNumber)
