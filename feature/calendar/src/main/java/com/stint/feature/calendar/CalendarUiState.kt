@@ -1,0 +1,19 @@
+package com.stint.feature.calendar
+
+import com.stint.core.model.GrandPrix
+import java.time.YearMonth
+
+sealed interface CalendarUiState {
+    data object Loading : CalendarUiState
+
+    data class Success(
+        val season: String,
+        val allRaces: List<GrandPrix>,
+        val racesForSelectedMonth: List<GrandPrix>,
+        val availableMonths: List<YearMonth>,
+        val selectedMonth: YearMonth,
+        val isRefreshing: Boolean = false
+    ) : CalendarUiState
+
+    data class Error(val message: String) : CalendarUiState
+}

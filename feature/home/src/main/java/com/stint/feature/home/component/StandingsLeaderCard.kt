@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.common.util.NationalityTranslator
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
@@ -222,7 +223,7 @@ fun ConstructorLeaderCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = leader?.nationality ?: "---",
+                    text = NationalityTranslator.toSpanish(leader?.nationality).ifEmpty { "---" },
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -1,46 +1,119 @@
 package com.stint.feature.calendar
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.model.GrandPrix
+import com.stint.feature.calendar.component.GrandPrixWeekendCard
+import com.stint.feature.calendar.component.MonthCalendarGrid
+import com.stint.feature.calendar.component.MonthSelectorBar
+import com.stint.feature.calendar.component.SessionDetailBottomSheet
+import com.stint.feature.calendar.util.CalendarDateUtils
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+
+@Composable
+fun CalendarScreen(
+    modifier: Modifier = Modifier,
+    viewModel: CalendarViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    CalendarContent(
+        uiState = uiState,
+        onMonthSelected = viewModel::selectMonth,
+        onRefresh = viewModel::refresh,
+        modifier = modifier
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalendarScreen(
+fun CalendarContent(
+    uiState: CalendarUiState,
+    onMonthSelected: (YearMonth) -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val coroutineScope = rememberCoroutineScope()
+    var selectedGpForModal by remember { mutableStateOf<Pair<GrandPrix, LocalDate?>?>(null) }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "CALENDARIO",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "CALENDARIO",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp
+                            )
                         )
-                    )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "F1",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = F1Red
+                            )
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onRefresh) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refrescar calendario",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -50,35 +123,188 @@ fun CalendarScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
-        Box(
+        Crossfade(
+            targetState = uiState,
+            label = "CalendarContentCrossfade",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = F1Red
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Calendario de Temporada",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Grandes Premios pasados y futuros del campeonato de Fórmula 1.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                .padding(innerPadding)
+        ) { state ->
+            when (state) {
+                CalendarUiState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = F1Red)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Cargando calendario de Fórmula 1...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                is CalendarUiState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(56.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Error al cargar el calendario",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = state.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Button(onClick = onRefresh) {
+                                Text("Reintentar")
+                            }
+                        }
+                    }
+                }
+
+                is CalendarUiState.Success -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (state.isRefreshing) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = F1Red
+                            )
+                        }
+
+                        // Month Selector Bar (Horizontal chips)
+                        MonthSelectorBar(
+                            availableMonths = state.availableMonths,
+                            selectedMonth = state.selectedMonth,
+                            allRaces = state.allRaces,
+                            onMonthSelected = onMonthSelected
+                        )
+
+                        // Main Scrollable Content: Calendar Grid + Grand Prix Cards
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            // Monthly Grid View
+                            item(key = "calendar_grid_${state.selectedMonth}") {
+                                MonthCalendarGrid(
+                                    selectedMonth = state.selectedMonth,
+                                    monthRaces = state.racesForSelectedMonth,
+                                    onDayClicked = { gp, date ->
+                                        selectedGpForModal = Pair(gp, date)
+                                    }
+                                )
+                            }
+
+                            // Header for GP cards in this month
+                            item(key = "section_header_${state.selectedMonth}") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "FINES DE SEMANA DE GP",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.sp,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+
+                                    Text(
+                                        text = "${state.racesForSelectedMonth.size} ${if (state.racesForSelectedMonth.size == 1) "carrera" else "carreras"}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                }
+                            }
+
+                            if (state.racesForSelectedMonth.isEmpty()) {
+                                item(key = "empty_month_${state.selectedMonth}") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 32.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Icon(
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(36.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Text(
+                                                text = "No hay Grandes Premios en ${CalendarDateUtils.getMonthName(state.selectedMonth)}",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                items(
+                                    items = state.racesForSelectedMonth,
+                                    key = { it.round + it.raceName }
+                                ) { gp ->
+                                    GrandPrixWeekendCard(
+                                        grandPrix = gp,
+                                        onDayClicked = { clickedGp, date ->
+                                            selectedGpForModal = Pair(clickedGp, date)
+                                        }
+                                    )
+                                }
+                            }
+
+                            item {
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
+                    }
+
+                    // Modal Bottom Sheet when a day/GP is selected
+                    selectedGpForModal?.let { (gp, date) ->
+                        SessionDetailBottomSheet(
+                            grandPrix = gp,
+                            initialDate = date,
+                            sheetState = sheetState,
+                            onDismissRequest = {
+                                coroutineScope.launch {
+                                    sheetState.hide()
+                                    selectedGpForModal = null
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
     }

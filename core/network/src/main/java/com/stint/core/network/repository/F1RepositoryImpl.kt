@@ -3,6 +3,8 @@ package com.stint.core.network.repository
 import com.stint.core.common.result.Result
 import com.stint.core.common.result.asResult
 import com.stint.core.common.time.TimeUtils
+import com.stint.core.database.StintDatabase
+import com.stint.core.database.policy.CachePolicy
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
@@ -28,10 +30,17 @@ import java.time.Duration
 import java.time.Instant
 
 class F1RepositoryImpl internal constructor(
-    private val client: HttpClient
+    private val client: HttpClient,
+    private val databaseProvider: () -> StintDatabase? = {
+        if (StintDatabase.hasInstance()) StintDatabase.getInstance() else null
+    }
 ) : F1Repository {
 
     constructor() : this(StintHttpClient.client)
+
+    private var cachedSeasonCalendar: List<GrandPrix>? = null
+    private var cachedHeadshots: Map<String, String>? = null
+    private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
 
     override fun getHomeDashboardStream(): Flow<Result<HomeDashboardData>> = flow {
         coroutineScope {
@@ -93,25 +102,81 @@ class F1RepositoryImpl internal constructor(
         }
     }.asResult()
 
-    override suspend fun getNextGrandPrix(): GrandPrix? {
+    override suspend fun getNextGrandPrix(forceRefresh: Boolean): GrandPrix? {
+        val mappedRaces = getSeasonCalendar(forceRefresh)
+        if (mappedRaces.isEmpty()) return null
+        val now = Instant.now()
+        return mappedRaces.firstOrNull { gp ->
+            val raceEndTime = (gp.raceInstant ?: Instant.MIN).plus(Duration.ofHours(3))
+            now.isBefore(raceEndTime)
+        } ?: mappedRaces.lastOrNull()
+    }
+
+    override suspend fun getSeasonCalendar(forceRefresh: Boolean): List<GrandPrix> {
+        val db = databaseProvider()
+        if (!forceRefresh) {
+            val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_CALENDAR) ?: false
+            if (isFresh) {
+                val cached = db?.grandPrixDao?.getAll() ?: emptyList()
+                if (cached.isNotEmpty()) {
+                    cachedSeasonCalendar = cached
+                    return cached
+                }
+            }
+            cachedSeasonCalendar?.let { return it }
+        }
+
         return try {
-            val response: JolpicaRaceResponse = client.get("https://api.jolpi.ca/ergast/f1/current.json").body()
-            val races = response.MRData.RaceTable.Races
-            if (races.isEmpty()) return null
-
-            val now = Instant.now()
-            val mappedRaces = races.map { mapToGrandPrix(it) }
-
-            mappedRaces.firstOrNull { gp ->
-                val raceEndTime = (gp.raceInstant ?: Instant.MIN).plus(Duration.ofHours(3))
-                now.isBefore(raceEndTime)
-            } ?: mappedRaces.lastOrNull()
+            val fresh = fetchSeasonCalendarFromNetwork()
+            cachedSeasonCalendar = fresh
+            db?.grandPrixDao?.insertAll(fresh)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CALENDAR, CachePolicy.TTL_CALENDAR_MS)
+            fresh
         } catch (e: Exception) {
-            null
+            val fallback = db?.grandPrixDao?.getAll() ?: emptyList()
+            if (fallback.isNotEmpty()) {
+                cachedSeasonCalendar = fallback
+                fallback
+            } else {
+                cachedSeasonCalendar ?: emptyList()
+            }
         }
     }
 
+    override fun getSeasonCalendarStream(): Flow<Result<List<GrandPrix>>> = flow {
+        val db = databaseProvider()
+        val cached = db?.grandPrixDao?.getAll() ?: cachedSeasonCalendar ?: emptyList()
+        if (cached.isNotEmpty()) {
+            emit(cached)
+        }
+
+        val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_CALENDAR) ?: false
+        if (isFresh && cached.isNotEmpty()) {
+            return@flow
+        }
+
+        try {
+            val fresh = fetchSeasonCalendarFromNetwork()
+            cachedSeasonCalendar = fresh
+            db?.grandPrixDao?.insertAll(fresh)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CALENDAR, CachePolicy.TTL_CALENDAR_MS)
+            emit(fresh)
+        } catch (e: Exception) {
+            if (cached.isEmpty()) throw e
+        }
+    }.asResult()
+
+    private suspend fun fetchSeasonCalendarFromNetwork(): List<GrandPrix> {
+        val response: JolpicaRaceResponse = client.get("https://api.jolpi.ca/ergast/f1/current.json?limit=100").body()
+        val races = response.MRData.RaceTable.Races
+        return races.map { mapToGrandPrix(it) }.sortedBy { it.round.toIntOrNull() ?: 0 }
+    }
+
     override suspend fun getDriverLeader(): DriverStanding? {
+        val db = databaseProvider()
+        val cachedLeader = db?.driverStandingsDao?.getAll()?.firstOrNull()
+        if (cachedLeader != null) return cachedLeader
+
         return try {
             val response: JolpicaDriverStandingsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json?limit=1").body()
             val standingDto = response.MRData.StandingsTable.StandingsLists.firstOrNull()?.DriverStandings?.firstOrNull() ?: return null
@@ -137,6 +202,10 @@ class F1RepositoryImpl internal constructor(
     }
 
     override suspend fun getConstructorLeader(): ConstructorStanding? {
+        val db = databaseProvider()
+        val cachedLeader = db?.constructorStandingsDao?.getAll()?.firstOrNull()
+        if (cachedLeader != null) return cachedLeader
+
         return try {
             val response: JolpicaConstructorStandingsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json?limit=1").body()
             val standingDto = response.MRData.StandingsTable.StandingsLists.firstOrNull()?.ConstructorStandings?.firstOrNull() ?: return null
@@ -156,7 +225,16 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
-    override suspend fun getLastRaceSummary(): Pair<String, List<RaceResult>>? {
+    override suspend fun getLastRaceSummary(forceRefresh: Boolean): Pair<String, List<RaceResult>>? {
+        val db = databaseProvider()
+        if (!forceRefresh) {
+            val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_LAST_RACE) ?: false
+            if (isFresh) {
+                val cached = db?.lastRaceSummaryDao?.getLastRace()
+                if (cached != null) return cached
+            }
+        }
+
         return try {
             val response: JolpicaResultsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/last/results.json").body()
             val race = response.MRData.RaceTable.Races.firstOrNull() ?: return null
@@ -178,9 +256,243 @@ class F1RepositoryImpl internal constructor(
                     fastestLapTime = item.FastestLap?.Time?.time
                 )
             }
+            db?.lastRaceSummaryDao?.saveLastRace(race.raceName, results)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_LAST_RACE, CachePolicy.TTL_LAST_RACE_MS)
             Pair(race.raceName, results)
         } catch (e: Exception) {
-            null
+            db?.lastRaceSummaryDao?.getLastRace()
+        }
+    }
+
+    override fun getDriverStandingsStream(): Flow<Result<List<DriverStanding>>> = flow {
+        val db = databaseProvider()
+        val cached = db?.driverStandingsDao?.getAll() ?: emptyList()
+        if (cached.isNotEmpty()) {
+            emit(cached)
+        }
+
+        val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_DRIVER_STANDINGS) ?: false
+        if (isFresh && cached.isNotEmpty()) {
+            return@flow
+        }
+
+        try {
+            val fresh = fetchDriverStandingsFromNetwork()
+            db?.driverStandingsDao?.insertAll(fresh)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_DRIVER_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            emit(fresh)
+        } catch (e: Exception) {
+            if (cached.isEmpty()) throw e
+        }
+    }.asResult()
+
+    override fun getConstructorStandingsStream(): Flow<Result<List<ConstructorStanding>>> = flow {
+        val db = databaseProvider()
+        val cached = db?.constructorStandingsDao?.getAll() ?: emptyList()
+        if (cached.isNotEmpty()) {
+            emit(cached)
+        }
+
+        val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_CONSTRUCTOR_STANDINGS) ?: false
+        if (isFresh && cached.isNotEmpty()) {
+            return@flow
+        }
+
+        try {
+            val fresh = fetchConstructorStandingsFromNetwork()
+            db?.constructorStandingsDao?.insertAll(fresh)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CONSTRUCTOR_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            emit(fresh)
+        } catch (e: Exception) {
+            if (cached.isEmpty()) throw e
+        }
+    }.asResult()
+
+    override suspend fun getDriverStandings(forceRefresh: Boolean): List<DriverStanding> {
+        val db = databaseProvider()
+        if (!forceRefresh) {
+            val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_DRIVER_STANDINGS) ?: false
+            if (isFresh) {
+                val cached = db?.driverStandingsDao?.getAll() ?: emptyList()
+                if (cached.isNotEmpty()) return cached
+            }
+        }
+
+        return try {
+            val fresh = fetchDriverStandingsFromNetwork()
+            db?.driverStandingsDao?.insertAll(fresh)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_DRIVER_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            fresh
+        } catch (e: Exception) {
+            val fallback = db?.driverStandingsDao?.getAll() ?: emptyList()
+            if (fallback.isNotEmpty()) fallback else throw e
+        }
+    }
+
+    private suspend fun fetchDriverStandingsFromNetwork(): List<DriverStanding> = coroutineScope {
+        val standingsDeferred = async {
+            client.get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json?limit=100")
+                .body<JolpicaDriverStandingsResponse>()
+        }
+        val polesDeferred = async { fetchPolePositions() }
+        val headshotsDeferred = async { fetchDriverHeadshots() }
+
+        val standingsResponse = standingsDeferred.await()
+        val (driverPoles, _) = polesDeferred.await()
+        val headshotMap = headshotsDeferred.await()
+
+        val standingsList = standingsResponse.MRData.StandingsTable.StandingsLists
+            .firstOrNull()?.DriverStandings ?: emptyList()
+
+        standingsList.map { dto ->
+            val constructor = dto.Constructors.firstOrNull()
+            val driverNumber = dto.Driver.permanentNumber ?: ""
+            val code = dto.Driver.code ?: dto.Driver.familyName.take(3).uppercase()
+            val familyName = dto.Driver.familyName
+            val driverId = dto.Driver.driverId
+
+            val rawHeadshot = (if (driverNumber.isNotBlank()) headshotMap[driverNumber] else null)
+                ?: headshotMap[code.lowercase().trim()]
+                ?: headshotMap[driverId.lowercase().trim()]
+                ?: headshotMap[familyName.lowercase().trim()]
+
+            val headshot = if (DriverHeadshots.isBrokenHeadshotUrl(rawHeadshot)) {
+                DriverHeadshots.getHeadshotUrl(
+                    driverId = driverId,
+                    permanentNumber = driverNumber,
+                    code = code,
+                    familyName = familyName
+                )
+            } else {
+                rawHeadshot
+            }
+
+            val poles = driverPoles[driverId] ?: 0
+
+            DriverStanding(
+                position = dto.position.toIntOrNull() ?: 1,
+                positionText = dto.positionText ?: dto.position,
+                points = dto.points.toFloatOrNull() ?: 0f,
+                wins = dto.wins.toIntOrNull() ?: 0,
+                driverId = driverId,
+                permanentNumber = driverNumber,
+                code = code,
+                givenName = dto.Driver.givenName,
+                familyName = familyName,
+                nationality = dto.Driver.nationality ?: "",
+                constructorId = constructor?.constructorId ?: "",
+                constructorName = constructor?.name ?: "",
+                poles = poles,
+                headshotUrl = headshot
+            )
+        }
+    }
+
+    override suspend fun getConstructorStandings(forceRefresh: Boolean): List<ConstructorStanding> {
+        val db = databaseProvider()
+        if (!forceRefresh) {
+            val isFresh = db?.cacheMetadataDao?.isCacheValid(CachePolicy.KEY_CONSTRUCTOR_STANDINGS) ?: false
+            if (isFresh) {
+                val cached = db?.constructorStandingsDao?.getAll() ?: emptyList()
+                if (cached.isNotEmpty()) return cached
+            }
+        }
+
+        return try {
+            val fresh = fetchConstructorStandingsFromNetwork()
+            db?.constructorStandingsDao?.insertAll(fresh)
+            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CONSTRUCTOR_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            fresh
+        } catch (e: Exception) {
+            val fallback = db?.constructorStandingsDao?.getAll() ?: emptyList()
+            if (fallback.isNotEmpty()) fallback else throw e
+        }
+    }
+
+    private suspend fun fetchConstructorStandingsFromNetwork(): List<ConstructorStanding> = coroutineScope {
+        val standingsDeferred = async {
+            client.get("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json?limit=100")
+                .body<JolpicaConstructorStandingsResponse>()
+        }
+        val polesDeferred = async { fetchPolePositions() }
+
+        val standingsResponse = standingsDeferred.await()
+        val (_, constructorPoles) = polesDeferred.await()
+
+        val standingsList = standingsResponse.MRData.StandingsTable.StandingsLists
+            .firstOrNull()?.ConstructorStandings ?: emptyList()
+
+        standingsList.map { dto ->
+            val constructorId = dto.Constructor.constructorId
+            val poles = constructorPoles[constructorId] ?: 0
+
+            ConstructorStanding(
+                position = dto.position.toIntOrNull() ?: 1,
+                positionText = dto.positionText ?: dto.position,
+                points = dto.points.toFloatOrNull() ?: 0f,
+                wins = dto.wins.toIntOrNull() ?: 0,
+                constructorId = constructorId,
+                name = dto.Constructor.name,
+                nationality = dto.Constructor.nationality ?: "",
+                poles = poles,
+                logoUrl = ConstructorLogos.getLogoUrl(constructorId)
+            )
+        }
+    }
+
+    private suspend fun fetchPolePositions(forceRefresh: Boolean = false): Pair<Map<String, Int>, Map<String, Int>> {
+        if (!forceRefresh) {
+            cachedPolePositions?.let { return it }
+        }
+        return try {
+            val response: JolpicaQualifyingResponse = client.get("https://api.jolpi.ca/ergast/f1/current/qualifying/1.json?limit=100").body()
+            val driverPoles = mutableMapOf<String, Int>()
+            val constructorPoles = mutableMapOf<String, Int>()
+
+            val races = response.MRData.RaceTable.Races
+            for (race in races) {
+                for (result in race.QualifyingResults) {
+                    if (result.position == "1") {
+                        val dId = result.Driver?.driverId
+                        if (!dId.isNullOrEmpty()) {
+                            driverPoles[dId] = (driverPoles[dId] ?: 0) + 1
+                        }
+
+                        val cId = result.Constructor?.constructorId
+                        if (!cId.isNullOrEmpty()) {
+                            constructorPoles[cId] = (constructorPoles[cId] ?: 0) + 1
+                        }
+                    }
+                }
+            }
+            val resultPair = Pair(driverPoles, constructorPoles)
+            cachedPolePositions = resultPair
+            resultPair
+        } catch (e: Exception) {
+            cachedPolePositions ?: Pair(emptyMap(), emptyMap())
+        }
+    }
+
+    private suspend fun fetchDriverHeadshots(forceRefresh: Boolean = false): Map<String, String> {
+        if (!forceRefresh) {
+            cachedHeadshots?.let { return it }
+        }
+        return try {
+            val drivers: List<OpenF1DriverDto> = client.get("https://api.openf1.org/v1/drivers?session_key=latest").body()
+            val map = mutableMapOf<String, String>()
+            for (d in drivers) {
+                val url = d.headshot_url
+                if (!url.isNullOrBlank() && !DriverHeadshots.isBrokenHeadshotUrl(url)) {
+                    d.driver_number?.let { map[it.toString()] = url }
+                    d.name_acronym?.let { map[it.lowercase().trim()] = url }
+                    d.last_name?.let { map[it.lowercase().trim()] = url }
+                    d.full_name?.let { map[it.lowercase().trim()] = url }
+                }
+            }
+            cachedHeadshots = map
+            map
+        } catch (e: Exception) {
+            cachedHeadshots ?: emptyMap()
         }
     }
 
@@ -276,162 +588,5 @@ class F1RepositoryImpl internal constructor(
             raceInstant = raceInstant,
             sessions = sessions.sortedBy { it.startTime ?: Instant.MAX }
         )
-    }
-
-    private var cachedHeadshots: Map<String, String>? = null
-    private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
-
-    override fun getDriverStandingsStream(): Flow<Result<List<DriverStanding>>> = flow {
-        emit(getDriverStandings())
-    }.asResult()
-
-    override fun getConstructorStandingsStream(): Flow<Result<List<ConstructorStanding>>> = flow {
-        emit(getConstructorStandings())
-    }.asResult()
-
-    override suspend fun getDriverStandings(): List<DriverStanding> = coroutineScope {
-        val standingsDeferred = async {
-            client.get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json?limit=100")
-                .body<JolpicaDriverStandingsResponse>()
-        }
-        val polesDeferred = async { fetchPolePositions() }
-        val headshotsDeferred = async { fetchDriverHeadshots() }
-
-        val standingsResponse = standingsDeferred.await()
-        val (driverPoles, _) = polesDeferred.await()
-        val headshotMap = headshotsDeferred.await()
-
-        val standingsList = standingsResponse.MRData.StandingsTable.StandingsLists
-            .firstOrNull()?.DriverStandings ?: emptyList()
-
-        standingsList.map { dto ->
-            val constructor = dto.Constructors.firstOrNull()
-            val driverNumber = dto.Driver.permanentNumber ?: ""
-            val code = dto.Driver.code ?: dto.Driver.familyName.take(3).uppercase()
-            val familyName = dto.Driver.familyName
-            val driverId = dto.Driver.driverId
-
-            val rawHeadshot = (if (driverNumber.isNotBlank()) headshotMap[driverNumber] else null)
-                ?: headshotMap[code.lowercase().trim()]
-                ?: headshotMap[driverId.lowercase().trim()]
-                ?: headshotMap[familyName.lowercase().trim()]
-
-            val headshot = if (DriverHeadshots.isBrokenHeadshotUrl(rawHeadshot)) {
-                DriverHeadshots.getHeadshotUrl(
-                    driverId = driverId,
-                    permanentNumber = driverNumber,
-                    code = code,
-                    familyName = familyName
-                )
-            } else {
-                rawHeadshot
-            }
-
-            val poles = driverPoles[driverId] ?: 0
-
-            DriverStanding(
-                position = dto.position.toIntOrNull() ?: 1,
-                positionText = dto.positionText ?: dto.position,
-                points = dto.points.toFloatOrNull() ?: 0f,
-                wins = dto.wins.toIntOrNull() ?: 0,
-                driverId = driverId,
-                permanentNumber = driverNumber,
-                code = code,
-                givenName = dto.Driver.givenName,
-                familyName = familyName,
-                nationality = dto.Driver.nationality ?: "",
-                constructorId = constructor?.constructorId ?: "",
-                constructorName = constructor?.name ?: "",
-                poles = poles,
-                headshotUrl = headshot
-            )
-        }
-    }
-
-    override suspend fun getConstructorStandings(): List<ConstructorStanding> = coroutineScope {
-        val standingsDeferred = async {
-            client.get("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json?limit=100")
-                .body<JolpicaConstructorStandingsResponse>()
-        }
-        val polesDeferred = async { fetchPolePositions() }
-
-        val standingsResponse = standingsDeferred.await()
-        val (_, constructorPoles) = polesDeferred.await()
-
-        val standingsList = standingsResponse.MRData.StandingsTable.StandingsLists
-            .firstOrNull()?.ConstructorStandings ?: emptyList()
-
-        standingsList.map { dto ->
-            val constructorId = dto.Constructor.constructorId
-            val poles = constructorPoles[constructorId] ?: 0
-
-            ConstructorStanding(
-                position = dto.position.toIntOrNull() ?: 1,
-                positionText = dto.positionText ?: dto.position,
-                points = dto.points.toFloatOrNull() ?: 0f,
-                wins = dto.wins.toIntOrNull() ?: 0,
-                constructorId = constructorId,
-                name = dto.Constructor.name,
-                nationality = dto.Constructor.nationality ?: "",
-                poles = poles,
-                logoUrl = ConstructorLogos.getLogoUrl(constructorId)
-            )
-        }
-    }
-
-    private suspend fun fetchPolePositions(forceRefresh: Boolean = false): Pair<Map<String, Int>, Map<String, Int>> {
-        if (!forceRefresh) {
-            cachedPolePositions?.let { return it }
-        }
-        return try {
-            val response: JolpicaQualifyingResponse = client.get("https://api.jolpi.ca/ergast/f1/current/qualifying/1.json?limit=100").body()
-            val driverPoles = mutableMapOf<String, Int>()
-            val constructorPoles = mutableMapOf<String, Int>()
-
-            val races = response.MRData.RaceTable.Races
-            for (race in races) {
-                for (result in race.QualifyingResults) {
-                    if (result.position == "1") {
-                        val dId = result.Driver?.driverId
-                        if (!dId.isNullOrEmpty()) {
-                            driverPoles[dId] = (driverPoles[dId] ?: 0) + 1
-                        }
-
-                        val cId = result.Constructor?.constructorId
-                        if (!cId.isNullOrEmpty()) {
-                            constructorPoles[cId] = (constructorPoles[cId] ?: 0) + 1
-                        }
-                    }
-                }
-            }
-            val resultPair = Pair(driverPoles, constructorPoles)
-            cachedPolePositions = resultPair
-            resultPair
-        } catch (e: Exception) {
-            cachedPolePositions ?: Pair(emptyMap(), emptyMap())
-        }
-    }
-
-    private suspend fun fetchDriverHeadshots(forceRefresh: Boolean = false): Map<String, String> {
-        if (!forceRefresh) {
-            cachedHeadshots?.let { return it }
-        }
-        return try {
-            val drivers: List<OpenF1DriverDto> = client.get("https://api.openf1.org/v1/drivers?session_key=latest").body()
-            val map = mutableMapOf<String, String>()
-            for (d in drivers) {
-                val url = d.headshot_url
-                if (!url.isNullOrBlank() && !DriverHeadshots.isBrokenHeadshotUrl(url)) {
-                    d.driver_number?.let { map[it.toString()] = url }
-                    d.name_acronym?.let { map[it.lowercase().trim()] = url }
-                    d.last_name?.let { map[it.lowercase().trim()] = url }
-                    d.full_name?.let { map[it.lowercase().trim()] = url }
-                }
-            }
-            cachedHeadshots = map
-            map
-        } catch (e: Exception) {
-            cachedHeadshots ?: emptyMap()
-        }
     }
 }

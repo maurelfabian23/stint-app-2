@@ -24,6 +24,7 @@ rootProject.name = "StintApp"
 include(":app")
 include(":core:common")
 include(":core:model")
+include(":core:database")
 include(":core:network")
 include(":core:designsystem")
 include(":feature:home")

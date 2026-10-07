@@ -1,0 +1,131 @@
+package com.stint.core.database
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+class StintDatabaseHelper(
+    context: Context,
+    name: String = DATABASE_NAME
+) : SQLiteOpenHelper(context, name, null, DATABASE_VERSION) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        // 1. Driver Standings Table
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS driver_standings (
+                driver_id TEXT PRIMARY KEY,
+                position INTEGER NOT NULL,
+                position_text TEXT NOT NULL,
+                points REAL NOT NULL,
+                wins INTEGER NOT NULL,
+                permanent_number TEXT NOT NULL,
+                code TEXT NOT NULL,
+                given_name TEXT NOT NULL,
+                family_name TEXT NOT NULL,
+                nationality TEXT NOT NULL,
+                constructor_id TEXT NOT NULL,
+                constructor_name TEXT NOT NULL,
+                poles INTEGER NOT NULL DEFAULT 0,
+                headshot_url TEXT,
+                updated_at INTEGER NOT NULL
+            );
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_driver_position ON driver_standings(position ASC);")
+
+        // 2. Constructor Standings Table
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS constructor_standings (
+                constructor_id TEXT PRIMARY KEY,
+                position INTEGER NOT NULL,
+                position_text TEXT NOT NULL,
+                points REAL NOT NULL,
+                wins INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                nationality TEXT NOT NULL,
+                poles INTEGER NOT NULL DEFAULT 0,
+                logo_url TEXT,
+                updated_at INTEGER NOT NULL
+            );
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_constructor_position ON constructor_standings(position ASC);")
+
+        // 3. Grand Prix Calendar Table
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS grand_prix (
+                season TEXT NOT NULL,
+                round TEXT NOT NULL,
+                race_name TEXT NOT NULL,
+                circuit_id TEXT NOT NULL,
+                circuit_name TEXT NOT NULL,
+                locality TEXT NOT NULL,
+                country TEXT NOT NULL,
+                flag_url TEXT,
+                circuit_image_url TEXT,
+                race_date TEXT NOT NULL,
+                race_time TEXT,
+                race_instant_epoch INTEGER,
+                sessions_json TEXT NOT NULL,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (season, round)
+            );
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_gp_race_date ON grand_prix(race_date ASC);")
+
+        // 4. Last Race Summary Table
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS last_race_summary (
+                race_name TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                position_text TEXT NOT NULL,
+                points REAL NOT NULL,
+                number TEXT NOT NULL,
+                driver_id TEXT NOT NULL,
+                code TEXT NOT NULL,
+                given_name TEXT NOT NULL,
+                family_name TEXT NOT NULL,
+                nationality TEXT NOT NULL,
+                constructor_id TEXT NOT NULL,
+                constructor_name TEXT NOT NULL,
+                status TEXT NOT NULL,
+                time TEXT,
+                fastest_lap_time TEXT,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (race_name, driver_id)
+            );
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_last_race_position ON last_race_summary(position ASC);")
+
+        // 5. Cache Metadata Table
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cache_metadata (
+                cache_key TEXT PRIMARY KEY,
+                last_sync_timestamp INTEGER NOT NULL,
+                ttl_millis INTEGER NOT NULL
+            );
+            """.trimIndent()
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS driver_standings;")
+        db.execSQL("DROP TABLE IF EXISTS constructor_standings;")
+        db.execSQL("DROP TABLE IF EXISTS grand_prix;")
+        db.execSQL("DROP TABLE IF EXISTS last_race_summary;")
+        db.execSQL("DROP TABLE IF EXISTS cache_metadata;")
+        onCreate(db)
+    }
+
+    companion object {
+        const val DATABASE_NAME = "stint.db"
+        const val DATABASE_VERSION = 1
+    }
+}

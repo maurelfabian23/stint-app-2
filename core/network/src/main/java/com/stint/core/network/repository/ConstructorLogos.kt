@@ -27,24 +27,9 @@ object ConstructorLogos {
     )
 
     /**
-     * Resolves the official Formula 1 CDN logo URL for the given constructor identifier or name.
-     * Returns null if no official CDN asset exists (such as 2026 expansion teams Audi / Cadillac),
-     * enabling clean fallback to local vector drawables.
+     * Resolves constructor logo URL. Returns null to prioritize the clean,
+     * transparent vector drawables defined in [com.stint.core.designsystem.theme.TeamLogos],
+     * which prevent white square background artifacts from external CDN tiles.
      */
-    fun getLogoUrl(constructorId: String?): String? {
-        val id = constructorId?.lowercase()?.trim() ?: return null
-        return OFFICIAL_LOGOS[id] ?: when {
-            id.contains("ferrari") -> OFFICIAL_LOGOS["ferrari"]
-            id.contains("mercedes") -> OFFICIAL_LOGOS["mercedes"]
-            id.contains("red bull") || id.contains("redbull") -> OFFICIAL_LOGOS["red_bull"]
-            id.contains("mclaren") -> OFFICIAL_LOGOS["mclaren"]
-            id.contains("aston") -> OFFICIAL_LOGOS["aston_martin"]
-            id.contains("alpine") -> OFFICIAL_LOGOS["alpine"]
-            id.contains("williams") -> OFFICIAL_LOGOS["williams"]
-            id.contains("sauber") || id.contains("kick") || id.contains("stake") -> OFFICIAL_LOGOS["sauber"]
-            id.contains("haas") -> OFFICIAL_LOGOS["haas"]
-            id.contains("racing bulls") || id.contains("vcarb") || id.contains("alphatauri") -> OFFICIAL_LOGOS["rb"]
-            else -> null
-        }
-    }
+    fun getLogoUrl(constructorId: String?): String? = null
 }

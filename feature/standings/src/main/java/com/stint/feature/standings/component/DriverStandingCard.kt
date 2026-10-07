@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.stint.core.common.util.NationalityTranslator
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.DriverStanding
@@ -285,7 +286,7 @@ fun DriverStandingCard(
 
                 if (driver.nationality.isNotEmpty()) {
                     Text(
-                        text = driver.nationality,
+                        text = NationalityTranslator.toSpanish(driver.nationality),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp
                         ),

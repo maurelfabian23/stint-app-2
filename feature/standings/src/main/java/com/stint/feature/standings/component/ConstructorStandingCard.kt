@@ -33,14 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
+import com.stint.core.common.util.NationalityTranslator
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
@@ -115,36 +113,19 @@ fun ConstructorStandingCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Official Team Crest / Shield
+                // Official Team Crest / Logo (Clean, transparent vector, no white box)
                 val logoResId = TeamLogos.forConstructor(constructor.constructorId)
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(constructor.logoUrl ?: logoResId)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = "${constructor.name} Escudo Oficial",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(teamColor.copy(alpha = 0.12f))
-                        .border(1.5.dp, teamColor.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-                        .padding(6.dp),
-                    loading = {
-                        Image(
-                            painter = painterResource(id = logoResId),
-                            contentDescription = "${constructor.name} Escudo Oficial",
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    },
-                    error = {
-                        Image(
-                            painter = painterResource(id = logoResId),
-                            contentDescription = "${constructor.name} Escudo Oficial",
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                )
+                Box(
+                    modifier = Modifier.size(46.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = logoResId),
+                        contentDescription = "${constructor.name} Escudo Oficial",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -164,7 +145,7 @@ fun ConstructorStandingCard(
                     )
                     if (constructor.nationality.isNotEmpty()) {
                         Text(
-                            text = constructor.nationality,
+                            text = NationalityTranslator.toSpanish(constructor.nationality),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
