@@ -35,7 +35,7 @@ class CalendarViewModel(
         val current = _uiState.value
         if (current is CalendarUiState.Success) {
             val filtered = allSeasonRaces.filter {
-                CalendarDateUtils.getGrandPrixYearMonth(it) == month
+                CalendarDateUtils.isGrandPrixInMonth(it, month)
             }
             _uiState.value = current.copy(
                 selectedMonth = month,
@@ -68,7 +68,7 @@ class CalendarViewModel(
                 }
 
                 val season = races.firstOrNull()?.season ?: "2026"
-                val availableMonths = races.mapNotNull { CalendarDateUtils.getGrandPrixYearMonth(it) }
+                val availableMonths = races.flatMap { CalendarDateUtils.getGrandPrixYearMonths(it) }
                     .distinct()
                     .sorted()
 
@@ -79,8 +79,11 @@ class CalendarViewModel(
                 }
 
                 val defaultMonth = currentSelectedMonth
-                    ?: (nextUpcomingGp?.let { CalendarDateUtils.getGrandPrixYearMonth(it) })
-                    ?: YearMonth.now()
+                    ?: (if (availableMonths.contains(YearMonth.now())) YearMonth.now() else null)
+                    ?: (nextUpcomingGp?.let { gp ->
+                        val gpMonths = CalendarDateUtils.getGrandPrixYearMonths(gp)
+                        gpMonths.firstOrNull { it >= YearMonth.now() } ?: gpMonths.firstOrNull()
+                    })
                     ?: availableMonths.firstOrNull()
                     ?: YearMonth.of(2026, 3)
 
@@ -93,7 +96,7 @@ class CalendarViewModel(
                 currentSelectedMonth = effectiveMonth
 
                 val filteredRaces = races.filter {
-                    CalendarDateUtils.getGrandPrixYearMonth(it) == effectiveMonth
+                    CalendarDateUtils.isGrandPrixInMonth(it, effectiveMonth)
                 }
 
                 _uiState.value = CalendarUiState.Success(

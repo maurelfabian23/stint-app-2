@@ -32,6 +32,58 @@ object CalendarDateUtils {
         return SPANISH_MONTH_SHORT.getOrElse(index) { yearMonth.month.name.take(3) }
     }
 
+    /**
+     * Returns all distinct local dates on which this Grand Prix takes place.
+     * Takes into account all session start times, race date, and falls back to
+     * a Friday-to-Sunday weekend span when session data is missing or incomplete.
+     */
+    fun getGrandPrixDates(gp: GrandPrix): Set<LocalDate> {
+        val dates = mutableSetOf<LocalDate>()
+        val raceLocalDate = try {
+            LocalDate.parse(gp.raceDate)
+        } catch (e: Exception) {
+            gp.raceInstant?.atZone(ZoneId.systemDefault())?.toLocalDate()
+        }
+
+        // Add all dates from sessions with start time
+        for (session in gp.sessions) {
+            session.startTime?.let { instant ->
+                dates.add(instant.atZone(ZoneId.systemDefault()).toLocalDate())
+            }
+        }
+
+        raceLocalDate?.let { dates.add(it) }
+
+        // Fallback: If sessions are missing or only contain 1 date (e.g. only the race),
+        // ensure standard weekend span (Friday and Saturday preceding raceDate)
+        if (dates.size <= 1 && raceLocalDate != null) {
+            dates.add(raceLocalDate.minusDays(1))
+            dates.add(raceLocalDate.minusDays(2))
+        }
+
+        return dates.toSortedSet()
+    }
+
+    /**
+     * Returns all YearMonth periods that this Grand Prix spans.
+     * For weekends spanning month boundaries (e.g. Mexico City GP Oct 30 - Nov 1),
+     * this returns both YearMonths (e.g. [2026-10, 2026-11]).
+     */
+    fun getGrandPrixYearMonths(gp: GrandPrix): Set<YearMonth> {
+        val dates = getGrandPrixDates(gp)
+        if (dates.isEmpty()) {
+            return getGrandPrixYearMonth(gp)?.let { setOf(it) } ?: emptySet()
+        }
+        return dates.map { YearMonth.from(it) }.toSet()
+    }
+
+    /**
+     * Checks if a Grand Prix has any activity (sessions or race) in the specified month.
+     */
+    fun isGrandPrixInMonth(gp: GrandPrix, month: YearMonth): Boolean {
+        return getGrandPrixYearMonths(gp).contains(month)
+    }
+
     fun getGrandPrixYearMonth(gp: GrandPrix): YearMonth? {
         return try {
             val localDate = LocalDate.parse(gp.raceDate)
@@ -44,24 +96,23 @@ object CalendarDateUtils {
     }
 
     /**
-     * Formats the weekend date range in Spanish, e.g. "20 - 22 MAR" or "29 MAR - 01 ABR"
+     * Formats the weekend date range in Spanish, e.g. "20 - 22 MAR" or "30 OCT - 01 NOV"
      */
     fun formatGrandPrixDateRange(gp: GrandPrix): String {
         return try {
-            val raceDate = LocalDate.parse(gp.raceDate)
-            val firstSessionDate = gp.sessions.firstOrNull()?.startTime?.let {
-                it.atZone(ZoneId.systemDefault()).toLocalDate()
-            } ?: raceDate.minusDays(2)
+            val dates = getGrandPrixDates(gp)
+            val firstSessionDate = dates.firstOrNull() ?: LocalDate.parse(gp.raceDate).minusDays(2)
+            val lastDate = dates.lastOrNull() ?: LocalDate.parse(gp.raceDate)
 
             val startDay = firstSessionDate.dayOfMonth
-            val endDay = raceDate.dayOfMonth
-            val monthStr = getShortMonthName(YearMonth.from(raceDate))
+            val endDay = lastDate.dayOfMonth
+            val endMonthStr = getShortMonthName(YearMonth.from(lastDate))
 
-            if (firstSessionDate.monthValue == raceDate.monthValue) {
-                "$startDay - $endDay $monthStr"
+            if (firstSessionDate.monthValue == lastDate.monthValue) {
+                "$startDay - $endDay $endMonthStr"
             } else {
                 val startMonthStr = getShortMonthName(YearMonth.from(firstSessionDate))
-                "$startDay $startMonthStr - $endDay $monthStr"
+                "$startDay $startMonthStr - $endDay $endMonthStr"
             }
         } catch (e: Exception) {
             gp.raceDate

@@ -34,7 +34,6 @@ import com.stint.feature.calendar.util.CalendarDateUtils
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 @Composable
 fun MonthCalendarGrid(
@@ -53,14 +52,10 @@ fun MonthCalendarGrid(
     // Map each day with F1 activity to its corresponding GrandPrix
     val f1DaysMap = mutableMapOf<LocalDate, GrandPrix>()
     for (gp in monthRaces) {
-        val raceDate = try { LocalDate.parse(gp.raceDate) } catch (e: Exception) { null }
-        if (raceDate != null && YearMonth.from(raceDate) == selectedMonth) {
-            f1DaysMap[raceDate] = gp
-        }
-        for (session in gp.sessions) {
-            val sDate = session.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate()
-            if (sDate != null && YearMonth.from(sDate) == selectedMonth) {
-                f1DaysMap[sDate] = gp
+        val dates = CalendarDateUtils.getGrandPrixDates(gp)
+        for (date in dates) {
+            if (YearMonth.from(date) == selectedMonth) {
+                f1DaysMap[date] = gp
             }
         }
     }

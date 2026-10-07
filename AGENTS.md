@@ -55,7 +55,19 @@ Ubicado en `com.stint.core.designsystem.theme.TeamColors`:
   val teamColor = TeamColors.forConstructor(driver.constructorId)
   ```
 
-### 3.3 Iconos Adaptativos
+### 3.3 Logos Oficiales de Escuderías (`TeamLogos`)
+Ubicado en `com.stint.core.designsystem.theme.TeamLogos`:
+* Activos de imagen oficiales para las 11 escuderías ubicados en:
+  * Drawables optimizados en `core/designsystem/src/main/res/drawable-nodpi/ic_team_<equipo>.png` (formato ARGB 32-bit con fondo transparente anti-aliased).
+  * Fuentes vectoriales SVGs respaldadas en `core/designsystem/src/main/assets/teams/` y `art/teams/`.
+* Mapeo unificado a través de `TeamLogos.forConstructor(constructorId: String): Int`, con soporte para alias y variantes (`mercedes`, `ferrari`, `red_bull`, `mclaren`, `aston_martin`, `alpine`, `williams`, `haas`, `rb`, `audi`, `cadillac`).
+* En tarjetas como `ConstructorStandingCard`, los logos se renderizan con `ContentScale.Fit` dentro de un contenedor cuadrado (`46.dp`).
+
+### 3.4 Estilo de Barra de Navegación Inferior (`StintApp`)
+* En `app/src/main/java/com/stint/app/ui/StintApp.kt`, los ítems de navegación (`NavigationSuiteItemColors` y `Icon`) utilizan `F1Red` (`#FFFF1E00`) como color de acento activo (`selectedIconColor`, `selectedTextColor`).
+* El indicador de fondo se configura transparente (`Color.Transparent`) para preservar la nitidez del isotipo en estado seleccionado con consistencia visual con el resto de la aplicación.
+
+### 3.5 Iconos Adaptativos
 * El logo oficial se encuentra en `app/src/main/res/drawable/stint_logo.jpg`.
 * Para evitar que la máscara de recorte del lanzador (círculo/squircle con safe zone de 72dp) recorte el neumático o el texto superior "STINT", el foreground se define con un `<inset>` de `18dp`:
   ```xml
@@ -93,6 +105,17 @@ Ubicado en `com.stint.core.designsystem.theme.TeamColors`:
 * Toda llamada de red debe estar encapsulada en `Result<T>` (`Result.Loading`, `Result.Success<T>`, `Result.Error`).
 * Emplea `asResult()` sobre los flows para manejar de forma reactiva el estado en Compose.
 
+### 4.4 Manejo de Calendario y Fechas Multimes (`:feature:calendar`)
+* **Grandes Premios entre dos meses**: Ciertos fines de semana de Gran Premio se disputan a caballo entre el fin de un mes y el inicio del siguiente (por ejemplo, el Gran Premio de la Ciudad de México: 30-31 de octubre y 1 de noviembre).
+* **Directrices para el cálculo de fechas (`CalendarDateUtils`)**:
+  * `getGrandPrixDates(gp: GrandPrix): Set<LocalDate>`: Extrae todas las fechas locales individuales de las sesiones (`sessions`) y de la carrera (`raceDate`), aplicando un fallback a fin de semana estándar (Viernes, Sábado y Domingo) cuando no haya sesiones detalladas.
+  * `getGrandPrixYearMonths(gp: GrandPrix): Set<YearMonth>`: Retorna todos los meses calendario (`YearMonth`) abarcados por el evento (e.g. `[2026-10, 2026-11]`).
+  * `isGrandPrixInMonth(gp: GrandPrix, month: YearMonth): Boolean`: Determina si un GP tiene actividad en el mes consultado.
+* **Consistencia en UI**:
+  * En `MonthSelectorBar`, el conteo de GPs (`gpCount`) y los meses disponibles (`availableMonths`) se calculan con `isGrandPrixInMonth` y `getGrandPrixYearMonths` para que ambos meses reflejen el evento.
+  * En `MonthCalendarGrid`, los días de F1 (`f1DaysMap`) se cotejan día por día contra el mes seleccionado (`selectedMonth`), garantizando que en el mes inicial se destaquen las prácticas/clasificación y en el mes siguiente la carrera (y permitiendo abrir el detalle del día correspondiente al hacer clic).
+  * En `CalendarViewModel`, el filtrado de carreras (`racesForSelectedMonth`) usa `isGrandPrixInMonth` para que la tarjeta del GP aparezca en el listado de ambos meses.
+
 ---
 
 ## 5. Arquitectura de Estado en Pantallas (MVI / MVVM)
@@ -127,6 +150,7 @@ fun StandingsScreen(
 | :--- | :--- |
 | `./gradlew assembleDebug` | Compilar APK de depuración |
 | `./gradlew test` | Ejecutar suite de pruebas unitarias |
+| `./gradlew :feature:calendar:test` | Ejecutar pruebas del módulo de calendario |
 | `./gradlew :feature:standings:test` | Ejecutar pruebas del módulo de clasificaciones |
 | `./gradlew :core:network:test` | Ejecutar pruebas del módulo de red |
 | `./gradlew lint` | Análisis estático de código Android Lint |

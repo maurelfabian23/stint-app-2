@@ -62,7 +62,7 @@ fun MonthSelectorBar(
     ) {
         items(availableMonths, key = { it.toString() }) { month ->
             val isSelected = month == selectedMonth
-            val gpCount = allRaces.count { CalendarDateUtils.getGrandPrixYearMonth(it) == month }
+            val gpCount = allRaces.count { CalendarDateUtils.isGrandPrixInMonth(it, month) }
 
             val bgColor by animateColorAsState(
                 targetValue = if (isSelected) F1Red else MaterialTheme.colorScheme.surface,

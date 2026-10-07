@@ -68,6 +68,8 @@ class TeamLogosTest {
         assertEquals(R.drawable.ic_team_rb, TeamLogos.forConstructor("racing_bulls"))
         assertEquals(R.drawable.ic_team_rb, TeamLogos.forConstructor("RB F1 Team"))
         assertEquals(R.drawable.ic_team_rb, TeamLogos.forConstructor("vcarb"))
+        assertEquals(R.drawable.ic_team_rb, TeamLogos.forConstructor("rb visa"))
+        assertEquals(R.drawable.ic_team_rb, TeamLogos.forConstructor("visa cash app rb"))
     }
 
     @Test

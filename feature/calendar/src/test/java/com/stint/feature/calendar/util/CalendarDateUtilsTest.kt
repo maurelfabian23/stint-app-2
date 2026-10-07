@@ -80,4 +80,88 @@ class CalendarDateUtilsTest {
         val status = CalendarDateUtils.getSessionStatus(pastSession)
         assertEquals(CalendarDateUtils.SessionStatus.COMPLETED, status)
     }
+
+    @Test
+    fun getGrandPrixDates_crossMonth_returnsDatesInBothMonths() {
+        val mexicoGp = GrandPrix(
+            season = "2026",
+            round = "20",
+            raceName = "Mexico City GP",
+            circuitId = "rodriguez",
+            circuitName = "Autódromo Hermanos Rodríguez",
+            locality = "Mexico City",
+            country = "Mexico",
+            raceDate = "2026-11-01",
+            raceTime = "20:00:00Z",
+            raceInstant = Instant.parse("2026-11-01T20:00:00Z"),
+            sessions = listOf(
+                Session("fp1", "Práctica 1", "FP1", Instant.parse("2026-10-30T18:30:00Z")),
+                Session("fp2", "Práctica 2", "FP2", Instant.parse("2026-10-30T22:00:00Z")),
+                Session("fp3", "Práctica 3", "FP3", Instant.parse("2026-10-31T17:30:00Z")),
+                Session("qualifying", "Clasificación", "Q", Instant.parse("2026-10-31T21:00:00Z")),
+                Session("race", "Carrera", "Carrera", Instant.parse("2026-11-01T20:00:00Z"))
+            )
+        )
+
+        val dates = CalendarDateUtils.getGrandPrixDates(mexicoGp)
+        assertTrue(dates.contains(LocalDate.of(2026, 10, 30)))
+        assertTrue(dates.contains(LocalDate.of(2026, 10, 31)))
+        assertTrue(dates.contains(LocalDate.of(2026, 11, 1)))
+
+        val months = CalendarDateUtils.getGrandPrixYearMonths(mexicoGp)
+        assertEquals(setOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11)), months)
+
+        assertTrue(CalendarDateUtils.isGrandPrixInMonth(mexicoGp, YearMonth.of(2026, 10)))
+        assertTrue(CalendarDateUtils.isGrandPrixInMonth(mexicoGp, YearMonth.of(2026, 11)))
+        org.junit.Assert.assertFalse(CalendarDateUtils.isGrandPrixInMonth(mexicoGp, YearMonth.of(2026, 9)))
+    }
+
+    @Test
+    fun getGrandPrixDates_emptySessions_fallbackGeneratesWeekendDates() {
+        val gpWithoutSessions = GrandPrix(
+            season = "2026",
+            round = "20",
+            raceName = "Mexico City GP",
+            circuitId = "rodriguez",
+            circuitName = "Autódromo Hermanos Rodríguez",
+            locality = "Mexico City",
+            country = "Mexico",
+            raceDate = "2026-11-01",
+            raceTime = "20:00:00Z",
+            raceInstant = Instant.parse("2026-11-01T20:00:00Z"),
+            sessions = emptyList()
+        )
+
+        val dates = CalendarDateUtils.getGrandPrixDates(gpWithoutSessions)
+        assertEquals(3, dates.size)
+        assertTrue(dates.contains(LocalDate.of(2026, 10, 30)))
+        assertTrue(dates.contains(LocalDate.of(2026, 10, 31)))
+        assertTrue(dates.contains(LocalDate.of(2026, 11, 1)))
+
+        val months = CalendarDateUtils.getGrandPrixYearMonths(gpWithoutSessions)
+        assertEquals(setOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11)), months)
+    }
+
+    @Test
+    fun formatGrandPrixDateRange_crossMonth_formatsBothMonths() {
+        val mexicoGp = GrandPrix(
+            season = "2026",
+            round = "20",
+            raceName = "Mexico City GP",
+            circuitId = "rodriguez",
+            circuitName = "Autódromo Hermanos Rodríguez",
+            locality = "Mexico City",
+            country = "Mexico",
+            raceDate = "2026-11-01",
+            raceTime = "20:00:00Z",
+            raceInstant = Instant.parse("2026-11-01T20:00:00Z"),
+            sessions = emptyList()
+        )
+
+        val formattedRange = CalendarDateUtils.formatGrandPrixDateRange(mexicoGp)
+        assertTrue(formattedRange.contains("OCT"))
+        assertTrue(formattedRange.contains("NOV"))
+        assertTrue(formattedRange.contains("30"))
+        assertTrue(formattedRange.contains("1"))
+    }
 }

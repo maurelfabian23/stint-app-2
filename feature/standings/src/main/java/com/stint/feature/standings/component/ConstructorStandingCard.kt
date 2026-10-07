@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -116,7 +115,9 @@ fun ConstructorStandingCard(
                 // Official Team Crest / Logo (Clean, transparent vector, no white box)
                 val logoResId = TeamLogos.forConstructor(constructor.constructorId)
                 Box(
-                    modifier = Modifier.size(46.dp),
+                    modifier = Modifier
+                        .size(46.dp)
+                        .padding(2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
