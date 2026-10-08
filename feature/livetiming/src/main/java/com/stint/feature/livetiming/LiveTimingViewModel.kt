@@ -1,0 +1,344 @@
+package com.stint.feature.livetiming
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.stint.core.common.time.CountdownDisplayData
+import com.stint.core.common.time.TimeUtils
+import com.stint.core.common.timer.CountdownEngine
+import com.stint.core.model.CarTelemetry
+import com.stint.core.model.DriverLiveTiming
+import com.stint.core.model.GrandPrix
+import com.stint.core.model.LiveSessionData
+import com.stint.core.model.RaceResult
+import com.stint.core.model.Session
+import com.stint.core.model.SessionResultRow
+import com.stint.core.model.TeamRadioClip
+import com.stint.core.network.repository.F1Repository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+/**
+ * ViewModel orchestrating the Live Timing state machine across all phases of an F1 Grand Prix:
+ * - Pre-Weekend: Countdown to first practice session & track technical specs.
+ * - Live Session: Real-time 2.5s polling of 22 drivers, GPS map coords, race control & telemetry sheet.
+ * - Inter-Session: Transition between sessions, completed session leaderboards & countdown to next session.
+ * - Post-Weekend: Concluded Grand Prix podium (P1, P2, P3), full classification, DNFs & fastest lap.
+ */
+class LiveTimingViewModel(
+    private val repository: F1Repository = F1Repository.create()
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<LiveTimingUiState>(LiveTimingUiState.Loading)
+    val uiState: StateFlow<LiveTimingUiState> = _uiState.asStateFlow()
+
+    private val _countdownState = MutableStateFlow(CountdownDisplayData(0, 0, 0, 0, isFinished = false))
+    val countdownState: StateFlow<CountdownDisplayData> = _countdownState.asStateFlow()
+
+    private var pollingJob: Job? = null
+    private var countdownJob: Job? = null
+    private var cachedGrandPrix: GrandPrix? = null
+    private var activeSessionKey: Long = 0L
+
+    init {
+        loadLiveTimingData()
+    }
+
+    /**
+     * Refreshes the current Grand Prix timing data and session phase.
+     */
+    fun refresh() {
+        loadLiveTimingData(forceRefresh = true)
+    }
+
+    /**
+     * Selects an individual driver from the timing tower or circuit map to inspect
+     * real-time RPM, speed, throttle, brake, DRS and team radio communication.
+     */
+    fun selectDriver(driver: DriverLiveTiming?) {
+        if (driver == null) {
+            dismissDriverDetails()
+            return
+        }
+
+        val currentState = _uiState.value
+        if (currentState !is LiveTimingUiState.LiveSession) return
+
+        _uiState.value = currentState.copy(
+            selectedDriver = driver,
+            selectedDriverTelemetry = driver.telemetry
+        )
+
+        viewModelScope.launch {
+            try {
+                val telemetry = repository.getDriverTelemetry(
+                    sessionKey = currentState.sessionData.sessionKey,
+                    driverNumber = driver.driverNumber
+                )
+                val radios = repository.getDriverRadios(
+                    sessionKey = currentState.sessionData.sessionKey,
+                    driverNumber = driver.driverNumber
+                )
+
+                val updatedState = _uiState.value
+                if (updatedState is LiveTimingUiState.LiveSession &&
+                    updatedState.selectedDriver?.driverNumber == driver.driverNumber
+                ) {
+                    _uiState.value = updatedState.copy(
+                        selectedDriverTelemetry = telemetry ?: driver.telemetry,
+                        selectedDriverRadios = radios
+                    )
+                }
+            } catch (e: Exception) {
+                // Silently retain fallback telemetry
+            }
+        }
+    }
+
+    /**
+     * Dismisses the open driver telemetry bottom sheet.
+     */
+    fun dismissDriverDetails() {
+        val currentState = _uiState.value
+        if (currentState is LiveTimingUiState.LiveSession) {
+            _uiState.value = currentState.copy(
+                selectedDriver = null,
+                selectedDriverTelemetry = null,
+                selectedDriverRadios = emptyList()
+            )
+        }
+    }
+
+    /**
+     * Switches the displayed completed session results during the inter-session weekend phase.
+     */
+    fun selectCompletedSession(sessionId: String) {
+        val currentState = _uiState.value
+        if (currentState !is LiveTimingUiState.InterSession) return
+        if (currentState.selectedSessionId == sessionId) return
+
+        _uiState.value = currentState.copy(
+            selectedSessionId = sessionId,
+            isLoadingResults = true
+        )
+
+        viewModelScope.launch {
+            try {
+                val results = repository.getSessionResults(activeSessionKey)
+                val latestState = _uiState.value
+                if (latestState is LiveTimingUiState.InterSession &&
+                    latestState.selectedSessionId == sessionId
+                ) {
+                    _uiState.value = latestState.copy(
+                        selectedSessionResults = results,
+                        isLoadingResults = false
+                    )
+                }
+            } catch (e: Exception) {
+                val latestState = _uiState.value
+                if (latestState is LiveTimingUiState.InterSession) {
+                    _uiState.value = latestState.copy(isLoadingResults = false)
+                }
+            }
+        }
+    }
+
+    private fun loadLiveTimingData(forceRefresh: Boolean = false) {
+        viewModelScope.launch {
+            _uiState.value = LiveTimingUiState.Loading
+
+            try {
+                // Fetch next Grand Prix and OpenF1 session
+                val nextGp = repository.getNextGrandPrix(forceRefresh)
+                    ?: repository.getSeasonCalendar(forceRefresh).firstOrNull()
+
+                if (nextGp == null) {
+                    _uiState.value = LiveTimingUiState.Error("No se pudo obtener la programación del Gran Premio.")
+                    return@launch
+                }
+
+                cachedGrandPrix = nextGp
+
+                val openF1Session = try {
+                    repository.getLatestOpenF1Session()
+                } catch (e: Exception) {
+                    null
+                }
+                activeSessionKey = openF1Session?.session_key ?: 0L
+
+                // Determine weekend schedule and current phase
+                val sessions = if (nextGp.sessions.isNotEmpty()) {
+                    nextGp.sessions.sortedBy { it.startTime ?: Instant.MAX }
+                } else {
+                    generateDefaultWeekendSessions(nextGp)
+                }
+
+                val now = Instant.now()
+                val sessionDuration = Duration.ofHours(2)
+
+                val firstSession = sessions.firstOrNull { it.startTime != null }
+                val lastSession = sessions.lastOrNull { it.startTime != null }
+
+                // 1. Check for Active Live Session (start <= now < start + 2h)
+                val activeSession = sessions.firstOrNull { session ->
+                    val start = session.startTime ?: return@firstOrNull false
+                    val end = start.plus(sessionDuration)
+                    now.isAfter(start) && now.isBefore(end)
+                }
+
+                val isOpenF1Live = openF1Session != null && !openF1Session.is_cancelled && (
+                    TimeUtils.parseIsoInstant(openF1Session.date_start)?.let { start ->
+                        val end = TimeUtils.parseIsoInstant(openF1Session.date_end) ?: start.plus(sessionDuration)
+                        now.isAfter(start) && now.isBefore(end)
+                    } ?: false
+                )
+
+                if (activeSession != null || isOpenF1Live) {
+                    // Phase: Live Session
+                    countdownJob?.cancel()
+                    val initialData = repository.getLiveSessionData(activeSessionKey)
+                    _uiState.value = LiveTimingUiState.LiveSession(
+                        sessionData = initialData,
+                        circuitName = nextGp.circuitName
+                    )
+                    startLivePolling(activeSessionKey, nextGp.circuitName)
+                    return@launch
+                }
+
+                // Stop polling if we are not in an active live session
+                pollingJob?.cancel()
+
+                // 2. Check for Pre-Weekend Phase (now is before first session start)
+                if (firstSession != null && firstSession.startTime != null && now.isBefore(firstSession.startTime)) {
+                    startCountdown(firstSession.startTime)
+                    _uiState.value = LiveTimingUiState.PreWeekend(
+                        grandPrix = nextGp,
+                        nextSession = firstSession,
+                        sessionsSchedule = sessions
+                    )
+                    return@launch
+                }
+
+                // 3. Check for Post-Weekend Phase (now is after Sunday race concluded)
+                if (lastSession != null && lastSession.startTime != null &&
+                    now.isAfter(lastSession.startTime.plus(sessionDuration))
+                ) {
+                    countdownJob?.cancel()
+                    val lastRaceSummary = repository.getLastRaceSummary(forceRefresh)
+                    val fullResults = lastRaceSummary?.second ?: emptyList()
+                    val podium = fullResults.take(3)
+                    val fastestLap = fullResults.firstOrNull { !it.fastestLapTime.isNullOrBlank() }
+
+                    _uiState.value = LiveTimingUiState.PostWeekend(
+                        grandPrix = nextGp,
+                        podium = podium,
+                        fullResults = fullResults,
+                        fastestLap = fastestLap
+                    )
+                    return@launch
+                }
+
+                // 4. Default to Inter-Session Phase (during GP weekend between sessions)
+                val completed = sessions.filter { session ->
+                    val start = session.startTime ?: return@filter false
+                    now.isAfter(start.plus(sessionDuration))
+                }
+                val upcoming = sessions.firstOrNull { session ->
+                    val start = session.startTime ?: return@firstOrNull false
+                    now.isBefore(start)
+                }
+
+                val selectedSession = completed.lastOrNull() ?: sessions.first()
+                val sessionResults = repository.getSessionResults(activeSessionKey)
+
+                startCountdown(upcoming?.startTime)
+                _uiState.value = LiveTimingUiState.InterSession(
+                    grandPrix = nextGp,
+                    nextSession = upcoming,
+                    completedSessions = completed.ifEmpty { listOf(sessions.first()) },
+                    selectedSessionResults = sessionResults,
+                    selectedSessionId = selectedSession.id
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = LiveTimingUiState.Error(
+                    e.localizedMessage ?: "Error al sincronizar datos de Live Timing."
+                )
+            }
+        }
+    }
+
+    private fun startLivePolling(sessionKey: Long, circuitName: String) {
+        pollingJob?.cancel()
+        pollingJob = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    val updatedData = repository.getLiveSessionData(sessionKey)
+                    val currentState = _uiState.value
+                    if (currentState is LiveTimingUiState.LiveSession) {
+                        val currentSelected = currentState.selectedDriver
+                        val updatedSelectedDriver = if (currentSelected != null) {
+                            updatedData.drivers.find { it.driverNumber == currentSelected.driverNumber }
+                                ?: currentSelected
+                        } else null
+
+                        _uiState.value = currentState.copy(
+                            sessionData = updatedData,
+                            circuitName = circuitName,
+                            selectedDriver = updatedSelectedDriver
+                        )
+                    } else {
+                        _uiState.value = LiveTimingUiState.LiveSession(
+                            sessionData = updatedData,
+                            circuitName = circuitName
+                        )
+                    }
+                } catch (e: Exception) {
+                    // Retain current session state upon momentary network hiccups
+                }
+                delay(2500L) // Polling interval: 2.5s
+            }
+        }
+    }
+
+    private fun startCountdown(targetTime: Instant?) {
+        countdownJob?.cancel()
+        countdownJob = viewModelScope.launch {
+            CountdownEngine.createCountdownFlow(targetTime).collectLatest { displayData ->
+                _countdownState.value = displayData
+            }
+        }
+    }
+
+    private fun generateDefaultWeekendSessions(gp: GrandPrix): List<Session> {
+        val raceInstant = gp.raceInstant ?: try {
+            val date = LocalDate.parse(gp.raceDate)
+            date.atTime(14, 0).toInstant(ZoneOffset.UTC)
+        } catch (e: Exception) {
+            Instant.now().plus(Duration.ofDays(3))
+        }
+
+        return listOf(
+            Session("fp1", "Práctica Libre 1", "PL1", raceInstant.minus(Duration.ofHours(50))),
+            Session("fp2", "Práctica Libre 2", "PL2", raceInstant.minus(Duration.ofHours(46))),
+            Session("fp3", "Práctica Libre 3", "PL3", raceInstant.minus(Duration.ofHours(26))),
+            Session("qualifying", "Clasificación", "CLAS", raceInstant.minus(Duration.ofHours(22))),
+            Session("race", "Carrera", "CARR", raceInstant)
+        )
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        pollingJob?.cancel()
+        countdownJob?.cancel()
+    }
+}

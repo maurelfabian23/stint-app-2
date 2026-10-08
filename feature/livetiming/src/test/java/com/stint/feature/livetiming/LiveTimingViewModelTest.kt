@@ -1,0 +1,216 @@
+package com.stint.feature.livetiming
+
+import com.stint.core.model.CarPositionPoint
+import com.stint.core.model.CarTelemetry
+import com.stint.core.model.ConstructorStanding
+import com.stint.core.model.DriverLiveTiming
+import com.stint.core.model.DriverStanding
+import com.stint.core.model.GrandPrix
+import com.stint.core.model.HomeDashboardData
+import com.stint.core.model.LiveSessionData
+import com.stint.core.model.LiveTimingStatus
+import com.stint.core.model.RaceResult
+import com.stint.core.model.SectorColor
+import com.stint.core.model.Session
+import com.stint.core.model.SessionResultRow
+import com.stint.core.model.TeamRadioClip
+import com.stint.core.model.TrackWeather
+import com.stint.core.model.TyreCompound
+import com.stint.core.network.dto.OpenF1SessionDto
+import com.stint.core.network.repository.F1Repository
+import com.stint.feature.livetiming.component.getCircuitTechnicalSpecs
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+
+class LiveTimingViewModelTest {
+
+    private val fakeGrandPrix = GrandPrix(
+        season = "2026",
+        round = "1",
+        raceName = "Australian Grand Prix",
+        circuitId = "albert_park",
+        circuitName = "Albert Park Circuit",
+        locality = "Melbourne",
+        country = "Australia",
+        raceDate = "2026-03-29",
+        raceTime = "05:00:00Z",
+        raceInstant = Instant.parse("2026-03-29T05:00:00Z"),
+        sessions = listOf(
+            Session("fp1", "Práctica Libre 1", "PL1", Instant.parse("2026-03-27T01:30:00Z")),
+            Session("fp2", "Práctica Libre 2", "PL2", Instant.parse("2026-03-27T05:00:00Z")),
+            Session("fp3", "Práctica Libre 3", "PL3", Instant.parse("2026-03-28T01:30:00Z")),
+            Session("qualifying", "Clasificación", "CLAS", Instant.parse("2026-03-28T05:00:00Z")),
+            Session("race", "Carrera", "CARR", Instant.parse("2026-03-29T05:00:00Z"))
+        )
+    )
+
+    private val fakeRepo = object : F1Repository {
+        override fun getHomeDashboardStream(): Flow<com.stint.core.common.result.Result<HomeDashboardData>> = emptyFlow()
+        override fun getDriverStandingsStream(): Flow<com.stint.core.common.result.Result<List<DriverStanding>>> = emptyFlow()
+        override fun getConstructorStandingsStream(): Flow<com.stint.core.common.result.Result<List<ConstructorStanding>>> = emptyFlow()
+        override suspend fun getDriverStandings(forceRefresh: Boolean): List<DriverStanding> = emptyList()
+        override suspend fun getConstructorStandings(forceRefresh: Boolean): List<ConstructorStanding> = emptyList()
+        override suspend fun getNextGrandPrix(forceRefresh: Boolean): GrandPrix = fakeGrandPrix
+        override suspend fun getSeasonCalendar(forceRefresh: Boolean): List<GrandPrix> = listOf(fakeGrandPrix)
+        override fun getSeasonCalendarStream(): Flow<com.stint.core.common.result.Result<List<GrandPrix>>> = emptyFlow()
+        override suspend fun getDriverLeader(): DriverStanding? = null
+        override suspend fun getConstructorLeader(): ConstructorStanding? = null
+        override suspend fun getLastRaceSummary(forceRefresh: Boolean): Pair<String, List<RaceResult>>? = null
+
+        override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {
+            return LiveSessionData(
+                sessionKey = 9642L,
+                sessionName = "Carrera",
+                raceStatus = LiveTimingStatus.GREEN,
+                lapOrTimeString = "VUELTA 12 / 58",
+                weather = TrackWeather(24.5f, 38.2f, 45f, false, 2.1f),
+                drivers = listOf(
+                    DriverLiveTiming(
+                        position = 1,
+                        positionDiff = 0,
+                        driverNumber = 4,
+                        code = "NOR",
+                        firstName = "Lando",
+                        familyName = "Norris",
+                        constructorId = "mclaren",
+                        constructorName = "McLaren",
+                        gapToLeader = "LEADER",
+                        intervalToAhead = "-",
+                        lastLapTime = "1:20.145",
+                        bestLapTime = "1:19.821",
+                        s1Time = "23.410",
+                        s2Time = "28.112",
+                        s3Time = "28.323"
+                    )
+                ),
+                carPositions = mapOf(
+                    4 to CarPositionPoint(4, 100f, 200f, 0f, 0.4f, 0.8f)
+                ),
+                raceControl = emptyList()
+            )
+        }
+
+        override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> {
+            return listOf(
+                SessionResultRow(
+                    position = 1,
+                    driverNumber = 4,
+                    code = "NOR",
+                    driverName = "Lando Norris",
+                    constructorId = "mclaren",
+                    constructorName = "McLaren",
+                    timeOrGap = "1:19.821",
+                    bestLapTime = "1:19.821",
+                    laps = 24,
+                    tyreCompound = TyreCompound.MEDIUM
+                )
+            )
+        }
+
+        override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry {
+            return CarTelemetry(
+                speed = 318,
+                rpm = 11900,
+                gear = 7,
+                throttle = 1.0f,
+                brake = 0.0f,
+                drs = true
+            )
+        }
+
+        override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> {
+            return listOf(
+                TeamRadioClip(
+                    driverNumber = driverNumber,
+                    audioUrl = "https://example.com/radio.mp3",
+                    date = "14:20:00",
+                    transcript = "Box this lap"
+                )
+            )
+        }
+
+        override suspend fun getLatestOpenF1Session(): OpenF1SessionDto {
+            return OpenF1SessionDto(
+                session_key = 9642L,
+                session_name = "Race",
+                session_type = "Race",
+                date_start = "2026-03-29T14:00:00Z",
+                date_end = "2026-03-29T16:00:00Z",
+                meeting_key = 1250L,
+                circuit_key = 10L,
+                circuit_short_name = "Melbourne",
+                country_code = "AUS",
+                country_name = "Australia",
+                location = "Albert Park",
+                year = 2026,
+                is_cancelled = false
+            )
+        }
+    }
+
+    @Test
+    fun circuitTechnicalSpecs_albertPark_areCorrect() {
+        val specs = getCircuitTechnicalSpecs("albert_park")
+        assertEquals("5.278 km", specs.lengthKm)
+        assertEquals(14, specs.turns)
+        assertEquals(4, specs.drsZones)
+        assertEquals("1:19.813", specs.lapRecord)
+        assertEquals("Ch. Leclerc", specs.recordDriver)
+    }
+
+    @Test
+    fun circuitTechnicalSpecs_fallback_isProvided() {
+        val specs = getCircuitTechnicalSpecs("unknown_track_id")
+        assertNotNull(specs.lengthKm)
+        assertTrue(specs.turns > 0)
+        assertTrue(specs.drsZones > 0)
+    }
+
+    @Test
+    fun liveTimingUiState_preWeekend_structure() {
+        val firstSession = fakeGrandPrix.sessions.first()
+        val state = LiveTimingUiState.PreWeekend(
+            grandPrix = fakeGrandPrix,
+            nextSession = firstSession,
+            sessionsSchedule = fakeGrandPrix.sessions
+        )
+
+        assertEquals("Australian Grand Prix", state.grandPrix.raceName)
+        assertEquals("fp1", state.nextSession.id)
+        assertEquals(5, state.sessionsSchedule.size)
+        assertEquals(3, state.tyreCompounds.size)
+    }
+
+    @Test
+    fun liveTimingUiState_interSession_structure() {
+        val state = LiveTimingUiState.InterSession(
+            grandPrix = fakeGrandPrix,
+            nextSession = fakeGrandPrix.sessions[1],
+            completedSessions = listOf(fakeGrandPrix.sessions[0]),
+            selectedSessionResults = emptyList(),
+            selectedSessionId = "fp1"
+        )
+
+        assertEquals("fp1", state.selectedSessionId)
+        assertEquals("fp2", state.nextSession?.id)
+        assertEquals(1, state.completedSessions.size)
+    }
+
+    @Test
+    fun liveTimingUiState_postWeekend_structure() {
+        val state = LiveTimingUiState.PostWeekend(
+            grandPrix = fakeGrandPrix,
+            podium = emptyList(),
+            fullResults = emptyList(),
+            fastestLap = null
+        )
+
+        assertEquals("Australian Grand Prix", state.grandPrix.raceName)
+        assertTrue(state.podium.isEmpty())
+    }
+}

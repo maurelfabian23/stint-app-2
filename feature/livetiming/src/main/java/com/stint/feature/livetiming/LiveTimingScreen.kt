@@ -1,36 +1,64 @@
 package com.stint.feature.livetiming
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stint.core.designsystem.component.LiveBadge
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.feature.livetiming.component.CircuitMapView
+import com.stint.feature.livetiming.component.DriverTelemetrySheet
+import com.stint.feature.livetiming.component.InterSessionView
+import com.stint.feature.livetiming.component.PostWeekendView
+import com.stint.feature.livetiming.component.PreWeekendView
+import com.stint.feature.livetiming.component.RaceControlBanner
+import com.stint.feature.livetiming.component.TimingTower
 
+/**
+ * Main Live Timing screen composable supporting all 4 Grand Prix lifecycle phases:
+ * - Pre-Weekend: Track hero card, technical specs, countdown timer & weekend schedule.
+ * - Live Session: Real-time split-view with RaceControlBanner, CircuitMapView (42%) and TimingTower (58%).
+ * - Inter-Session: Next session countdown and completed session classifications.
+ * - Post-Weekend: Official podium celebration and race classification.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveTimingScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: LiveTimingViewModel = viewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -44,7 +72,18 @@ fun LiveTimingScreen(
                     )
                 },
                 actions = {
-                    LiveBadge()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (uiState is LiveTimingUiState.LiveSession) {
+                            LiveBadge()
+                        }
+                        IconButton(onClick = viewModel::refresh) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Actualizar",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -54,35 +93,166 @@ fun LiveTimingScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
-        Box(
+        Crossfade(
+            targetState = uiState,
+            label = "live_timing_phase_transition",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Sensors,
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = F1Red
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Telemetría y Tiempos en Directo",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Conexión en tiempo real con OpenF1 API activada durante sesiones de carrera.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                .padding(innerPadding)
+        ) { state ->
+            when (state) {
+                is LiveTimingUiState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(
+                                color = F1Red,
+                                modifier = Modifier.size(44.dp),
+                                strokeWidth = 3.5.dp
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Sincronizando con Race Control...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                is LiveTimingUiState.PreWeekend -> {
+                    PreWeekendView(
+                        grandPrix = state.grandPrix,
+                        nextSession = state.nextSession,
+                        sessionsSchedule = state.sessionsSchedule,
+                        tyreCompounds = state.tyreCompounds,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                is LiveTimingUiState.InterSession -> {
+                    InterSessionView(
+                        grandPrix = state.grandPrix,
+                        nextSession = state.nextSession,
+                        completedSessions = state.completedSessions,
+                        selectedSessionResults = state.selectedSessionResults,
+                        selectedSessionId = state.selectedSessionId,
+                        onSelectSession = viewModel::selectCompletedSession,
+                        isLoadingResults = state.isLoadingResults,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                is LiveTimingUiState.LiveSession -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // 1. Race Control Top Banner (Flags, Session Progress, Weather)
+                        val latestEvent = state.sessionData.raceControl.lastOrNull()
+                        RaceControlBanner(
+                            status = state.sessionData.raceStatus,
+                            lapOrTimeString = state.sessionData.lapOrTimeString,
+                            weather = state.sessionData.weather,
+                            recentEvent = latestEvent,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+
+                        // 2. Circuit 2D Telemetry Map View (Weight 0.42f)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(0.42f)
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            CircuitMapView(
+                                carPositions = state.sessionData.carPositions,
+                                drivers = state.sessionData.drivers,
+                                selectedDriverNumber = state.selectedDriver?.driverNumber,
+                                onDriverClicked = viewModel::selectDriver,
+                                circuitName = state.circuitName,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        // 3. 22-Driver Timing Tower (Weight 0.58f)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(0.58f)
+                                .padding(top = 4.dp)
+                        ) {
+                            TimingTower(
+                                drivers = state.sessionData.drivers,
+                                onDriverClicked = viewModel::selectDriver,
+                                selectedDriverNumber = state.selectedDriver?.driverNumber,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    // Interactive Driver Deep Telemetry & Team Radio Bottom Sheet
+                    if (state.selectedDriver != null) {
+                        DriverTelemetrySheet(
+                            driver = state.selectedDriver.copy(
+                                telemetry = state.selectedDriverTelemetry ?: state.selectedDriver.telemetry
+                            ),
+                            onDismiss = viewModel::dismissDriverDetails,
+                            radioClips = state.selectedDriverRadios
+                        )
+                    }
+                }
+
+                is LiveTimingUiState.PostWeekend -> {
+                    PostWeekendView(
+                        grandPrix = state.grandPrix,
+                        podium = state.podium,
+                        fullResults = state.fullResults,
+                        fastestLap = state.fastestLap,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                is LiveTimingUiState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(54.dp),
+                                tint = F1Red
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Error de Conexión",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = state.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Button(
+                                onClick = viewModel::refresh,
+                                colors = ButtonDefaults.buttonColors(containerColor = F1Red)
+                            ) {
+                                Text("Reintentar")
+                            }
+                        }
+                    }
+                }
             }
         }
     }

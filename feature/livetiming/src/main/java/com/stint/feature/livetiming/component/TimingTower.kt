@@ -1,0 +1,591 @@
+package com.stint.feature.livetiming.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.stint.core.designsystem.theme.F1Carbon
+import com.stint.core.designsystem.theme.F1DarkAsphalt
+import com.stint.core.designsystem.theme.F1GreenLive
+import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.designsystem.theme.TeamColors
+import com.stint.core.model.DriverLiveTiming
+import com.stint.core.model.SectorColor
+
+/**
+ * Maps [SectorColor] to standard Formula 1 broadcast telemetry colors:
+ * - PURPLE: Fastest overall in session (#9333EA)
+ * - GREEN: Driver personal best (#16A34A)
+ * - YELLOW: Slower / regular sector (#CA8A04)
+ * - INACTIVE: Not yet set or invalid (transparent/outline)
+ */
+fun SectorColor.toColor(): Color = when (this) {
+    SectorColor.PURPLE -> Color(0xFF9333EA)
+    SectorColor.GREEN -> Color(0xFF16A34A)
+    SectorColor.YELLOW -> Color(0xFFCA8A04)
+    SectorColor.INACTIVE -> Color.Transparent
+}
+
+/**
+ * Compact Sector Badge representing S1, S2, or S3 with official F1 sector status coloring.
+ */
+@Composable
+fun SectorBadge(
+    sectorNumber: Int,
+    color: SectorColor,
+    modifier: Modifier = Modifier
+) {
+    val isInactive = color == SectorColor.INACTIVE
+    val bgColor = color.toColor()
+
+    Box(
+        modifier = modifier
+            .size(width = 24.dp, height = 18.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(if (isInactive) F1DarkAsphalt else bgColor)
+            .then(
+                if (isInactive) {
+                    Modifier.border(
+                        width = 0.8.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        shape = RoundedCornerShape(3.dp)
+                    )
+                } else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "S$sectorNumber",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp
+            ),
+            color = if (isInactive) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else Color.White
+        )
+    }
+}
+
+/**
+ * TimingTower is the live split-view leaderboard component for all drivers on the grid.
+ *
+ * Header columns: POS | PILOTO | GAP | INT | S1 | S2 | S3 | NEUMÁTICO
+ */
+@Composable
+fun TimingTower(
+    drivers: List<DriverLiveTiming>,
+    onDriverClicked: (DriverLiveTiming) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedDriverNumber: Int? = null
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+            ),
+        color = F1Carbon,
+        tonalElevation = 3.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 4.dp)
+        ) {
+            // Header Row
+            TimingTowerHeader(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            )
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                thickness = 1.dp
+            )
+
+            // Scrollable List of Drivers
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                itemsIndexed(
+                    items = drivers,
+                    key = { _, driver -> driver.driverNumber }
+                ) { index, driver ->
+                    val isSelected = driver.driverNumber == selectedDriverNumber
+                    DriverLeaderboardRow(
+                        driver = driver,
+                        isSelected = isSelected,
+                        onClick = { onDriverClicked(driver) },
+                        isEven = index % 2 == 0
+                    )
+                    if (index < drivers.lastIndex) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+                            thickness = 0.5.dp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimingTowerHeader(
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // POS
+        Text(
+            text = "POS",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(42.dp),
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.width(4.dp))
+
+        // PILOTO
+        Text(
+            text = "PILOTO",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(62.dp),
+            textAlign = TextAlign.Start
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        // GAP
+        Text(
+            text = "GAP",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(52.dp),
+            textAlign = TextAlign.End
+        )
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        // INT
+        Text(
+            text = "INT",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(48.dp),
+            textAlign = TextAlign.End
+        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // S1, S2, S3
+        Row(
+            modifier = Modifier.width(78.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "S1",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(24.dp),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "S2",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(24.dp),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "S3",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(24.dp),
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // NEUMÁTICO
+        Text(
+            text = "NEUM.",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(52.dp),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun DriverLeaderboardRow(
+    driver: DriverLiveTiming,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    isEven: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val teamColor = TeamColors.forConstructor(driver.constructorId)
+    val rowBackground = when {
+        isSelected -> teamColor.copy(alpha = 0.16f)
+        isEven -> Color.Transparent
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.12f)
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = rememberRipple(color = teamColor),
+                onClick = onClick
+            )
+            .background(rowBackground)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Col 1: Position & Delta
+        Row(
+            modifier = Modifier.width(42.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "${driver.position}",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    fontFamily = FontFamily.Monospace
+                ),
+                color = if (driver.position <= 3) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.width(18.dp),
+                textAlign = TextAlign.End
+            )
+
+            Spacer(modifier = Modifier.width(2.dp))
+
+            // Delta Icon & Number
+            PositionDeltaIndicator(
+                diff = driver.positionDiff,
+                modifier = Modifier.width(20.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(4.dp))
+
+        // Col 2: Team Strip + Driver Code + Driver Number
+        Row(
+            modifier = Modifier.width(62.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 3dp Team Color Vertical Strip
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(teamColor)
+            )
+
+            Spacer(modifier = Modifier.width(5.dp))
+
+            Column {
+                Text(
+                    text = driver.code.ifEmpty { driver.familyName.take(3).uppercase() },
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 0.5.sp,
+                        fontSize = 12.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+                Text(
+                    text = "#${driver.driverNumber}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    maxLines = 1
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Status or Gap / Int
+        if (driver.isDnf || driver.isOut) {
+            // DNF / OUT Status Badge
+            Row(
+                modifier = Modifier.weight(1.8f),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusBadge(text = "OUT", color = F1Red)
+            }
+        } else {
+            // Gap to Leader
+            val gapDisplay = when {
+                driver.inPit -> "PIT"
+                driver.position == 1 -> "LÍDER"
+                driver.gapToLeader != null -> driver.gapToLeader
+                else -> "+0.000"
+            }
+
+            if (driver.inPit) {
+                Row(
+                    modifier = Modifier.width(106.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusBadge(text = "PIT", color = Color(0xFFF59E0B))
+                }
+            } else {
+                Text(
+                    text = gapDisplay,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp
+                    ),
+                    color = if (driver.position == 1) F1GreenLive else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.width(52.dp),
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                // Interval to Ahead
+                val intDisplay = when {
+                    driver.position == 1 -> "-"
+                    driver.intervalToAhead != null -> driver.intervalToAhead
+                    else -> "-"
+                }
+
+                Text(
+                    text = intDisplay,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(48.dp),
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // Sector Badges: S1, S2, S3
+        Row(
+            modifier = Modifier.width(78.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SectorBadge(sectorNumber = 1, color = driver.s1Color)
+            SectorBadge(sectorNumber = 2, color = driver.s2Color)
+            SectorBadge(sectorNumber = 3, color = driver.s3Color)
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // Tyre Badge
+        Box(
+            modifier = Modifier.width(52.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            TyreBadge(
+                compound = driver.tyreCompound,
+                laps = driver.tyreLaps,
+                compact = true
+            )
+        }
+    }
+}
+
+/**
+ * Displays green up arrow with gain count, red down arrow with loss, or neutral dash.
+ */
+@Composable
+private fun PositionDeltaIndicator(
+    diff: Int,
+    modifier: Modifier = Modifier
+) {
+    when {
+        diff > 0 -> {
+            Row(
+                modifier = modifier,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowDropUp,
+                    contentDescription = "Ganó $diff posiciones",
+                    tint = Color(0xFF22C55E),
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = "$diff",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = Color(0xFF22C55E)
+                )
+            }
+        }
+        diff < 0 -> {
+            Row(
+                modifier = modifier,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = "Perdió ${-diff} posiciones",
+                    tint = Color(0xFFEF4444),
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = "${-diff}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = Color(0xFFEF4444)
+                )
+            }
+        }
+        else -> {
+            Box(
+                modifier = modifier,
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "-",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Status Badge for PIT (amber) and OUT/DNF (red).
+ */
+@Composable
+private fun StatusBadge(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(color.copy(alpha = 0.2f))
+            .border(width = 1.dp, color = color.copy(alpha = 0.8f), shape = RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = color
+        )
+    }
+}

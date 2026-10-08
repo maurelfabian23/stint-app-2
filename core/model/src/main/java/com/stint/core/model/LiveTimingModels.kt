@@ -1,0 +1,155 @@
+package com.stint.core.model
+
+/**
+ * Session status for live timing (flags, safety car status, track conditions).
+ */
+enum class LiveTimingStatus {
+    GREEN,
+    YELLOW_SECTOR,
+    SAFETY_CAR,
+    VIRTUAL_SAFETY_CAR,
+    RED,
+    CHEQUERED
+}
+
+/**
+ * Sector timing indicator colors.
+ */
+enum class SectorColor {
+    PURPLE,  // Fastest overall sector in the session
+    GREEN,   // Personal best sector for the driver
+    YELLOW,  // Normal/slower sector
+    INACTIVE // Sector not yet recorded or invalid
+}
+
+/**
+ * Formula 1 tyre compounds.
+ */
+enum class TyreCompound {
+    SOFT,
+    MEDIUM,
+    HARD,
+    INTERMEDIATE,
+    WET,
+    UNKNOWN
+}
+
+/**
+ * 2D/3D track coordinates for car positions.
+ */
+data class CarPositionPoint(
+    val driverNumber: Int,
+    val x: Float,
+    val y: Float,
+    val z: Float,
+    val normalizedX: Float = 0f,
+    val normalizedY: Float = 0f
+)
+
+/**
+ * Real-time car telemetry data (speed, RPM, gear, throttle, brake, DRS).
+ */
+data class CarTelemetry(
+    val speed: Int,
+    val rpm: Int,
+    val gear: Int,
+    val throttle: Float,
+    val brake: Float,
+    val drs: Boolean
+)
+
+/**
+ * Recorded team radio communication clip.
+ */
+data class TeamRadioClip(
+    val driverNumber: Int,
+    val audioUrl: String,
+    val date: String,
+    val transcript: String? = null
+)
+
+/**
+ * Official race control messages, flags and safety announcements.
+ */
+data class RaceControlEvent(
+    val category: String,
+    val flag: String?,
+    val message: String,
+    val scope: String?,
+    val sector: Int?,
+    val time: String?
+)
+
+/**
+ * Track and ambient weather condition measurements.
+ */
+data class TrackWeather(
+    val airTemp: Float?,
+    val trackTemp: Float?,
+    val humidity: Float?,
+    val rainfall: Boolean,
+    val windSpeed: Float?
+)
+
+/**
+ * Live timing state for an individual driver in the session.
+ */
+data class DriverLiveTiming(
+    val position: Int,
+    val positionDiff: Int = 0,
+    val driverNumber: Int,
+    val code: String,
+    val firstName: String,
+    val familyName: String,
+    val constructorId: String,
+    val constructorName: String,
+    val gapToLeader: String?,
+    val intervalToAhead: String?,
+    val lastLapTime: String?,
+    val bestLapTime: String?,
+    val s1Time: String?,
+    val s2Time: String?,
+    val s3Time: String?,
+    val s1Color: SectorColor = SectorColor.INACTIVE,
+    val s2Color: SectorColor = SectorColor.INACTIVE,
+    val s3Color: SectorColor = SectorColor.INACTIVE,
+    val tyreCompound: TyreCompound = TyreCompound.UNKNOWN,
+    val tyreLaps: Int = 0,
+    val inPit: Boolean = false,
+    val isOut: Boolean = false,
+    val isDnf: Boolean = false,
+    val currentLap: Int = 0,
+    val telemetry: CarTelemetry? = null
+) {
+    val fullName: String get() = "$firstName $familyName"
+}
+
+/**
+ * Single row representation in a session result classification table.
+ */
+data class SessionResultRow(
+    val position: Int,
+    val driverNumber: Int,
+    val code: String,
+    val driverName: String,
+    val constructorId: String,
+    val constructorName: String,
+    val timeOrGap: String,
+    val bestLapTime: String?,
+    val laps: Int,
+    val tyreCompound: TyreCompound? = null
+)
+
+/**
+ * Aggregate model containing comprehensive live session data.
+ */
+data class LiveSessionData(
+    val sessionKey: Long,
+    val sessionName: String,
+    val raceStatus: LiveTimingStatus,
+    val lapOrTimeString: String,
+    val weather: TrackWeather?,
+    val drivers: List<DriverLiveTiming>,
+    val carPositions: Map<Int, CarPositionPoint>,
+    val raceControl: List<RaceControlEvent>
+)
