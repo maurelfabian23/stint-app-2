@@ -429,7 +429,7 @@ fun CircuitMapView(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "RADAR EN VIVO 2D • FÓRMULA 1®",
+                    text = "RADAR EN VIVO 2D - FORMULA 1",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFlexFamily,
                         fontWeight = FontWeight.SemiBold,
