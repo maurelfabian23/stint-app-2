@@ -18,11 +18,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
@@ -251,7 +250,7 @@ private fun CircuitHeroCard(
                     value = specs.lengthKm
                 )
                 SpecItem(
-                    icon = Icons.Default.AltRoute,
+                    icon = Icons.Default.Timeline,
                     label = "CURVAS",
                     value = "${specs.turns}"
                 )
