@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.LinearScale
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
@@ -245,7 +245,7 @@ private fun CircuitHeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 SpecItem(
-                    icon = Icons.Default.Straighten,
+                    icon = Icons.Default.LinearScale,
                     label = "LONGITUD",
                     value = specs.lengthKm
                 )
