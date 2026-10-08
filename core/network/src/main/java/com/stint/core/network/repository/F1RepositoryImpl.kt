@@ -669,7 +669,7 @@ class F1RepositoryImpl internal constructor(
                     drs = (latest.drs ?: 0) in listOf(10, 12, 14)
                 )
             }
-        } catch (_: Exception) { }
+        } catch (e: Exception) { }
 
         val seed = FALLBACK_2026_GRID.firstOrNull { it.number == driverNumber }
             ?: FALLBACK_2026_GRID.first()
