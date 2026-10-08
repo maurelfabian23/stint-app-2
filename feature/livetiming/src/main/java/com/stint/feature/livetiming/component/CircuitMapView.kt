@@ -457,7 +457,7 @@ fun CircuitMapView(
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "SENTIDO ↻",
+                        text = "SENTIDO HORARIO",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -599,7 +599,7 @@ private fun SelectedDriverHudCard(
                     )
                 }
 
-                val speedStr = driver.telemetry?.let { "${it.speed} km/h • G${it.gear}" }
+                val speedStr = driver.telemetry?.let { "${it.speed} km/h | G${it.gear}" }
                     ?: driver.gapToLeader
                     ?: driver.constructorName
 

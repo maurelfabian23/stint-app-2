@@ -20,10 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Route
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -245,7 +245,7 @@ private fun CircuitHeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 SpecItem(
-                    icon = Icons.Default.Route,
+                    icon = Icons.Default.Straighten,
                     label = "LONGITUD",
                     value = specs.lengthKm
                 )
@@ -482,7 +482,7 @@ private fun PirelliTyreAllocationCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "P Zero™",
+                    text = "P Zero",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = F1GoldAccent
