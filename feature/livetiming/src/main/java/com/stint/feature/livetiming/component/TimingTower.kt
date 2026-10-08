@@ -402,10 +402,11 @@ private fun DriverLeaderboardRow(
             }
         } else {
             // Gap to Leader
+            val gap = driver.gapToLeader
             val gapDisplay = when {
                 driver.inPit -> "PIT"
                 driver.position == 1 -> "LÍDER"
-                driver.gapToLeader != null -> driver.gapToLeader
+                gap != null -> gap
                 else -> "+0.000"
             }
 
@@ -435,9 +436,10 @@ private fun DriverLeaderboardRow(
                 Spacer(modifier = Modifier.width(6.dp))
 
                 // Interval to Ahead
+                val interval = driver.intervalToAhead
                 val intDisplay = when {
                     driver.position == 1 -> "-"
-                    driver.intervalToAhead != null -> driver.intervalToAhead
+                    interval != null -> interval
                     else -> "-"
                 }
 

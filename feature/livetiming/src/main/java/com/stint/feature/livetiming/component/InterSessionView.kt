@@ -572,9 +572,10 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     ),
                     color = if (isP1) F1GoldAccent else Color.White
                 )
-                if (row.bestLapTime != null) {
+                val bestLap = row.bestLapTime
+                if (bestLap != null) {
                     Text(
-                        text = row.bestLapTime,
+                        text = bestLap,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace

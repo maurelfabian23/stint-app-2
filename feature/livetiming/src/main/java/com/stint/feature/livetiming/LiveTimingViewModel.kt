@@ -218,8 +218,9 @@ class LiveTimingViewModel(
                 pollingJob?.cancel()
 
                 // 2. Check for Pre-Weekend Phase (now is before first session start)
-                if (firstSession != null && firstSession.startTime != null && now.isBefore(firstSession.startTime)) {
-                    startCountdown(firstSession.startTime)
+                val firstSessionStart = firstSession?.startTime
+                if (firstSession != null && firstSessionStart != null && now.isBefore(firstSessionStart)) {
+                    startCountdown(firstSessionStart)
                     _uiState.value = LiveTimingUiState.PreWeekend(
                         grandPrix = nextGp,
                         nextSession = firstSession,
@@ -229,8 +230,9 @@ class LiveTimingViewModel(
                 }
 
                 // 3. Check for Post-Weekend Phase (now is after Sunday race concluded)
-                if (lastSession != null && lastSession.startTime != null &&
-                    now.isAfter(lastSession.startTime.plus(sessionDuration))
+                val lastSessionStart = lastSession?.startTime
+                if (lastSession != null && lastSessionStart != null &&
+                    now.isAfter(lastSessionStart.plus(sessionDuration))
                 ) {
                     countdownJob?.cancel()
                     val lastRaceSummary = repository.getLastRaceSummary(forceRefresh)
