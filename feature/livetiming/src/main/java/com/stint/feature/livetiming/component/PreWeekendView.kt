@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocationOn
@@ -250,7 +251,7 @@ private fun CircuitHeroCard(
                     value = specs.lengthKm
                 )
                 SpecItem(
-                    icon = Icons.Default.TurnRightIcon,
+                    icon = Icons.Default.AltRoute,
                     label = "CURVAS",
                     value = "${specs.turns}"
                 )
@@ -646,9 +647,6 @@ data class CircuitTechnicalSpecs(
     val recordDriver: String,
     val recordYear: String
 )
-
-private val Icons.Default.TurnRightIcon: ImageVector
-    get() = Icons.Default.Flag
 
 fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
     val id = circuitId?.lowercase() ?: ""
