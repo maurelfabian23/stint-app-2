@@ -81,6 +81,20 @@ Ubicado en `com.stint.core.designsystem.theme.TeamLogos`:
   ```
 * En `mipmap-anydpi-v26/ic_launcher.xml` e `ic_launcher_round.xml`, siempre se vincula `@drawable/ic_launcher_foreground` con `@color/ic_launcher_background` (`#FFFFFF`).
 
+### 3.6 Animaciones y Movimiento Material Design 3 Expressive (`MotionTokens` & `ExpressiveModifiers`)
+Ubicado en `com.stint.core.designsystem.motion`:
+* **Física de Resortes (`MotionTokens`)**:
+  * `ExpressiveBouncyFloat` / `bouncySpring()`: `dampingRatio = 0.7f`, `stiffness = 400f`. Utilizado para respuestas táctiles vivas de presión y soltado.
+  * `ExpressiveSnappyFloat` / `snappySpring()`: `dampingRatio = 0.65f`, `stiffness = 1500f`. Para cambios de chips, selección de meses y tabs.
+  * `ExpressiveSpatialFloat` / `spatialSpring()`: Para transiciones de pantalla con escala elástica, cambios de tamaño de contenedores y modales.
+  * `ExpressiveGentleFloat` / `gentleSpring()`: Para fundidos y desvanecimientos armónicos.
+* **Efecto Rebote / Táctil "Pegajoso" (`Modifier.expressiveBounceClickable`)**:
+  * Todo componente o tarjeta interactiva (como `NextGpHeroCard`, `DriverLeaderCard`, `DriverStandingCard`, chips de meses, filas del `TimingTower`, etc.) debe utilizar `expressiveBounceClickable` (o `StintCard(onClick = ...)`). Esto comprime el elemento a escala `0.955f` al presionar y rebota con inercia elástica al soltar.
+* **Odómetro Rodante (`RollingDigitsText`)**:
+  * Utilizado para cuentas regresivas de sesiones y cronómetros de GP en tiempo real (`CountdownDisplay`, `PreWeekendView`, `InterSessionView`). Anima cada dígito de forma independiente con deslizamiento vertical y resorte con rebote.
+* **Reordenamiento Dinámico de Listas**:
+  * Emplea `Modifier.animateItem()` en los elementos de `LazyColumn` (por ejemplo, filas del `TimingTower`, tarjetas de `Standings` y tarjetas del `Calendar`) para que las posiciones y filtros se reorganicen fluidamente.
+
 ---
 
 ## 4. Fuentes de Datos y APIs

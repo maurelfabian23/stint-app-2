@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.GrandPrix
 import com.stint.feature.calendar.util.CalendarDateUtils
@@ -178,14 +179,16 @@ fun MonthCalendarGrid(
                                             isToday -> MaterialTheme.colorScheme.outline
                                             else -> Color.Transparent
                                         },
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    .clickable(enabled = isF1Day) {
-                                        if (gp != null) {
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .then(
+                                    if (isF1Day && gp != null) {
+                                        Modifier.expressiveBounceClickable(enabled = true) {
                                             onDayClicked(gp, date)
                                         }
-                                    },
-                                contentAlignment = Alignment.Center
+                                    } else Modifier
+                                ),
+                            contentAlignment = Alignment.Center
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,

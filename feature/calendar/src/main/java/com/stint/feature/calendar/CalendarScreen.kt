@@ -278,7 +278,8 @@ fun CalendarContent(
                                         grandPrix = gp,
                                         onDayClicked = { clickedGp, date ->
                                             selectedGpForModal = Pair(clickedGp, date)
-                                        }
+                                        },
+                                        modifier = Modifier.animateItem()
                                     )
                                 }
                             }

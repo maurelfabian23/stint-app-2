@@ -41,11 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.designsystem.motion.MotionTokens
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1DarkAsphalt
 import com.stint.core.designsystem.theme.F1GreenLive
@@ -144,7 +146,7 @@ fun RaceControlBanner(
             initialValue = 0.35f,
             targetValue = 1.0f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 600),
+                animation = tween(durationMillis = 650, easing = MotionTokens.EmphasizedDecelerate),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "pulseAlpha"
@@ -155,6 +157,25 @@ fun RaceControlBanner(
             targetValue = 1f,
             animationSpec = infiniteRepeatable(animation = tween(1000)),
             label = "constantAlpha"
+        )
+    }
+
+    val flagScale by if (flagStyle.shouldAnimatePulse) {
+        infiniteTransition.animateFloat(
+            initialValue = 0.94f,
+            targetValue = 1.05f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 650, easing = MotionTokens.EmphasizedDecelerate),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "flagScale"
+        )
+    } else {
+        infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(animation = tween(1000)),
+            label = "constantScale"
         )
     }
 
@@ -185,6 +206,10 @@ fun RaceControlBanner(
                 // Animated Flag / Status Badge
                 Row(
                     modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = flagScale
+                            scaleY = flagScale
+                        }
                         .clip(RoundedCornerShape(8.dp))
                         .background(flagStyle.color.copy(alpha = if (flagStyle.shouldAnimatePulse) 0.22f else 0.16f))
                         .border(

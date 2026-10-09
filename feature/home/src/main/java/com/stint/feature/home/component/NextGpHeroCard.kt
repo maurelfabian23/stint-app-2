@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.designsystem.component.LiveBadge
 import com.stint.core.designsystem.component.SessionBadge
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.Session
@@ -59,6 +60,7 @@ fun NextGpHeroCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .expressiveBounceClickable { }
             .clip(RoundedCornerShape(28.dp))
             .border(
                 width = 1.dp,

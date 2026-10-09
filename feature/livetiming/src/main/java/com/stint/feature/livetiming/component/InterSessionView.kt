@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.common.timer.CountdownEngine
+import com.stint.core.designsystem.motion.RollingDigitsText
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1CardBorderDark
 import com.stint.core.designsystem.theme.F1DarkAsphalt
@@ -249,7 +250,7 @@ private fun NextSessionBanner(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(
+                        RollingDigitsText(
                             text = if (countdown.days > 0) {
                                 "${countdown.days}d ${countdown.formattedHours}h ${countdown.formattedMinutes}m"
                             } else {

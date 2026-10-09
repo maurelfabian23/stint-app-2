@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1DarkAsphalt
 import com.stint.core.designsystem.theme.F1GreenLive
@@ -155,7 +156,8 @@ fun TimingTower(
                         driver = driver,
                         isSelected = isSelected,
                         onClick = { onDriverClicked(driver) },
-                        isEven = index % 2 == 0
+                        isEven = index % 2 == 0,
+                        modifier = Modifier.animateItem()
                     )
                     if (index < drivers.lastIndex) {
                         HorizontalDivider(
@@ -309,11 +311,7 @@ private fun DriverLeaderboardRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = teamColor),
-                onClick = onClick
-            )
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .background(rowBackground)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -34,6 +34,8 @@ import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.RaceResult
 
+import com.stint.core.designsystem.motion.expressiveBounceClickable
+
 @Composable
 fun LastRaceWinnerCard(
     raceName: String?,
@@ -46,6 +48,7 @@ fun LastRaceWinnerCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
+            .expressiveBounceClickable(rippleColor = teamColor) { }
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,
@@ -146,6 +149,7 @@ fun LastRacePodiumCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
+            .expressiveBounceClickable { }
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,

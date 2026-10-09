@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.GrandPrix
 import com.stint.feature.calendar.util.CalendarDateUtils
@@ -205,6 +206,7 @@ fun GrandPrixWeekendCard(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .expressiveBounceClickable { onDayClicked(grandPrix, date) }
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                                 .border(
@@ -212,7 +214,6 @@ fun GrandPrixWeekendCard(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                                     shape = RoundedCornerShape(12.dp)
                                 )
-                                .clickable { onDayClicked(grandPrix, date) }
                                 .padding(8.dp)
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {

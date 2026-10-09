@@ -1,5 +1,11 @@
 package com.stint.feature.standings
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.stint.core.designsystem.motion.MotionTokens
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.feature.standings.component.ConstructorStandingCard
@@ -194,40 +201,66 @@ fun StandingsContent(
                             )
                         }
 
-                        // Lists
-                        when (uiState.selectedTab) {
-                            StandingsTab.DRIVERS -> {
-                                if (uiState.drivers.isEmpty()) {
-                                    EmptyStandingsMessage(text = "No hay clasificaciones de pilotos disponibles aún.")
-                                } else {
-                                    LazyColumn(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        items(
-                                            items = uiState.drivers,
-                                            key = { "${it.position}_${it.driverId}" }
-                                        ) { driver ->
-                                            DriverStandingCard(driver = driver)
+                        // Lists with Expressive animated transition
+                        AnimatedContent(
+                            targetState = uiState.selectedTab,
+                            transitionSpec = {
+                                val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                                val enter = slideInHorizontally(
+                                    animationSpec = MotionTokens.spatialSpring(),
+                                    initialOffsetX = { fullWidth -> fullWidth * direction }
+                                ) + fadeIn(animationSpec = MotionTokens.gentleSpring())
+
+                                val exit = slideOutHorizontally(
+                                    animationSpec = MotionTokens.spatialSpring(),
+                                    targetOffsetX = { fullWidth -> -fullWidth * direction }
+                                ) + fadeOut(animationSpec = MotionTokens.gentleSpring())
+
+                                enter togetherWith exit
+                            },
+                            label = "StandingsTabSwitch",
+                            modifier = Modifier.fillMaxSize()
+                        ) { tab ->
+                            when (tab) {
+                                StandingsTab.DRIVERS -> {
+                                    if (uiState.drivers.isEmpty()) {
+                                        EmptyStandingsMessage(text = "No hay clasificaciones de pilotos disponibles aún.")
+                                    } else {
+                                        LazyColumn(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            items(
+                                                items = uiState.drivers,
+                                                key = { "${it.position}_${it.driverId}" }
+                                            ) { driver ->
+                                                DriverStandingCard(
+                                                    driver = driver,
+                                                    modifier = Modifier.animateItem()
+                                                )
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            StandingsTab.CONSTRUCTORS -> {
-                                if (uiState.constructors.isEmpty()) {
-                                    EmptyStandingsMessage(text = "No hay clasificaciones de equipos disponibles aún.")
-                                } else {
-                                    LazyColumn(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        items(
-                                            items = uiState.constructors,
-                                            key = { "${it.position}_${it.constructorId}" }
-                                        ) { constructor ->
-                                            ConstructorStandingCard(constructor = constructor)
+                                StandingsTab.CONSTRUCTORS -> {
+                                    if (uiState.constructors.isEmpty()) {
+                                        EmptyStandingsMessage(text = "No hay clasificaciones de equipos disponibles aún.")
+                                    } else {
+                                        LazyColumn(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            items(
+                                                items = uiState.constructors,
+                                                key = { "${it.position}_${it.constructorId}" }
+                                            ) { constructor ->
+                                                ConstructorStandingCard(
+                                                    constructor = constructor,
+                                                    modifier = Modifier.animateItem()
+                                                )
+                                            }
                                         }
                                     }
                                 }

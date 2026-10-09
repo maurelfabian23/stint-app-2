@@ -40,6 +40,8 @@ fun CountdownDisplay(
     }
 }
 
+import com.stint.core.designsystem.motion.RollingDigitsText
+
 @Composable
 private fun TimeUnitBox(
     value: String,
@@ -55,12 +57,12 @@ private fun TimeUnitBox(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
                 shape = RoundedCornerShape(14.dp)
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
             .width(52.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
+        RollingDigitsText(
             text = value,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,

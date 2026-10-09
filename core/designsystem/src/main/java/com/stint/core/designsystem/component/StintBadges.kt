@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.theme.F1GreenLive
 import com.stint.core.designsystem.theme.F1Red
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.graphics.graphicsLayer
+
 @Composable
 fun LiveBadge(
     modifier: Modifier = Modifier,
@@ -36,13 +39,22 @@ fun LiveBadge(
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
+        initialValue = 0.35f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800),
+            animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulseAlpha"
+    )
+    val dotScale by infiniteTransition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dotScale"
     )
 
     Row(
@@ -55,7 +67,11 @@ fun LiveBadge(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .alpha(alpha)
+                .graphicsLayer {
+                    scaleX = dotScale
+                    scaleY = dotScale
+                    this.alpha = alpha
+                }
                 .clip(CircleShape)
                 .background(F1Red)
         )

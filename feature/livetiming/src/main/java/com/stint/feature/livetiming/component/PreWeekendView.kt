@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.common.timer.CountdownEngine
+import com.stint.core.designsystem.motion.RollingDigitsText
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1CardBorderDark
 import com.stint.core.designsystem.theme.F1DarkAsphalt
@@ -412,7 +413,7 @@ private fun CountdownTimeBlock(
                 .border(1.dp, F1CardBorderDark, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RollingDigitsText(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Black,

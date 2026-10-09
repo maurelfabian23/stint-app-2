@@ -37,6 +37,8 @@ import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 
+import com.stint.core.designsystem.motion.expressiveBounceClickable
+
 @Composable
 fun DriverLeaderCard(
     leader: DriverStanding?,
@@ -48,6 +50,7 @@ fun DriverLeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
+            .expressiveBounceClickable(rippleColor = teamColor) { }
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,
@@ -162,6 +165,7 @@ fun ConstructorLeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
+            .expressiveBounceClickable(rippleColor = teamColor) { }
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,

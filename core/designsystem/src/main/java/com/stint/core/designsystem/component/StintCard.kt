@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+import com.stint.core.designsystem.motion.expressiveBounceClickable
+
 @Composable
 fun StintCard(
     modifier: Modifier = Modifier,
@@ -21,10 +23,19 @@ fun StintCard(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
     borderWidth: Dp = 1.dp,
+    onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val cardModifier = if (onClick != null) {
+        modifier
+            .fillMaxWidth()
+            .expressiveBounceClickable(onClick = onClick)
+    } else {
+        modifier.fillMaxWidth()
+    }
+
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = cardModifier,
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor
@@ -36,3 +47,4 @@ fun StintCard(
         }
     }
 }
+

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.stint.core.common.util.NationalityTranslator
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.DriverStanding
@@ -61,6 +62,7 @@ fun DriverStandingCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .expressiveBounceClickable(rippleColor = teamColor) { }
             .clip(RoundedCornerShape(18.dp))
             .border(
                 width = 1.dp,

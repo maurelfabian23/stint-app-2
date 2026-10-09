@@ -1,6 +1,8 @@
 package com.stint.feature.calendar.component
 
 import androidx.compose.animation.animateColorAsState
+import com.stint.core.designsystem.motion.MotionTokens
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,23 +68,28 @@ fun MonthSelectorBar(
 
             val bgColor by animateColorAsState(
                 targetValue = if (isSelected) F1Red else MaterialTheme.colorScheme.surface,
+                animationSpec = MotionTokens.snappySpring(),
                 label = "monthBgColor"
             )
             val textColor by animateColorAsState(
                 targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                animationSpec = MotionTokens.snappySpring(),
                 label = "monthTextColor"
             )
             val badgeBgColor by animateColorAsState(
                 targetValue = if (isSelected) Color.White.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant,
+                animationSpec = MotionTokens.snappySpring(),
                 label = "badgeBgColor"
             )
             val badgeTextColor by animateColorAsState(
                 targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                animationSpec = MotionTokens.snappySpring(),
                 label = "badgeTextColor"
             )
 
             Box(
                 modifier = Modifier
+                    .expressiveBounceClickable { onMonthSelected(month) }
                     .clip(RoundedCornerShape(14.dp))
                     .background(bgColor)
                     .border(
@@ -90,7 +97,6 @@ fun MonthSelectorBar(
                         color = if (isSelected) F1Red else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
                         shape = RoundedCornerShape(14.dp)
                     )
-                    .clickable { onMonthSelected(month) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
