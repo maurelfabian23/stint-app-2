@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
+import com.stint.core.designsystem.motion.RollingDigitsText
 
 @Composable
 fun CountdownDisplay(
@@ -39,8 +40,6 @@ fun CountdownDisplay(
         TimeUnitBox(value = countdown.formattedSeconds, label = "SEG")
     }
 }
-
-import com.stint.core.designsystem.motion.RollingDigitsText
 
 @Composable
 private fun TimeUnitBox(

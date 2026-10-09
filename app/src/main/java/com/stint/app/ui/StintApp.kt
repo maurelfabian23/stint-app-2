@@ -65,16 +65,15 @@ fun StintApp(
         navigationSuiteItems = {
             StintDestination.entries.forEach { destination ->
                 val isSelected = destination == currentDestination
-                val iconScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.15f else 1.0f,
-                    animationSpec = MotionTokens.ExpressiveBouncyFloat,
-                    label = "nav_icon_scale"
-                )
-
                 item(
                     selected = isSelected,
                     onClick = { currentDestination = destination },
                     icon = {
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isSelected) 1.15f else 1.0f,
+                            animationSpec = MotionTokens.ExpressiveBouncyFloat,
+                            label = "nav_icon_scale"
+                        )
                         Icon(
                             imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
                             contentDescription = destination.title,
