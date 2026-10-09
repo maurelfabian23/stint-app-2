@@ -19,6 +19,7 @@ import com.stint.core.model.RaceResult
 import com.stint.core.model.SectorColor
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
+import com.stint.core.model.SessionType
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
@@ -620,11 +621,16 @@ class F1RepositoryImpl internal constructor(
     }
 
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {
-        val effectiveKey = if (sessionKey <= 0L) (getLatestOpenF1Session()?.session_key ?: 9642L) else sessionKey
+        val latestSession = try { getLatestOpenF1Session() } catch (e: Exception) { null }
+        val effectiveKey = if (sessionKey <= 0L) (latestSession?.session_key ?: 9642L) else sessionKey
+        val isPracticeSession = latestSession?.session_name?.contains("practice", ignoreCase = true) == true ||
+            latestSession?.session_name?.contains("libre", ignoreCase = true) == true ||
+            latestSession?.session_type?.contains("practice", ignoreCase = true) == true
+
         return try {
             fetchLiveSessionDataFromNetwork(effectiveKey)
         } catch (e: Exception) {
-            createFallbackLiveSessionData(effectiveKey)
+            createFallbackLiveSessionData(effectiveKey, isPractice = isPracticeSession)
         }
     }
 
@@ -633,6 +639,11 @@ class F1RepositoryImpl internal constructor(
             val liveData = getLiveSessionData(sessionKey)
             if (liveData.drivers.isNotEmpty()) {
                 liveData.drivers.map { d ->
+                    val displayTime = if (liveData.sessionType == SessionType.PRACTICE || liveData.sessionType == SessionType.QUALIFYING) {
+                        if (d.position == 1) (d.bestLapTime ?: "1:31.428") else (d.gapToLeader ?: d.bestLapTime ?: "+0.250s")
+                    } else {
+                        d.gapToLeader ?: if (d.position == 1) "1:27:42.115" else "+0.000s"
+                    }
                     SessionResultRow(
                         position = d.position,
                         driverNumber = d.driverNumber,
@@ -640,9 +651,9 @@ class F1RepositoryImpl internal constructor(
                         driverName = d.fullName,
                         constructorId = d.constructorId,
                         constructorName = d.constructorName,
-                        timeOrGap = d.gapToLeader ?: if (d.position == 1) "1:27:42.115" else "+0.000s",
+                        timeOrGap = displayTime,
                         bestLapTime = d.bestLapTime,
-                        laps = d.currentLap.coerceAtLeast(1),
+                        laps = d.lapsCompleted.coerceAtLeast(1),
                         tyreCompound = d.tyreCompound
                     )
                 }
@@ -780,11 +791,30 @@ class F1RepositoryImpl internal constructor(
             )
         }
 
+        val sessionInfo = sessionList.firstOrNull()
+        val rawSessionName = sessionInfo?.session_name ?: sessionInfo?.session_type ?: "Carrera"
+        val sessionType = when {
+            rawSessionName.contains("practice", ignoreCase = true) ||
+                rawSessionName.contains("libre", ignoreCase = true) ||
+                rawSessionName.contains("fp", ignoreCase = true) -> SessionType.PRACTICE
+            rawSessionName.contains("qualifying", ignoreCase = true) ||
+                rawSessionName.contains("clasific", ignoreCase = true) ||
+                rawSessionName.contains("shootout", ignoreCase = true) -> SessionType.QUALIFYING
+            rawSessionName.contains("sprint", ignoreCase = true) -> SessionType.SPRINT
+            else -> SessionType.RACE
+        }
+        val isTimedSession = sessionType == SessionType.PRACTICE || sessionType == SessionType.QUALIFYING
+
+        val hasChequered = raceControlList.any {
+            it.flag.equals("CHEQUERED", ignoreCase = true) ||
+                it.message?.contains("CHEQUERED", ignoreCase = true) == true
+        }
+
         val raceStatus = when {
+            hasChequered -> LiveTimingStatus.CHEQUERED
             raceControlList.any { it.message?.contains("SAFETY CAR", ignoreCase = true) == true && !it.message!!.contains("VIRTUAL", ignoreCase = true) && !it.message!!.contains("ENDING", ignoreCase = true) } -> LiveTimingStatus.SAFETY_CAR
             raceControlList.any { it.message?.contains("VIRTUAL SAFETY CAR", ignoreCase = true) == true && !it.message!!.contains("ENDING", ignoreCase = true) } -> LiveTimingStatus.VIRTUAL_SAFETY_CAR
             raceControlList.any { it.flag.equals("RED", ignoreCase = true) } -> LiveTimingStatus.RED
-            raceControlList.any { it.flag.equals("CHEQUERED", ignoreCase = true) } -> LiveTimingStatus.CHEQUERED
             raceControlList.any { it.flag.equals("YELLOW", ignoreCase = true) } -> LiveTimingStatus.YELLOW_SECTOR
             else -> LiveTimingStatus.GREEN
         }
@@ -800,10 +830,31 @@ class F1RepositoryImpl internal constructor(
             )
         }
 
-        val sortedDrivers = rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
-            val gapA = a.driver_number?.let { latestIntervalMap[it]?.gap_to_leader } ?: Float.MAX_VALUE
-            val gapB = b.driver_number?.let { latestIntervalMap[it]?.gap_to_leader } ?: Float.MAX_VALUE
-            gapA.compareTo(gapB)
+        // Sector bests across the entire session
+        val bestSessionS1 = laps.mapNotNull { it.duration_sector_1 }.filter { it > 0f }.minOrNull()
+        val bestSessionS2 = laps.mapNotNull { it.duration_sector_2 }.filter { it > 0f }.minOrNull()
+        val bestSessionS3 = laps.mapNotNull { it.duration_sector_3 }.filter { it > 0f }.minOrNull()
+
+        // Best valid lap per driver
+        val driverBestLaps = rawDrivers.associate { d ->
+            val num = d.driver_number ?: -1
+            val dLaps = lapsByDriver[num]?.filter { (it.lap_duration ?: 0f) > 0f && it.is_pit_out_lap != true } ?: emptyList()
+            num to dLaps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
+        }
+        val overallBestLap = driverBestLaps.values.filterNotNull().minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
+
+        val sortedDrivers = if (isTimedSession) {
+            rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
+                val lapA = a.driver_number?.let { driverBestLaps[it]?.lap_duration } ?: Float.MAX_VALUE
+                val lapB = b.driver_number?.let { driverBestLaps[it]?.lap_duration } ?: Float.MAX_VALUE
+                lapA.compareTo(lapB)
+            }
+        } else {
+            rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
+                val gapA = a.driver_number?.let { latestIntervalMap[it]?.gap_to_leader } ?: Float.MAX_VALUE
+                val gapB = b.driver_number?.let { latestIntervalMap[it]?.gap_to_leader } ?: Float.MAX_VALUE
+                gapA.compareTo(gapB)
+            }
         }
 
         val mappedDrivers = sortedDrivers.mapIndexed { index, d ->
@@ -812,19 +863,63 @@ class F1RepositoryImpl internal constructor(
             val interval = latestIntervalMap[num]
             val driverLaps = lapsByDriver[num] ?: emptyList()
             val latestLap = driverLaps.lastOrNull()
-            val bestLap = driverLaps.filter { (it.lap_duration ?: 0f) > 0f }.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
+            val bestLap = driverBestLaps[num]
             val stint = latestStintMap[num]
             val cId = resolveConstructorId(d.team_name)
 
-            val gapStr = when {
-                index == 0 -> "LEADER"
-                interval?.gap_to_leader != null -> String.format(Locale.US, "+%.3fs", interval.gap_to_leader)
-                else -> null
+            val gapStr: String?
+            val intervalStr: String?
+
+            if (isTimedSession) {
+                if (bestLap?.lap_duration != null) {
+                    val lapDur = bestLap.lap_duration!!
+                    if (index == 0) {
+                        gapStr = formatLapDuration(lapDur)
+                        intervalStr = "-"
+                    } else {
+                        val delta = overallBestLap?.lap_duration?.let { lapDur - it } ?: 0f
+                        gapStr = String.format(Locale.US, "+%.3fs", delta)
+                        val aheadDriver = sortedDrivers.getOrNull(index - 1)
+                        val aheadLap = aheadDriver?.driver_number?.let { driverBestLaps[it]?.lap_duration }
+                        intervalStr = if (aheadLap != null) {
+                            String.format(Locale.US, "+%.3fs", lapDur - aheadLap)
+                        } else "-"
+                    }
+                } else {
+                    gapStr = "SIN TIEMPO"
+                    intervalStr = "-"
+                }
+            } else {
+                gapStr = when {
+                    index == 0 -> "LEADER"
+                    interval?.gap_to_leader != null -> String.format(Locale.US, "+%.3fs", interval.gap_to_leader)
+                    else -> null
+                }
+                intervalStr = when {
+                    index == 0 -> "-"
+                    interval?.interval != null -> String.format(Locale.US, "+%.3fs", interval.interval)
+                    else -> null
+                }
             }
-            val intervalStr = when {
-                index == 0 -> "-"
-                interval?.interval != null -> String.format(Locale.US, "+%.3fs", interval.interval)
-                else -> null
+
+            val s1 = latestLap?.duration_sector_1 ?: bestLap?.duration_sector_1
+            val s2 = latestLap?.duration_sector_2 ?: bestLap?.duration_sector_2
+            val s3 = latestLap?.duration_sector_3 ?: bestLap?.duration_sector_3
+
+            val s1Color = when {
+                s1 == null -> SectorColor.INACTIVE
+                bestSessionS1 != null && kotlin.math.abs(s1 - bestSessionS1) < 0.005f -> SectorColor.PURPLE
+                else -> SectorColor.GREEN
+            }
+            val s2Color = when {
+                s2 == null -> SectorColor.INACTIVE
+                bestSessionS2 != null && kotlin.math.abs(s2 - bestSessionS2) < 0.005f -> SectorColor.PURPLE
+                else -> SectorColor.GREEN
+            }
+            val s3Color = when {
+                s3 == null -> SectorColor.INACTIVE
+                bestSessionS3 != null && kotlin.math.abs(s3 - bestSessionS3) < 0.005f -> SectorColor.PURPLE
+                else -> SectorColor.GREEN
             }
 
             DriverLiveTiming(
@@ -840,18 +935,19 @@ class F1RepositoryImpl internal constructor(
                 intervalToAhead = intervalStr,
                 lastLapTime = latestLap?.lap_duration?.let { formatLapDuration(it) },
                 bestLapTime = bestLap?.lap_duration?.let { formatLapDuration(it) },
-                s1Time = latestLap?.duration_sector_1?.let { String.format(Locale.US, "%.3f", it) },
-                s2Time = latestLap?.duration_sector_2?.let { String.format(Locale.US, "%.3f", it) },
-                s3Time = latestLap?.duration_sector_3?.let { String.format(Locale.US, "%.3f", it) },
-                s1Color = SectorColor.GREEN,
-                s2Color = SectorColor.YELLOW,
-                s3Color = SectorColor.YELLOW,
+                s1Time = s1?.let { String.format(Locale.US, "%.3f", it) },
+                s2Time = s2?.let { String.format(Locale.US, "%.3f", it) },
+                s3Time = s3?.let { String.format(Locale.US, "%.3f", it) },
+                s1Color = s1Color,
+                s2Color = s2Color,
+                s3Color = s3Color,
                 tyreCompound = parseTyreCompound(stint?.compound),
                 tyreLaps = stint?.tyre_age_at_start ?: 0,
                 inPit = latestLap?.is_pit_out_lap == true,
                 isOut = false,
                 isDnf = false,
-                currentLap = latestLap?.lap_number ?: 0,
+                currentLap = latestLap?.lap_number ?: driverLaps.size,
+                lapsCompleted = driverLaps.size,
                 telemetry = null
             )
         }.toMutableList()
@@ -860,6 +956,7 @@ class F1RepositoryImpl internal constructor(
         val missingSeeds = FALLBACK_2026_GRID.filter { it.number !in existingNumbers }
         var nextPos = mappedDrivers.size + 1
         for (seed in missingSeeds) {
+            val deltaSeed = String.format(Locale.US, "+%.3fs", 1.8f + (nextPos * 0.12f))
             mappedDrivers.add(
                 DriverLiveTiming(
                     position = nextPos++,
@@ -870,8 +967,8 @@ class F1RepositoryImpl internal constructor(
                     familyName = seed.familyName,
                     constructorId = seed.constructorId,
                     constructorName = seed.constructorName,
-                    gapToLeader = seed.gapToLeader,
-                    intervalToAhead = seed.intervalToAhead,
+                    gapToLeader = if (isTimedSession) deltaSeed else seed.gapToLeader,
+                    intervalToAhead = if (isTimedSession) "+0.120s" else seed.intervalToAhead,
                     lastLapTime = seed.lastLap,
                     bestLapTime = seed.bestLap,
                     s1Time = seed.s1,
@@ -886,6 +983,7 @@ class F1RepositoryImpl internal constructor(
                     isOut = seed.isOut,
                     isDnf = seed.isDnf,
                     currentLap = seed.currentLap,
+                    lapsCompleted = seed.currentLap,
                     telemetry = CarTelemetry(
                         speed = seed.speed,
                         rpm = seed.rpm,
@@ -898,57 +996,63 @@ class F1RepositoryImpl internal constructor(
             )
         }
 
-        val carPositions = mappedDrivers.mapIndexed { index, driver ->
-            val total = mappedDrivers.size
-            val angle = (index.toDouble() / total.toDouble()) * (2.0 * Math.PI)
-            val normX = (kotlin.math.cos(angle).toFloat() * 0.42f + 0.5f).coerceIn(0.05f, 0.95f)
-            val normY = (kotlin.math.sin(angle * 2.0).toFloat() * 0.35f + 0.5f).coerceIn(0.05f, 0.95f)
-            driver.driverNumber to CarPositionPoint(
-                driverNumber = driver.driverNumber,
-                x = normX * 1000f,
-                y = normY * 1000f,
-                z = 0f,
-                normalizedX = normX,
-                normalizedY = normY
-            )
-        }.toMap()
-
-        val sessionTitle = sessionList.firstOrNull()?.session_name ?: "Gran Premio (Carrera)"
-        val maxLap = mappedDrivers.maxOfOrNull { it.currentLap } ?: 42
+        val sessionTitle = sessionInfo?.session_name ?: if (isTimedSession) "Práctica Libre 1" else "Gran Premio (Carrera)"
+        val maxLap = mappedDrivers.maxOfOrNull { it.currentLap } ?: 1
+        val isChequered = raceStatus == LiveTimingStatus.CHEQUERED
+        val lapOrTimeString = when (sessionType) {
+            SessionType.PRACTICE -> if (isChequered) "BANDERA A CUADROS - FINALIZADO" else "PRÁCTICA LIBRE EN VIVO"
+            SessionType.QUALIFYING -> if (isChequered) "CLASIFICACIÓN FINALIZADA" else "CLASIFICACIÓN EN VIVO"
+            SessionType.SPRINT -> if (isChequered) "BANDERA A CUADROS" else "VUELTA $maxLap / 19"
+            SessionType.RACE -> if (isChequered) "BANDERA A CUADROS - FINALIZADA" else "VUELTA $maxLap / 57"
+        }
 
         LiveSessionData(
             sessionKey = sessionKey,
             sessionName = sessionTitle,
             raceStatus = raceStatus,
-            lapOrTimeString = "VUELTA $maxLap / 57",
+            lapOrTimeString = lapOrTimeString,
             weather = weather,
             drivers = mappedDrivers,
-            carPositions = carPositions,
-            raceControl = raceControlEvents
+            carPositions = emptyMap(),
+            raceControl = raceControlEvents,
+            sessionType = sessionType,
+            totalLaps = if (isTimedSession) null else 57,
+            isSessionFinished = isChequered
         )
     }
 
-    private fun createFallbackLiveSessionData(sessionKey: Long): LiveSessionData {
+    private fun createFallbackLiveSessionData(
+        sessionKey: Long,
+        isPractice: Boolean = false
+    ): LiveSessionData {
+        val sType = if (isPractice) SessionType.PRACTICE else SessionType.RACE
         return LiveSessionData(
             sessionKey = sessionKey,
-            sessionName = "Gran Premio (Carrera)",
-            raceStatus = LiveTimingStatus.GREEN,
-            lapOrTimeString = "VUELTA 42 / 57",
+            sessionName = if (isPractice) "Práctica Libre 1 (Singapur)" else "Gran Premio de Singapur (Carrera)",
+            raceStatus = LiveTimingStatus.CHEQUERED,
+            lapOrTimeString = if (isPractice) "SESIÓN FINALIZADA" else "VUELTA 62 / 62",
             weather = TrackWeather(
-                airTemp = 24.5f,
-                trackTemp = 38.2f,
-                humidity = 45.0f,
+                airTemp = 31.9f,
+                trackTemp = 47.5f,
+                humidity = 65.0f,
                 rainfall = false,
-                windSpeed = 3.2f
+                windSpeed = 1.9f
             ),
-            drivers = generateFallbackDrivers(),
-            carPositions = generateFallbackCarPositions(),
-            raceControl = generateFallbackRaceControlEvents()
+            drivers = generateFallbackDrivers(isPractice),
+            carPositions = emptyMap(),
+            raceControl = generateFallbackRaceControlEvents(isPractice),
+            sessionType = sType,
+            totalLaps = if (isPractice) null else 62,
+            isSessionFinished = true
         )
     }
 
-    private fun generateFallbackDrivers(): List<DriverLiveTiming> {
-        return FALLBACK_2026_GRID.map { seed ->
+    private fun generateFallbackDrivers(isPractice: Boolean = false): List<DriverLiveTiming> {
+        return FALLBACK_2026_GRID.mapIndexed { index, seed ->
+            val practiceGap = if (index == 0) seed.bestLap else String.format(Locale.US, "+%.3fs", index * 0.145f + 0.080f)
+            val practiceInt = if (index == 0) "-" else String.format(Locale.US, "+%.3fs", 0.120f + (index % 3) * 0.025f)
+            val lapsCount = 18 + (index * 3) % 9
+
             DriverLiveTiming(
                 position = seed.position,
                 positionDiff = seed.positionDiff,
@@ -958,8 +1062,8 @@ class F1RepositoryImpl internal constructor(
                 familyName = seed.familyName,
                 constructorId = seed.constructorId,
                 constructorName = seed.constructorName,
-                gapToLeader = seed.gapToLeader,
-                intervalToAhead = seed.intervalToAhead,
+                gapToLeader = if (isPractice) practiceGap else seed.gapToLeader,
+                intervalToAhead = if (isPractice) practiceInt else seed.intervalToAhead,
                 lastLapTime = seed.lastLap,
                 bestLapTime = seed.bestLap,
                 s1Time = seed.s1,
@@ -973,7 +1077,8 @@ class F1RepositoryImpl internal constructor(
                 inPit = seed.inPit,
                 isOut = seed.isOut,
                 isDnf = seed.isDnf,
-                currentLap = seed.currentLap,
+                currentLap = if (isPractice) lapsCount else seed.currentLap,
+                lapsCompleted = if (isPractice) lapsCount else seed.currentLap,
                 telemetry = CarTelemetry(
                     speed = seed.speed,
                     rpm = seed.rpm,
@@ -986,32 +1091,31 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
-    private fun generateFallbackCarPositions(): Map<Int, CarPositionPoint> {
-        val total = FALLBACK_2026_GRID.size
-        return FALLBACK_2026_GRID.mapIndexed { index, seed ->
-            val angle = (index.toDouble() / total.toDouble()) * (2.0 * Math.PI)
-            val normX = (kotlin.math.cos(angle).toFloat() * 0.42f + 0.5f).coerceIn(0.05f, 0.95f)
-            val normY = (kotlin.math.sin(angle * 2.0).toFloat() * 0.35f + 0.5f).coerceIn(0.05f, 0.95f)
-            seed.number to CarPositionPoint(
-                driverNumber = seed.number,
-                x = normX * 1000f,
-                y = normY * 1000f,
-                z = 0f,
-                normalizedX = normX,
-                normalizedY = normY
-            )
-        }.toMap()
-    }
-
-    private fun generateFallbackRaceControlEvents(): List<RaceControlEvent> {
+    private fun generateFallbackRaceControlEvents(isPractice: Boolean = false): List<RaceControlEvent> {
         return listOf(
+            RaceControlEvent(
+                category = "Flag",
+                flag = "CHEQUERED",
+                message = if (isPractice) "BANDERA A CUADROS - PRÁCTICA LIBRE 1 FINALIZADA" else "BANDERA A CUADROS - CARRERA FINALIZADA",
+                scope = "Track",
+                sector = null,
+                time = "15:00:00"
+            ),
+            RaceControlEvent(
+                category = "TrackLimits",
+                flag = "BLACK_WHITE",
+                message = "CONTROL DE CARRERA: CAR 44 (HAM) TIME 2:05.344 DELETED - TRACK LIMITS",
+                scope = "Driver",
+                sector = 2,
+                time = "14:48:12"
+            ),
             RaceControlEvent(
                 category = "Flag",
                 flag = "GREEN",
                 message = "PISTA LIBRE - BANDERA VERDE EN TODOS LOS SECTORES",
                 scope = "Track",
                 sector = null,
-                time = "14:48:22"
+                time = "14:15:00"
             ),
             RaceControlEvent(
                 category = "Drs",
@@ -1020,22 +1124,6 @@ class F1RepositoryImpl internal constructor(
                 scope = "Track",
                 sector = null,
                 time = "14:04:15"
-            ),
-            RaceControlEvent(
-                category = "TrackLimits",
-                flag = "BLACK_WHITE",
-                message = "AUTO 16 (LEC) - ADVERTENCIA POR LÍMITES DE PISTA EN CURVA 4",
-                scope = "Driver",
-                sector = 1,
-                time = "14:32:04"
-            ),
-            RaceControlEvent(
-                category = "Incident",
-                flag = "YELLOW",
-                message = "BANDERA AMARILLA EN SECTOR 2 - RESTOS EN PISTA RETIRADOS",
-                scope = "Sector",
-                sector = 2,
-                time = "14:41:10"
             )
         )
     }

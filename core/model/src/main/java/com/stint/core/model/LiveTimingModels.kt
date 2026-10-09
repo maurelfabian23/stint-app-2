@@ -119,9 +119,20 @@ data class DriverLiveTiming(
     val isOut: Boolean = false,
     val isDnf: Boolean = false,
     val currentLap: Int = 0,
+    val lapsCompleted: Int = currentLap,
     val telemetry: CarTelemetry? = null
 ) {
     val fullName: String get() = "$firstName $familyName"
+}
+
+/**
+ * Type of Formula 1 weekend session.
+ */
+enum class SessionType {
+    PRACTICE,
+    QUALIFYING,
+    SPRINT,
+    RACE
 }
 
 /**
@@ -151,5 +162,9 @@ data class LiveSessionData(
     val weather: TrackWeather?,
     val drivers: List<DriverLiveTiming>,
     val carPositions: Map<Int, CarPositionPoint>,
-    val raceControl: List<RaceControlEvent>
+    val raceControl: List<RaceControlEvent>,
+    val sessionType: SessionType = SessionType.RACE,
+    val totalLaps: Int? = null,
+    val isSessionFinished: Boolean = (raceStatus == LiveTimingStatus.CHEQUERED),
+    val remainingTimeSeconds: Long? = null
 )

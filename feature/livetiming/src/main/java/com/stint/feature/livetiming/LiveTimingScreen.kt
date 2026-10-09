@@ -73,7 +73,8 @@ fun LiveTimingScreen(
                 },
                 actions = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (uiState is LiveTimingUiState.LiveSession) {
+                        val isLive = (uiState as? LiveTimingUiState.LiveSession)?.isLive == true
+                        if (isLive) {
                             LiveBadge()
                         }
                         IconButton(onClick = viewModel::refresh) {
@@ -172,6 +173,7 @@ fun LiveTimingScreen(
                                 selectedDriverNumber = state.selectedDriver?.driverNumber,
                                 onDriverClicked = viewModel::selectDriver,
                                 circuitName = state.circuitName,
+                                circuitId = state.circuitId,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -187,6 +189,7 @@ fun LiveTimingScreen(
                                 drivers = state.sessionData.drivers,
                                 onDriverClicked = viewModel::selectDriver,
                                 selectedDriverNumber = state.selectedDriver?.driverNumber,
+                                sessionType = state.sessionData.sessionType,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }

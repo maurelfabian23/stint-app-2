@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -42,11 +43,13 @@ import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1DarkAsphalt
+import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1GreenLive
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.SectorColor
+import com.stint.core.model.SessionType
 
 /**
  * Maps [SectorColor] to standard Formula 1 broadcast telemetry colors:
@@ -105,14 +108,17 @@ fun SectorBadge(
 /**
  * TimingTower is the live split-view leaderboard component for all drivers on the grid.
  *
- * Header columns: POS | PILOTO | GAP | INT | S1 | S2 | S3 | NEUMÁTICO
+ * Header columns:
+ * - Race: POS | PILOTO | GAP | INT | S1 | S2 | S3 | NEUMÁTICO
+ * - Practice / Qualifying: POS | PILOTO | TIEMPO | GAP | S1 | S2 | S3 | NEUMÁTICO
  */
 @Composable
 fun TimingTower(
     drivers: List<DriverLiveTiming>,
     onDriverClicked: (DriverLiveTiming) -> Unit,
     modifier: Modifier = Modifier,
-    selectedDriverNumber: Int? = null
+    selectedDriverNumber: Int? = null,
+    sessionType: SessionType = SessionType.RACE
 ) {
     Surface(
         modifier = modifier
@@ -133,6 +139,7 @@ fun TimingTower(
         ) {
             // Header Row
             TimingTowerHeader(
+                sessionType = sessionType,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -154,6 +161,7 @@ fun TimingTower(
                     val isSelected = driver.driverNumber == selectedDriverNumber
                     DriverLeaderboardRow(
                         driver = driver,
+                        sessionType = sessionType,
                         isSelected = isSelected,
                         onClick = { onDriverClicked(driver) },
                         isEven = index % 2 == 0,
@@ -173,8 +181,11 @@ fun TimingTower(
 
 @Composable
 private fun TimingTowerHeader(
+    sessionType: SessionType,
     modifier: Modifier = Modifier
 ) {
+    val isTimedSession = sessionType == SessionType.PRACTICE || sessionType == SessionType.QUALIFYING
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
@@ -209,33 +220,63 @@ private fun TimingTowerHeader(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // GAP
-        Text(
-            text = "GAP",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.5.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(52.dp),
-            textAlign = TextAlign.End
-        )
+        if (isTimedSession) {
+            // TIEMPO (Mejor vuelta)
+            Text(
+                text = "TIEMPO",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.5.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(56.dp),
+                textAlign = TextAlign.End
+            )
 
-        Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(4.dp))
 
-        // INT
-        Text(
-            text = "INT",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.5.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(48.dp),
-            textAlign = TextAlign.End
-        )
+            // GAP
+            Text(
+                text = "GAP",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.5.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(48.dp),
+                textAlign = TextAlign.End
+            )
+        } else {
+            // GAP
+            Text(
+                text = "GAP",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.5.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(52.dp),
+                textAlign = TextAlign.End
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            // INT
+            Text(
+                text = "INT",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.5.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(48.dp),
+                textAlign = TextAlign.End
+            )
+        }
 
         Spacer(modifier = Modifier.width(8.dp))
 
@@ -296,11 +337,13 @@ private fun TimingTowerHeader(
 @Composable
 private fun DriverLeaderboardRow(
     driver: DriverLiveTiming,
+    sessionType: SessionType,
     isSelected: Boolean,
     onClick: () -> Unit,
     isEven: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val isTimedSession = sessionType == SessionType.PRACTICE || sessionType == SessionType.QUALIFYING
     val teamColor = TeamColors.forConstructor(driver.constructorId)
     val rowBackground = when {
         isSelected -> teamColor.copy(alpha = 0.16f)
@@ -388,24 +431,75 @@ private fun DriverLeaderboardRow(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Status or Gap / Int
+        // Status or Gap / Int / Lap Time
         if (driver.isDnf || driver.isOut) {
             // DNF / OUT Status Badge
             Row(
-                modifier = Modifier.weight(1.8f),
+                modifier = Modifier.width(108.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StatusBadge(text = "OUT", color = F1Red)
             }
+        } else if (isTimedSession) {
+            val timeDisplay = driver.bestLapTime ?: if (driver.inPit) "NO TIME" else "-"
+            val gapDisplay = when {
+                driver.position == 1 -> "LÍDER"
+                driver.gapToLeader != null -> driver.gapToLeader
+                else -> "-"
+            }
+
+            // TIEMPO (Mejor vuelta)
+            Row(
+                modifier = Modifier.width(56.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (driver.inPit) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .background(Color(0xFFF59E0B), CircleShape)
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                }
+                Text(
+                    text = timeDisplay,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp
+                    ),
+                    color = if (driver.position == 1) F1GoldAccent else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            // GAP
+            Text(
+                text = gapDisplay,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp
+                ),
+                color = if (driver.position == 1) F1GreenLive else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(48.dp),
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         } else {
-            // Gap to Leader
+            // RACE MODE: GAP & INT
             val gap = driver.gapToLeader
             val gapDisplay = when {
                 driver.inPit -> "PIT"
                 driver.position == 1 -> "LÍDER"
                 gap != null -> gap
-                else -> "+0.000"
+                else -> "-"
             }
 
             if (driver.inPit) {

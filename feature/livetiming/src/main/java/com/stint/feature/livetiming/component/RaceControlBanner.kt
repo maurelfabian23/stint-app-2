@@ -113,7 +113,7 @@ fun LiveTimingStatus.toFlagStyle(): FlagStatusStyle = when (this) {
         shouldAnimatePulse = true
     )
     LiveTimingStatus.CHEQUERED -> FlagStatusStyle(
-        title = "BANDERA A CUADROS",
+        title = "SESIÓN FINALIZADA",
         subtitle = "CHEQUERED",
         color = Color(0xFFE2E2E6),
         onColor = Color(0xFF15151E),

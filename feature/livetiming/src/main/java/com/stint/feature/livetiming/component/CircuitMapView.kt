@@ -64,85 +64,15 @@ import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.CarPositionPoint
 import com.stint.core.model.DriverLiveTiming
+import com.stint.feature.livetiming.component.circuit.CircuitLayout
+import com.stint.feature.livetiming.component.circuit.CircuitLayoutRegistry
+import com.stint.feature.livetiming.component.circuit.TrackPoint
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * Normalized 2D coordinate on an F1 circuit path.
- */
-data class TrackPoint(
-    val x: Float,
-    val y: Float,
-    val sector: Int,
-    val isDrs: Boolean = false,
-    val isStartFinish: Boolean = false
-)
-
-/**
- * Precomputed realistic F1 circuit layout (51 normalized points forming a closed loop with
- * flowing curves, hairpins, DRS straights, and distinct Sectors 1, 2, and 3).
- */
-val DefaultCircuitCoordinates: List<TrackPoint> = listOf(
-    // --- Sector 1: Main Straight & Turn 1 to Turn 3 Hairpin ---
-    TrackPoint(0.32f, 0.84f, sector = 3, isDrs = true),
-    TrackPoint(0.40f, 0.84f, sector = 1, isDrs = true, isStartFinish = true), // Start/Finish Line
-    TrackPoint(0.48f, 0.84f, sector = 1, isDrs = true),
-    TrackPoint(0.56f, 0.84f, sector = 1, isDrs = true),
-    TrackPoint(0.64f, 0.84f, sector = 1, isDrs = true),
-    TrackPoint(0.72f, 0.84f, sector = 1, isDrs = true),
-    TrackPoint(0.79f, 0.83f, sector = 1, isDrs = false), // Braking Turn 1
-    TrackPoint(0.84f, 0.80f, sector = 1, isDrs = false), // Turn 1 apex
-    TrackPoint(0.87f, 0.74f, sector = 1, isDrs = false),
-    TrackPoint(0.87f, 0.67f, sector = 1, isDrs = false), // Turn 2 left sweep
-    TrackPoint(0.85f, 0.60f, sector = 1, isDrs = false),
-    // Straight 2 (Uphill DRS run)
-    TrackPoint(0.82f, 0.52f, sector = 1, isDrs = true),
-    TrackPoint(0.78f, 0.44f, sector = 1, isDrs = true),
-    TrackPoint(0.73f, 0.36f, sector = 1, isDrs = true),
-    TrackPoint(0.68f, 0.28f, sector = 1, isDrs = true),
-    TrackPoint(0.63f, 0.20f, sector = 1, isDrs = true),
-    TrackPoint(0.57f, 0.14f, sector = 1, isDrs = false), // Turn 3 braking
-    TrackPoint(0.50f, 0.12f, sector = 1, isDrs = false), // Turn 3 Hairpin entry
-    TrackPoint(0.43f, 0.13f, sector = 1, isDrs = false), // Turn 3 Hairpin apex (S1 End)
-
-    // --- Sector 2: Downhill DRS Straight, Chicane & Sweepers ---
-    TrackPoint(0.38f, 0.17f, sector = 2, isDrs = true), // Downhill DRS run
-    TrackPoint(0.35f, 0.23f, sector = 2, isDrs = true),
-    TrackPoint(0.33f, 0.30f, sector = 2, isDrs = true),
-    TrackPoint(0.32f, 0.37f, sector = 2, isDrs = true),
-    TrackPoint(0.32f, 0.44f, sector = 2, isDrs = false), // Turn 4 kink
-    TrackPoint(0.34f, 0.50f, sector = 2, isDrs = false),
-    TrackPoint(0.38f, 0.55f, sector = 2, isDrs = false), // Turn 5 chicane
-    TrackPoint(0.42f, 0.60f, sector = 2, isDrs = false),
-    TrackPoint(0.43f, 0.66f, sector = 2, isDrs = false), // Turn 6 chicane
-    TrackPoint(0.40f, 0.71f, sector = 2, isDrs = false),
-    TrackPoint(0.34f, 0.72f, sector = 2, isDrs = false),
-    TrackPoint(0.28f, 0.69f, sector = 2, isDrs = false), // High-speed sweep
-    TrackPoint(0.23f, 0.63f, sector = 2, isDrs = false),
-    TrackPoint(0.20f, 0.56f, sector = 2, isDrs = false),
-    TrackPoint(0.19f, 0.48f, sector = 2, isDrs = false),
-    TrackPoint(0.20f, 0.40f, sector = 2, isDrs = false),
-    TrackPoint(0.23f, 0.33f, sector = 2, isDrs = false), // S2 End
-
-    // --- Sector 3: Technical Stadium Loop & Final Corner ---
-    TrackPoint(0.25f, 0.26f, sector = 3, isDrs = false),
-    TrackPoint(0.25f, 0.19f, sector = 3, isDrs = false), // Arena loop
-    TrackPoint(0.22f, 0.14f, sector = 3, isDrs = false),
-    TrackPoint(0.16f, 0.13f, sector = 3, isDrs = false),
-    TrackPoint(0.11f, 0.16f, sector = 3, isDrs = false),
-    TrackPoint(0.08f, 0.22f, sector = 3, isDrs = false),
-    TrackPoint(0.07f, 0.30f, sector = 3, isDrs = false),
-    TrackPoint(0.08f, 0.39f, sector = 3, isDrs = false),
-    TrackPoint(0.09f, 0.49f, sector = 3, isDrs = false),
-    TrackPoint(0.10f, 0.59f, sector = 3, isDrs = false),
-    TrackPoint(0.12f, 0.68f, sector = 3, isDrs = false),
-    TrackPoint(0.14f, 0.75f, sector = 3, isDrs = false), // Penultimate corner
-    TrackPoint(0.18f, 0.81f, sector = 3, isDrs = false), // Final corner entry
-    TrackPoint(0.23f, 0.84f, sector = 3, isDrs = true),  // Final corner exit (DRS 1 starts)
-    TrackPoint(0.28f, 0.84f, sector = 3, isDrs = true)
-)
+val DefaultCircuitCoordinates: List<TrackPoint> get() = CircuitLayoutRegistry.DefaultLayout.trackPoints
 
 // Official F1 Sector Colors
 private val Sector1Color = Color(0xFF00E5FF) // Electric Cyan
@@ -167,8 +97,13 @@ fun CircuitMapView(
     selectedDriverNumber: Int? = null,
     onDriverClicked: (DriverLiveTiming) -> Unit = {},
     circuitName: String = "Circuito Internacional",
+    circuitId: String = "",
     modifier: Modifier = Modifier
 ) {
+    val circuitLayout = remember(circuitId, circuitName) {
+        CircuitLayoutRegistry.forCircuit(circuitId, circuitName)
+    }
+    val activeTrackPoints = circuitLayout.trackPoints
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
@@ -222,13 +157,13 @@ fun CircuitMapView(
             // Inner padding to ensure markers and track strokes are never clipped
             val paddingPx = with(density) { 36.dp.toPx() }
 
-            val minX = 0.07f
-            val maxX = 0.87f
-            val minY = 0.12f
-            val maxY = 0.84f
+            val minX = remember(activeTrackPoints) { activeTrackPoints.minOfOrNull { it.x } ?: 0.07f }
+            val maxX = remember(activeTrackPoints) { activeTrackPoints.maxOfOrNull { it.x } ?: 0.87f }
+            val minY = remember(activeTrackPoints) { activeTrackPoints.minOfOrNull { it.y } ?: 0.12f }
+            val maxY = remember(activeTrackPoints) { activeTrackPoints.maxOfOrNull { it.y } ?: 0.84f }
 
-            val trackW = (maxX - minX)
-            val trackH = (maxY - minY)
+            val trackW = (maxX - minX).coerceAtLeast(0.01f)
+            val trackH = (maxY - minY).coerceAtLeast(0.01f)
 
             val availW = (widthPx - 2 * paddingPx).coerceAtLeast(1f)
             val availH = (heightPx - 2 * paddingPx).coerceAtLeast(1f)
@@ -242,8 +177,8 @@ fun CircuitMapView(
             }
 
             // Map track points to canvas pixel offsets
-            val canvasTrackPoints = remember(widthPx, heightPx) {
-                DefaultCircuitCoordinates.map { toCanvasOffset(it.x, it.y) }
+            val canvasTrackPoints = remember(widthPx, heightPx, activeTrackPoints) {
+                activeTrackPoints.map { toCanvasOffset(it.x, it.y) }
             }
 
             // Smooth track path
@@ -252,8 +187,8 @@ fun CircuitMapView(
             }
 
             // DRS paths
-            val drsPaths = remember(canvasTrackPoints) {
-                findDrsSubPaths(DefaultCircuitCoordinates, canvasTrackPoints)
+            val drsPaths = remember(canvasTrackPoints, activeTrackPoints) {
+                findDrsSubPaths(activeTrackPoints, canvasTrackPoints)
             }
 
             // Smooth animated pixel positions for each driver using animateFloatAsState for X and Y
@@ -265,7 +200,7 @@ fun CircuitMapView(
                         driver = driver,
                         carPosition = carPositions[driver.driverNumber],
                         rawBounds = rawBounds,
-                        trackPoints = DefaultCircuitCoordinates
+                        circuitLayout = circuitLayout
                     )
                     val targetPx = toCanvasOffset(rawTarget.first, rawTarget.second)
 
@@ -335,7 +270,7 @@ fun CircuitMapView(
                 // 3. Draw subtle sector boundary coloring along track
                 drawSectorOverlays(
                     points = canvasTrackPoints,
-                    meta = DefaultCircuitCoordinates
+                    meta = activeTrackPoints
                 )
 
                 // 4. Draw DRS Zones with luminous glow
@@ -376,7 +311,7 @@ fun CircuitMapView(
                 // 6. Draw Start/Finish Line & Sector Split Badges
                 drawSectorDivisionMarkers(
                     canvasPoints = canvasTrackPoints,
-                    meta = DefaultCircuitCoordinates,
+                    meta = activeTrackPoints,
                     textMeasurer = textMeasurer
                 )
 
@@ -420,7 +355,7 @@ fun CircuitMapView(
         ) {
             Column {
                 Text(
-                    text = circuitName.uppercase(),
+                    text = circuitLayout.name.uppercase(),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFlexFamily,
                         fontWeight = FontWeight.Bold,
@@ -457,7 +392,7 @@ fun CircuitMapView(
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "SENTIDO HORARIO",
+                        text = if (circuitLayout.isClockwise) "SENTIDO HORARIO" else "SENTIDO ANTIHORARIO",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -904,14 +839,12 @@ private fun calculateTargetCoordinate(
     driver: DriverLiveTiming,
     carPosition: CarPositionPoint?,
     rawBounds: RawBounds?,
-    trackPoints: List<TrackPoint>
+    circuitLayout: CircuitLayout
 ): Pair<Float, Float> {
-    // 1. Direct normalized coordinate from repository
-    if (carPosition != null && (carPosition.normalizedX != 0f || carPosition.normalizedY != 0f)) {
-        return carPosition.normalizedX to carPosition.normalizedY
-    }
+    val trackPoints = circuitLayout.trackPoints
+    if (trackPoints.isEmpty()) return 0.5f to 0.5f
 
-    // 2. Normalization from raw OpenF1 coordinates
+    // 1. Raw OpenF1 coordinates from telemetry if available
     if (carPosition != null && rawBounds != null && (carPosition.x != 0f || carPosition.y != 0f)) {
         val spanX = (rawBounds.maxX - rawBounds.minX).coerceAtLeast(1f)
         val spanY = (rawBounds.maxY - rawBounds.minY).coerceAtLeast(1f)
@@ -920,11 +853,21 @@ private fun calculateTargetCoordinate(
         return normX to normY
     }
 
-    // 3. Fallback: Interpolate along the default circuit polyline according to race position
+    // 2. If driver is in pits: dock to pit lane
+    if (driver.inPit && circuitLayout.pitLanePoints.isNotEmpty()) {
+        val pitIdx = (driver.position - 1).coerceIn(0, circuitLayout.pitLanePoints.lastIndex)
+        val pit = circuitLayout.pitLanePoints[pitIdx]
+        return pit.x to pit.y
+    }
+
+    // 3. Stagger strictly along the actual circuit polyline based on position and direction
     val pos = driver.position.coerceIn(1, 24)
     val total = trackPoints.size
-    // Stagger drivers realistically around the circuit (Leader at ~72% lap progress)
-    val fraction = ((0.72f - (pos - 1) * 0.042f) % 1.0f + 1.0f) % 1.0f
+    val fraction = if (circuitLayout.isClockwise) {
+        ((0.74f - (pos - 1) * 0.041f) % 1.0f + 1.0f) % 1.0f
+    } else {
+        ((0.26f + (pos - 1) * 0.041f) % 1.0f + 1.0f) % 1.0f
+    }
     val index = (fraction * total).toInt().coerceIn(0, total - 1)
     val nextIndex = (index + 1) % total
     val subFraction = (fraction * total) - index

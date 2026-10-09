@@ -35,6 +35,8 @@ sealed interface LiveTimingUiState {
     data class LiveSession(
         val sessionData: LiveSessionData,
         val circuitName: String,
+        val circuitId: String = "",
+        val isLive: Boolean = true,
         val selectedDriver: DriverLiveTiming? = null,
         val selectedDriverTelemetry: CarTelemetry? = null,
         val selectedDriverRadios: List<TeamRadioClip> = emptyList()
