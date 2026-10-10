@@ -1,5 +1,6 @@
 package com.stint.core.network.repository
 
+import com.stint.core.network.dto.OpenF1PositionDto
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

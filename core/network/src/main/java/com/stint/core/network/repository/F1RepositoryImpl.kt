@@ -33,6 +33,7 @@ import com.stint.core.network.dto.OpenF1CarDataDto
 import com.stint.core.network.dto.OpenF1DriverDto
 import com.stint.core.network.dto.OpenF1IntervalDto
 import com.stint.core.network.dto.OpenF1LapDto
+import com.stint.core.network.dto.OpenF1PositionDto
 import com.stint.core.network.dto.OpenF1RaceControlDto
 import com.stint.core.network.dto.OpenF1SessionDto
 import com.stint.core.network.dto.OpenF1StintDto
