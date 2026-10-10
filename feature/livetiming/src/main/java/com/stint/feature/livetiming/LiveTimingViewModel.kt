@@ -14,6 +14,7 @@ import com.stint.core.model.RaceResult
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
+import com.stint.core.network.dto.OpenF1SessionDto
 import com.stint.core.network.repository.F1Repository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,6 +50,7 @@ class LiveTimingViewModel(
     private var countdownJob: Job? = null
     private var cachedGrandPrix: GrandPrix? = null
     private var activeSessionKey: Long = 0L
+    private val sessionKeysBySessionId = mutableMapOf<String, Long>()
 
     init {
         loadLiveTimingData()
@@ -132,9 +134,11 @@ class LiveTimingViewModel(
             isLoadingResults = true
         )
 
+        val targetSessionKey = sessionKeysBySessionId[sessionId] ?: activeSessionKey
+
         viewModelScope.launch {
             try {
-                val results = repository.getSessionResults(activeSessionKey)
+                val results = repository.getSessionResults(targetSessionKey)
                 val latestState = _uiState.value
                 if (latestState is LiveTimingUiState.InterSession &&
                     latestState.selectedSessionId == sessionId
@@ -176,11 +180,26 @@ class LiveTimingViewModel(
                 }
                 activeSessionKey = openF1Session?.session_key ?: 0L
 
+                val openF1Sessions = try {
+                    repository.getOpenF1Sessions(countryName = nextGp.country, year = 2026)
+                        .ifEmpty { repository.getOpenF1Sessions(year = 2026) }
+                } catch (e: Exception) {
+                    emptyList()
+                }
+
                 // Determine weekend schedule and current phase
                 val sessions = if (nextGp.sessions.isNotEmpty()) {
                     nextGp.sessions.sortedBy { it.startTime ?: Instant.MAX }
                 } else {
                     generateDefaultWeekendSessions(nextGp)
+                }
+
+                sessionKeysBySessionId.clear()
+                for (s in sessions) {
+                    val key = resolveOpenF1SessionKey(s, openF1Sessions)
+                    if (key != null) {
+                        sessionKeysBySessionId[s.id] = key
+                    }
                 }
 
                 val now = Instant.now()
@@ -194,6 +213,11 @@ class LiveTimingViewModel(
                     val duration = getSessionDuration(session)
                     val end = start.plus(duration)
                     now.isAfter(start) && now.isBefore(end)
+                }
+
+                val activeMappedKey = activeSession?.id?.let { sessionKeysBySessionId[it] }
+                if (activeMappedKey != null && activeMappedKey > 0L) {
+                    activeSessionKey = activeMappedKey
                 }
 
                 val isOpenF1Live = openF1Session != null && !openF1Session.is_cancelled && (
@@ -276,7 +300,8 @@ class LiveTimingViewModel(
                 }
 
                 val selectedSession = completed.lastOrNull() ?: sessions.first()
-                val sessionResults = repository.getSessionResults(activeSessionKey)
+                val targetKey = sessionKeysBySessionId[selectedSession.id] ?: activeSessionKey
+                val sessionResults = repository.getSessionResults(targetKey)
 
                 startCountdown(upcoming?.startTime)
                 _uiState.value = LiveTimingUiState.InterSession(
@@ -292,6 +317,71 @@ class LiveTimingViewModel(
                     e.localizedMessage ?: "Error al sincronizar datos de Live Timing."
                 )
             }
+        }
+    }
+
+    private fun resolveOpenF1SessionKey(
+        session: Session,
+        openF1Sessions: List<OpenF1SessionDto>
+    ): Long? {
+        val sId = session.id.lowercase()
+        val sName = session.name.lowercase()
+
+        // 1. Try matching by start timestamp (within 3 hours)
+        session.startTime?.let { startInstant ->
+            val match = openF1Sessions.firstOrNull { dto ->
+                dto.date_start?.let { TimeUtils.parseIsoInstant(it) }?.let { dtoStart ->
+                    Duration.between(startInstant, dtoStart).abs().toMinutes() < 180
+                } ?: false
+            }
+            if (match != null) return match.session_key
+        }
+
+        // 2. Try matching by session type / keywords
+        return when {
+            sId.contains("sprintqual") || sId.contains("shootout") || sName.contains("shootout") || (sName.contains("sprint") && sName.contains("qual")) -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    n.contains("sprint") && (n.contains("qual") || n.contains("shootout"))
+                }?.session_key
+            }
+            sId.contains("sprint") || sName.contains("sprint") -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    n.contains("sprint") && !n.contains("qual") && !n.contains("shootout")
+                }?.session_key
+            }
+            sId == "fp1" || sName.contains("libre 1") || sName.contains("practice 1") -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    (n.contains("practice 1") || n.contains("fp1") || (n.contains("practice") && n.contains("1")))
+                }?.session_key
+            }
+            sId == "fp2" || sName.contains("libre 2") || sName.contains("practice 2") -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    (n.contains("practice 2") || n.contains("fp2") || (n.contains("practice") && n.contains("2")))
+                }?.session_key
+            }
+            sId == "fp3" || sName.contains("libre 3") || sName.contains("practice 3") -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    (n.contains("practice 3") || n.contains("fp3") || (n.contains("practice") && n.contains("3")))
+                }?.session_key
+            }
+            sId.contains("qual") || sName.contains("clasific") -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    (n.contains("qualifying") || n.contains("clasific")) && !n.contains("sprint")
+                }?.session_key
+            }
+            sId.contains("race") || sName.contains("carrera") -> {
+                openF1Sessions.firstOrNull {
+                    val n = it.session_name.lowercase()
+                    n.contains("race") && !n.contains("sprint")
+                }?.session_key
+            }
+            else -> null
         }
     }
 

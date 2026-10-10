@@ -63,6 +63,15 @@ data class OpenF1LocationDto(
 )
 
 @Serializable
+data class OpenF1PositionDto(
+    val date: String? = null,
+    val driver_number: Int? = null,
+    val meeting_key: Long? = null,
+    val position: Int? = null,
+    val session_key: Long? = null
+)
+
+@Serializable
 data class OpenF1IntervalDto(
     val date: String? = null,
     val driver_number: Int? = null,

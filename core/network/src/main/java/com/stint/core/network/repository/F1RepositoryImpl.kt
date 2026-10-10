@@ -620,12 +620,49 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun getOpenF1Sessions(countryName: String?, year: Int?): List<OpenF1SessionDto> {
+        return try {
+            val url = buildString {
+                append("https://api.openf1.org/v1/sessions")
+                val params = mutableListOf<String>()
+                if (!countryName.isNullOrBlank()) {
+                    params.add("country_name=${countryName.replace(" ", "%20")}")
+                }
+                if (year != null) {
+                    params.add("year=$year")
+                }
+                if (params.isNotEmpty()) {
+                    append("?")
+                    append(params.joinToString("&"))
+                }
+            }
+            client.get(url).body()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    override suspend fun getOpenF1Positions(sessionKey: Long): List<OpenF1PositionDto> {
+        return try {
+            client.get("https://api.openf1.org/v1/position?session_key=$sessionKey").body()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {
-        val latestSession = try { getLatestOpenF1Session() } catch (e: Exception) { null }
-        val effectiveKey = if (sessionKey <= 0L) (latestSession?.session_key ?: 9642L) else sessionKey
-        val isPracticeSession = latestSession?.session_name?.contains("practice", ignoreCase = true) == true ||
-            latestSession?.session_name?.contains("libre", ignoreCase = true) == true ||
-            latestSession?.session_type?.contains("practice", ignoreCase = true) == true
+        val effectiveKey = if (sessionKey <= 0L) {
+            try { getLatestOpenF1Session()?.session_key ?: 9642L } catch (e: Exception) { 9642L }
+        } else sessionKey
+
+        val sessionMeta = try {
+            val sessions: List<OpenF1SessionDto> = client.get("https://api.openf1.org/v1/sessions?session_key=$effectiveKey").body()
+            sessions.firstOrNull()
+        } catch (e: Exception) { null }
+
+        val isPracticeSession = sessionMeta?.session_name?.contains("practice", ignoreCase = true) == true ||
+            sessionMeta?.session_name?.contains("libre", ignoreCase = true) == true ||
+            sessionMeta?.session_type?.contains("practice", ignoreCase = true) == true
 
         return try {
             fetchLiveSessionDataFromNetwork(effectiveKey)
@@ -638,11 +675,22 @@ class F1RepositoryImpl internal constructor(
         return try {
             val liveData = getLiveSessionData(sessionKey)
             if (liveData.drivers.isNotEmpty()) {
+                val isTimed = liveData.sessionType == SessionType.PRACTICE || liveData.sessionType == SessionType.QUALIFYING
                 liveData.drivers.map { d ->
-                    val displayTime = if (liveData.sessionType == SessionType.PRACTICE || liveData.sessionType == SessionType.QUALIFYING) {
-                        if (d.position == 1) (d.bestLapTime ?: "1:31.428") else (d.gapToLeader ?: d.bestLapTime ?: "+0.250s")
+                    val displayTime = if (isTimed) {
+                        if (d.position == 1) {
+                            d.bestLapTime ?: d.gapToLeader ?: "1:31.156"
+                        } else if (d.gapToLeader == "SIN TIEMPO") {
+                            "SIN TIEMPO"
+                        } else {
+                            d.gapToLeader ?: d.bestLapTime ?: "+0.250s"
+                        }
                     } else {
-                        d.gapToLeader ?: if (d.position == 1) "1:27:42.115" else "+0.000s"
+                        if (d.position == 1) {
+                            d.gapToLeader?.takeIf { it != "LEADER" } ?: "1:27:42.115"
+                        } else {
+                            d.gapToLeader ?: "+0.000s"
+                        }
                     }
                     SessionResultRow(
                         position = d.position,
@@ -756,6 +804,12 @@ class F1RepositoryImpl internal constructor(
                     .body<List<OpenF1SessionDto>>()
             }.getOrDefault(emptyList())
         }
+        val positionsDeferred = async {
+            runCatching {
+                client.get("https://api.openf1.org/v1/position?session_key=$sessionKey")
+                    .body<List<OpenF1PositionDto>>()
+            }.getOrDefault(emptyList())
+        }
 
         val rawDrivers = driversDeferred.await()
         if (rawDrivers.isEmpty()) {
@@ -768,6 +822,11 @@ class F1RepositoryImpl internal constructor(
         val weatherList = weatherDeferred.await()
         val raceControlList = raceControlDeferred.await()
         val sessionList = sessionInfoDeferred.await()
+        val positions = positionsDeferred.await()
+
+        val latestPositionMap = positions.filter { it.driver_number != null && it.position != null }
+            .groupBy { it.driver_number!! }
+            .mapValues { (_, list) -> list.lastOrNull()?.position }
 
         val latestIntervalMap = intervals.filter { it.driver_number != null }
             .groupBy { it.driver_number!! }
@@ -793,13 +852,16 @@ class F1RepositoryImpl internal constructor(
 
         val sessionInfo = sessionList.firstOrNull()
         val rawSessionName = sessionInfo?.session_name ?: sessionInfo?.session_type ?: "Carrera"
+        val rawSessionType = sessionInfo?.session_type ?: ""
         val sessionType = when {
             rawSessionName.contains("practice", ignoreCase = true) ||
                 rawSessionName.contains("libre", ignoreCase = true) ||
-                rawSessionName.contains("fp", ignoreCase = true) -> SessionType.PRACTICE
+                rawSessionName.contains("fp", ignoreCase = true) ||
+                rawSessionType.contains("practice", ignoreCase = true) -> SessionType.PRACTICE
             rawSessionName.contains("qualifying", ignoreCase = true) ||
                 rawSessionName.contains("clasific", ignoreCase = true) ||
-                rawSessionName.contains("shootout", ignoreCase = true) -> SessionType.QUALIFYING
+                rawSessionName.contains("shootout", ignoreCase = true) ||
+                rawSessionType.contains("qualifying", ignoreCase = true) -> SessionType.QUALIFYING
             rawSessionName.contains("sprint", ignoreCase = true) -> SessionType.SPRINT
             else -> SessionType.RACE
         }
@@ -843,7 +905,13 @@ class F1RepositoryImpl internal constructor(
         }
         val overallBestLap = driverBestLaps.values.filterNotNull().minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
 
-        val sortedDrivers = if (isTimedSession) {
+        val sortedDrivers = if (latestPositionMap.isNotEmpty()) {
+            rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
+                val posA = a.driver_number?.let { latestPositionMap[it] } ?: 99
+                val posB = b.driver_number?.let { latestPositionMap[it] } ?: 99
+                posA.compareTo(posB)
+            }
+        } else if (isTimedSession) {
             rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
                 val lapA = a.driver_number?.let { driverBestLaps[it]?.lap_duration } ?: Float.MAX_VALUE
                 val lapB = b.driver_number?.let { driverBestLaps[it]?.lap_duration } ?: Float.MAX_VALUE
@@ -866,6 +934,7 @@ class F1RepositoryImpl internal constructor(
             val bestLap = driverBestLaps[num]
             val stint = latestStintMap[num]
             val cId = resolveConstructorId(d.team_name)
+            val driverPosition = latestPositionMap[num] ?: (index + 1)
 
             val gapStr: String?
             val intervalStr: String?
@@ -873,7 +942,7 @@ class F1RepositoryImpl internal constructor(
             if (isTimedSession) {
                 if (bestLap?.lap_duration != null) {
                     val lapDur = bestLap.lap_duration!!
-                    if (index == 0) {
+                    if (driverPosition == 1 || index == 0) {
                         gapStr = formatLapDuration(lapDur)
                         intervalStr = "-"
                     } else {
@@ -891,12 +960,12 @@ class F1RepositoryImpl internal constructor(
                 }
             } else {
                 gapStr = when {
-                    index == 0 -> "LEADER"
+                    driverPosition == 1 || index == 0 -> "LEADER"
                     interval?.gap_to_leader != null -> String.format(Locale.US, "+%.3fs", interval.gap_to_leader)
                     else -> null
                 }
                 intervalStr = when {
-                    index == 0 -> "-"
+                    driverPosition == 1 || index == 0 -> "-"
                     interval?.interval != null -> String.format(Locale.US, "+%.3fs", interval.interval)
                     else -> null
                 }
@@ -923,7 +992,7 @@ class F1RepositoryImpl internal constructor(
             }
 
             DriverLiveTiming(
-                position = index + 1,
+                position = driverPosition,
                 positionDiff = 0,
                 driverNumber = num,
                 code = code,
@@ -1260,180 +1329,180 @@ class F1RepositoryImpl internal constructor(
 
     private val FALLBACK_2026_GRID: List<FallbackDriverSeed> = listOf(
         FallbackDriverSeed(
-            position = 1, positionDiff = 0, number = 4, code = "NOR", firstName = "Lando", familyName = "Norris",
-            constructorId = "mclaren", constructorName = "McLaren", gapToLeader = "LEADER", intervalToAhead = "-",
-            lastLap = "1:20.145", bestLap = "1:19.821", s1 = "23.410", s2 = "28.112", s3 = "28.323",
-            s1Color = SectorColor.PURPLE, s2Color = SectorColor.GREEN, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 14, speed = 318, rpm = 11900, gear = 7,
+            position = 1, positionDiff = 0, number = 3, code = "VER", firstName = "Max", familyName = "Verstappen",
+            constructorId = "red_bull", constructorName = "Red Bull Racing", gapToLeader = "LEADER", intervalToAhead = "-",
+            lastLap = "1:31.156", bestLap = "1:31.156", s1 = "26.812", s2 = "37.210", s3 = "27.134",
+            s1Color = SectorColor.PURPLE, s2Color = SectorColor.PURPLE, s3Color = SectorColor.PURPLE,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 4, speed = 308, rpm = 11950, gear = 7,
             throttle = 1.0f, brake = 0.0f, drs = true
         ),
         FallbackDriverSeed(
-            position = 2, positionDiff = 1, number = 16, code = "LEC", firstName = "Charles", familyName = "Leclerc",
-            constructorId = "ferrari", constructorName = "Ferrari", gapToLeader = "+1.482s", intervalToAhead = "+1.482s",
-            lastLap = "1:20.312", bestLap = "1:19.980", s1 = "23.512", s2 = "28.210", s3 = "28.258",
-            s1Color = SectorColor.GREEN, s2Color = SectorColor.YELLOW, s3Color = SectorColor.PURPLE,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 14, speed = 315, rpm = 11850, gear = 7,
+            position = 2, positionDiff = 0, number = 63, code = "RUS", firstName = "George", familyName = "Russell",
+            constructorId = "mercedes", constructorName = "Mercedes", gapToLeader = "+0.120s", intervalToAhead = "+0.120s",
+            lastLap = "1:31.276", bestLap = "1:31.276", s1 = "26.840", s2 = "37.250", s3 = "27.186",
+            s1Color = SectorColor.GREEN, s2Color = SectorColor.GREEN, s3Color = SectorColor.GREEN,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 5, speed = 306, rpm = 11900, gear = 7,
             throttle = 1.0f, brake = 0.0f, drs = true
         ),
         FallbackDriverSeed(
-            position = 3, positionDiff = -1, number = 1, code = "VER", firstName = "Max", familyName = "Verstappen",
-            constructorId = "red_bull", constructorName = "Red Bull Racing", gapToLeader = "+3.210s", intervalToAhead = "+1.728s",
-            lastLap = "1:20.540", bestLap = "1:20.015", s1 = "23.601", s2 = "28.280", s3 = "28.420",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.GREEN, s3Color = SectorColor.GREEN,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 20, speed = 322, rpm = 12050, gear = 8,
+            position = 3, positionDiff = 0, number = 16, code = "LEC", firstName = "Charles", familyName = "Leclerc",
+            constructorId = "ferrari", constructorName = "Ferrari", gapToLeader = "+0.243s", intervalToAhead = "+0.123s",
+            lastLap = "1:31.399", bestLap = "1:31.399", s1 = "26.885", s2 = "37.280", s3 = "27.234",
+            s1Color = SectorColor.GREEN, s2Color = SectorColor.YELLOW, s3Color = SectorColor.GREEN,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 5, speed = 307, rpm = 11920, gear = 7,
             throttle = 1.0f, brake = 0.0f, drs = true
         ),
         FallbackDriverSeed(
-            position = 4, positionDiff = 0, number = 63, code = "RUS", firstName = "George", familyName = "Russell",
-            constructorId = "mercedes", constructorName = "Mercedes", gapToLeader = "+5.640s", intervalToAhead = "+2.430s",
-            lastLap = "1:20.610", bestLap = "1:20.110", s1 = "23.590", s2 = "28.310", s3 = "28.490",
+            position = 4, positionDiff = 0, number = 81, code = "PIA", firstName = "Oscar", familyName = "Piastri",
+            constructorId = "mclaren", constructorName = "McLaren", gapToLeader = "+0.298s", intervalToAhead = "+0.055s",
+            lastLap = "1:31.454", bestLap = "1:31.454", s1 = "26.902", s2 = "37.310", s3 = "27.242",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.GREEN, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 6, speed = 309, rpm = 11980, gear = 7,
+            throttle = 1.0f, brake = 0.0f, drs = true
+        ),
+        FallbackDriverSeed(
+            position = 5, positionDiff = 0, number = 1, code = "NOR", firstName = "Lando", familyName = "Norris",
+            constructorId = "mclaren", constructorName = "McLaren", gapToLeader = "+0.431s", intervalToAhead = "+0.133s",
+            lastLap = "1:31.587", bestLap = "1:31.587", s1 = "26.940", s2 = "37.350", s3 = "27.297",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 12, speed = 314, rpm = 11750, gear = 7,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 6, speed = 310, rpm = 12000, gear = 7,
+            throttle = 1.0f, brake = 0.0f, drs = true
+        ),
+        FallbackDriverSeed(
+            position = 6, positionDiff = 0, number = 44, code = "HAM", firstName = "Lewis", familyName = "Hamilton",
+            constructorId = "ferrari", constructorName = "Ferrari", gapToLeader = "+0.546s", intervalToAhead = "+0.115s",
+            lastLap = "1:31.702", bestLap = "1:31.702", s1 = "26.980", s2 = "37.400", s3 = "27.322",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.GREEN, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 5, speed = 305, rpm = 11880, gear = 7,
+            throttle = 0.98f, brake = 0.0f, drs = true
+        ),
+        FallbackDriverSeed(
+            position = 7, positionDiff = 0, number = 12, code = "ANT", firstName = "Andrea Kimi", familyName = "Antonelli",
+            constructorId = "mercedes", constructorName = "Mercedes", gapToLeader = "+0.693s", intervalToAhead = "+0.147s",
+            lastLap = "1:31.849", bestLap = "1:31.849", s1 = "27.020", s2 = "37.450", s3 = "27.379",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 5, speed = 306, rpm = 11900, gear = 7,
+            throttle = 0.97f, brake = 0.0f, drs = true
+        ),
+        FallbackDriverSeed(
+            position = 8, positionDiff = 0, number = 30, code = "LAW", firstName = "Liam", familyName = "Lawson",
+            constructorId = "rb", constructorName = "Racing Bulls", gapToLeader = "+1.185s", intervalToAhead = "+0.492s",
+            lastLap = "1:32.341", bestLap = "1:32.341", s1 = "27.150", s2 = "37.620", s3 = "27.571",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 6, speed = 304, rpm = 11840, gear = 7,
+            throttle = 0.96f, brake = 0.0f, drs = true
+        ),
+        FallbackDriverSeed(
+            position = 9, positionDiff = 0, number = 6, code = "HAD", firstName = "Isack", familyName = "Hadjar",
+            constructorId = "red_bull", constructorName = "Red Bull Racing", gapToLeader = "SIN TIEMPO", intervalToAhead = "-",
+            lastLap = "1:32.450", bestLap = "1:32.450", s1 = "27.200", s2 = "37.680", s3 = "27.570",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 7, speed = 305, rpm = 11860, gear = 7,
             throttle = 0.95f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 5, positionDiff = 2, number = 81, code = "PIA", firstName = "Oscar", familyName = "Piastri",
-            constructorId = "mclaren", constructorName = "McLaren", gapToLeader = "+7.125s", intervalToAhead = "+1.485s",
-            lastLap = "1:20.730", bestLap = "1:20.245", s1 = "23.640", s2 = "28.340", s3 = "28.510",
+            position = 10, positionDiff = 0, number = 10, code = "GAS", firstName = "Pierre", familyName = "Gasly",
+            constructorId = "alpine", constructorName = "Alpine", gapToLeader = "SIN TIEMPO", intervalToAhead = "-",
+            lastLap = "1:32.610", bestLap = "1:32.610", s1 = "27.250", s2 = "37.750", s3 = "27.610",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 21, speed = 316, rpm = 11800, gear = 7,
-            throttle = 0.98f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 6, positionDiff = -1, number = 44, code = "HAM", firstName = "Lewis", familyName = "Hamilton",
-            constructorId = "ferrari", constructorName = "Ferrari", gapToLeader = "+8.890s", intervalToAhead = "+1.765s",
-            lastLap = "1:20.850", bestLap = "1:20.310", s1 = "23.680", s2 = "28.390", s3 = "28.560",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.GREEN, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 18, speed = 313, rpm = 11700, gear = 7,
-            throttle = 0.96f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 7, positionDiff = 1, number = 12, code = "ANT", firstName = "Andrea Kimi", familyName = "Antonelli",
-            constructorId = "mercedes", constructorName = "Mercedes", gapToLeader = "+12.340s", intervalToAhead = "+3.450s",
-            lastLap = "1:21.020", bestLap = "1:20.450", s1 = "23.720", s2 = "28.450", s3 = "28.610",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 11, speed = 312, rpm = 11650, gear = 7,
+            tyreCompound = TyreCompound.SOFT, tyreLaps = 7, speed = 303, rpm = 11810, gear = 7,
             throttle = 0.94f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 8, positionDiff = 0, number = 14, code = "ALO", firstName = "Fernando", familyName = "Alonso",
-            constructorId = "aston_martin", constructorName = "Aston Martin", gapToLeader = "+15.670s", intervalToAhead = "+3.330s",
-            lastLap = "1:21.190", bestLap = "1:20.620", s1 = "23.790", s2 = "28.520", s3 = "28.690",
+            position = 11, positionDiff = 0, number = 43, code = "COL", firstName = "Franco", familyName = "Colapinto",
+            constructorId = "alpine", constructorName = "Alpine", gapToLeader = "+2.093s", intervalToAhead = "+0.908s",
+            lastLap = "1:33.249", bestLap = "1:33.249", s1 = "27.380", s2 = "37.950", s3 = "27.919",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 22, speed = 310, rpm = 11600, gear = 7,
-            throttle = 0.92f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 9, positionDiff = 2, number = 23, code = "ALB", firstName = "Alexander", familyName = "Albon",
-            constructorId = "williams", constructorName = "Williams", gapToLeader = "+18.910s", intervalToAhead = "+3.240s",
-            lastLap = "1:21.340", bestLap = "1:20.780", s1 = "23.830", s2 = "28.590", s3 = "28.740",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 15, speed = 315, rpm = 11800, gear = 7,
-            throttle = 0.95f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 10, positionDiff = -2, number = 55, code = "SAI", firstName = "Carlos", familyName = "Sainz",
-            constructorId = "williams", constructorName = "Williams", gapToLeader = "+21.240s", intervalToAhead = "+2.330s",
-            lastLap = "1:21.410", bestLap = "1:20.810", s1 = "23.850", s2 = "28.620", s3 = "28.780",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 24, speed = 313, rpm = 11700, gear = 7,
+            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 8, speed = 302, rpm = 11780, gear = 7,
             throttle = 0.93f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 11, positionDiff = 1, number = 10, code = "GAS", firstName = "Pierre", familyName = "Gasly",
-            constructorId = "alpine", constructorName = "Alpine", gapToLeader = "+24.580s", intervalToAhead = "+3.340s",
-            lastLap = "1:21.550", bestLap = "1:20.950", s1 = "23.890", s2 = "28.680", s3 = "28.820",
-            s1Color = SectorColor.GREEN, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.SOFT, tyreLaps = 8, speed = 309, rpm = 11550, gear = 7,
+            position = 12, positionDiff = 0, number = 27, code = "HUL", firstName = "Nico", familyName = "Hülkenberg",
+            constructorId = "audi", constructorName = "Audi", gapToLeader = "+2.264s", intervalToAhead = "+0.171s",
+            lastLap = "1:33.420", bestLap = "1:33.420", s1 = "27.420", s2 = "38.010", s3 = "27.990",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 9, speed = 301, rpm = 11750, gear = 7,
+            throttle = 0.92f, brake = 0.0f, drs = false
+        ),
+        FallbackDriverSeed(
+            position = 13, positionDiff = 0, number = 87, code = "BEA", firstName = "Oliver", familyName = "Bearman",
+            constructorId = "haas", constructorName = "Haas", gapToLeader = "+2.267s", intervalToAhead = "+0.003s",
+            lastLap = "1:33.423", bestLap = "1:33.423", s1 = "27.430", s2 = "38.020", s3 = "27.973",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 9, speed = 301, rpm = 11740, gear = 7,
+            throttle = 0.92f, brake = 0.0f, drs = false
+        ),
+        FallbackDriverSeed(
+            position = 14, positionDiff = 0, number = 5, code = "BOR", firstName = "Gabriel", familyName = "Bortoleto",
+            constructorId = "audi", constructorName = "Audi", gapToLeader = "+2.310s", intervalToAhead = "+0.043s",
+            lastLap = "1:33.466", bestLap = "1:33.466", s1 = "27.450", s2 = "38.040", s3 = "27.976",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 10, speed = 301, rpm = 11750, gear = 7,
             throttle = 0.91f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 12, positionDiff = -1, number = 30, code = "LAW", firstName = "Liam", familyName = "Lawson",
-            constructorId = "red_bull", constructorName = "Red Bull Racing", gapToLeader = "+27.810s", intervalToAhead = "+3.230s",
-            lastLap = "1:21.680", bestLap = "1:21.020", s1 = "23.920", s2 = "28.710", s3 = "28.860",
+            position = 15, positionDiff = 0, number = 14, code = "ALO", firstName = "Fernando", familyName = "Alonso",
+            constructorId = "aston_martin", constructorName = "Aston Martin", gapToLeader = "+2.578s", intervalToAhead = "+0.268s",
+            lastLap = "1:33.734", bestLap = "1:33.734", s1 = "27.520", s2 = "38.120", s3 = "28.094",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 16, speed = 317, rpm = 11880, gear = 7,
-            throttle = 0.97f, brake = 0.0f, drs = false
+            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 10, speed = 300, rpm = 11700, gear = 7,
+            throttle = 0.91f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 13, positionDiff = 0, number = 22, code = "TSU", firstName = "Yuki", familyName = "Tsunoda",
-            constructorId = "rb", constructorName = "RB", gapToLeader = "+30.450s", intervalToAhead = "+2.640s",
-            lastLap = "1:21.790", bestLap = "1:21.150", s1 = "23.960", s2 = "28.760", s3 = "28.910",
+            position = 16, positionDiff = 0, number = 31, code = "OCO", firstName = "Esteban", familyName = "Ocon",
+            constructorId = "haas", constructorName = "Haas", gapToLeader = "+3.212s", intervalToAhead = "+0.634s",
+            lastLap = "1:34.368", bestLap = "1:34.368", s1 = "27.680", s2 = "38.350", s3 = "28.338",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 25, speed = 308, rpm = 11500, gear = 7,
+            tyreCompound = TyreCompound.HARD, tyreLaps = 11, speed = 299, rpm = 11650, gear = 7,
             throttle = 0.90f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 14, positionDiff = 1, number = 31, code = "OCO", firstName = "Esteban", familyName = "Ocon",
-            constructorId = "haas", constructorName = "Haas", gapToLeader = "+33.720s", intervalToAhead = "+3.270s",
-            lastLap = "1:21.910", bestLap = "1:21.280", s1 = "24.010", s2 = "28.810", s3 = "28.950",
+            position = 17, positionDiff = 0, number = 41, code = "LIN", firstName = "Arvid", familyName = "Lindblad",
+            constructorId = "rb", constructorName = "Racing Bulls", gapToLeader = "+3.980s", intervalToAhead = "+0.768s",
+            lastLap = "1:35.136", bestLap = "1:35.136", s1 = "27.840", s2 = "38.600", s3 = "28.696",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 14, speed = 307, rpm = 11480, gear = 7,
+            tyreCompound = TyreCompound.HARD, tyreLaps = 11, speed = 298, rpm = 11620, gear = 7,
             throttle = 0.89f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 15, positionDiff = -1, number = 87, code = "BEA", firstName = "Oliver", familyName = "Bearman",
-            constructorId = "haas", constructorName = "Haas", gapToLeader = "+36.190s", intervalToAhead = "+2.470s",
-            lastLap = "1:22.040", bestLap = "1:21.340", s1 = "24.050", s2 = "28.850", s3 = "28.990",
+            position = 18, positionDiff = 0, number = 18, code = "STR", firstName = "Lance", familyName = "Stroll",
+            constructorId = "aston_martin", constructorName = "Aston Martin", gapToLeader = "+4.506s", intervalToAhead = "+0.526s",
+            lastLap = "1:35.662", bestLap = "1:35.662", s1 = "27.950", s2 = "38.800", s3 = "28.912",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 23, speed = 308, rpm = 11500, gear = 7,
-            throttle = 0.90f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 16, positionDiff = 0, number = 18, code = "STR", firstName = "Lance", familyName = "Stroll",
-            constructorId = "aston_martin", constructorName = "Aston Martin", gapToLeader = "+39.540s", intervalToAhead = "+3.350s",
-            lastLap = "1:22.180", bestLap = "1:21.460", s1 = "24.090", s2 = "28.890", s3 = "29.040",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 26, speed = 306, rpm = 11420, gear = 7,
+            tyreCompound = TyreCompound.HARD, tyreLaps = 12, speed = 297, rpm = 11600, gear = 7,
             throttle = 0.88f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 17, positionDiff = 1, number = 27, code = "HUL", firstName = "Nico", familyName = "Hülkenberg",
-            constructorId = "audi", constructorName = "Audi", gapToLeader = "+42.880s", intervalToAhead = "+3.340s",
-            lastLap = "1:22.290", bestLap = "1:21.520", s1 = "24.120", s2 = "28.930", s3 = "29.080",
+            position = 19, positionDiff = 0, number = 23, code = "ALB", firstName = "Alexander", familyName = "Albon",
+            constructorId = "williams", constructorName = "Williams", gapToLeader = "+4.974s", intervalToAhead = "+0.468s",
+            lastLap = "1:36.130", bestLap = "1:36.130", s1 = "28.050", s2 = "38.980", s3 = "29.100",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 13, speed = 311, rpm = 11620, gear = 7,
-            throttle = 0.93f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 18, positionDiff = -1, number = 5, code = "BOR", firstName = "Gabriel", familyName = "Bortoleto",
-            constructorId = "audi", constructorName = "Audi", gapToLeader = "+45.920s", intervalToAhead = "+3.040s",
-            lastLap = "1:22.420", bestLap = "1:21.650", s1 = "24.160", s2 = "28.980", s3 = "29.130",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 27, speed = 310, rpm = 11600, gear = 7,
-            throttle = 0.92f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 19, positionDiff = 1, number = 77, code = "BOT", firstName = "Valtteri", familyName = "Bottas",
-            constructorId = "cadillac", constructorName = "Cadillac", gapToLeader = "+49.310s", intervalToAhead = "+3.390s",
-            lastLap = "1:22.560", bestLap = "1:21.780", s1 = "24.210", s2 = "29.040", s3 = "29.180",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.MEDIUM, tyreLaps = 17, speed = 305, rpm = 11400, gear = 7,
-            throttle = 0.88f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 20, positionDiff = -1, number = 11, code = "PER", firstName = "Sergio", familyName = "Pérez",
-            constructorId = "cadillac", constructorName = "Cadillac", gapToLeader = "+52.640s", intervalToAhead = "+3.330s",
-            lastLap = "1:22.710", bestLap = "1:21.890", s1 = "24.250", s2 = "29.100", s3 = "29.230",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 28, speed = 306, rpm = 11450, gear = 7,
-            throttle = 0.89f, brake = 0.0f, drs = false
-        ),
-        FallbackDriverSeed(
-            position = 21, positionDiff = 0, number = 7, code = "DOO", firstName = "Jack", familyName = "Doohan",
-            constructorId = "alpine", constructorName = "Alpine", gapToLeader = "+56.120s", intervalToAhead = "+3.480s",
-            lastLap = "1:22.890", bestLap = "1:21.980", s1 = "24.290", s2 = "29.150", s3 = "29.290",
-            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.SOFT, tyreLaps = 6, speed = 304, rpm = 11380, gear = 7,
+            tyreCompound = TyreCompound.HARD, tyreLaps = 12, speed = 296, rpm = 11580, gear = 7,
             throttle = 0.87f, brake = 0.0f, drs = false
         ),
         FallbackDriverSeed(
-            position = 22, positionDiff = 0, number = 6, code = "HAD", firstName = "Isack", familyName = "Hadjar",
-            constructorId = "rb", constructorName = "RB", gapToLeader = "+61.450s", intervalToAhead = "+5.330s",
-            lastLap = "1:23.100", bestLap = "1:22.120", s1 = "24.340", s2 = "29.210", s3 = "29.350",
+            position = 20, positionDiff = 0, number = 11, code = "PER", firstName = "Sergio", familyName = "Pérez",
+            constructorId = "cadillac", constructorName = "Cadillac", gapToLeader = "+5.604s", intervalToAhead = "+0.630s",
+            lastLap = "1:36.760", bestLap = "1:36.760", s1 = "28.180", s2 = "39.200", s3 = "29.380",
             s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
-            tyreCompound = TyreCompound.HARD, tyreLaps = 29, speed = 307, rpm = 11490, gear = 7,
-            throttle = 0.90f, brake = 0.0f, drs = false
+            tyreCompound = TyreCompound.HARD, tyreLaps = 13, speed = 295, rpm = 11550, gear = 7,
+            throttle = 0.86f, brake = 0.0f, drs = false
+        ),
+        FallbackDriverSeed(
+            position = 21, positionDiff = 0, number = 77, code = "BOT", firstName = "Valtteri", familyName = "Bottas",
+            constructorId = "cadillac", constructorName = "Cadillac", gapToLeader = "+5.712s", intervalToAhead = "+0.108s",
+            lastLap = "1:36.868", bestLap = "1:36.868", s1 = "28.210", s2 = "39.250", s3 = "29.408",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.HARD, tyreLaps = 13, speed = 295, rpm = 11540, gear = 7,
+            throttle = 0.85f, brake = 0.0f, drs = false
+        ),
+        FallbackDriverSeed(
+            position = 22, positionDiff = 0, number = 55, code = "SAI", firstName = "Carlos", familyName = "Sainz",
+            constructorId = "williams", constructorName = "Williams", gapToLeader = "+6.220s", intervalToAhead = "+0.508s",
+            lastLap = "1:37.376", bestLap = "1:37.376", s1 = "28.320", s2 = "39.420", s3 = "29.636",
+            s1Color = SectorColor.YELLOW, s2Color = SectorColor.YELLOW, s3Color = SectorColor.YELLOW,
+            tyreCompound = TyreCompound.HARD, tyreLaps = 14, speed = 294, rpm = 11500, gear = 7,
+            throttle = 0.84f, brake = 0.0f, drs = false
         )
     )
 }

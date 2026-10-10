@@ -58,6 +58,14 @@ class LiveTimingRepositoryTest {
         assertEquals(22, results.size)
         assertEquals(1, results.first().position)
         assertEquals(22, results.last().position)
+        assertEquals("VER", results.first().code)
+        assertEquals("SAI", results.last().code)
+    }
+
+    @Test
+    fun getOpenF1Positions_returnsPositionsList() = runBlocking {
+        val positions = repository.getOpenF1Positions(11379L)
+        assertNotNull(positions)
     }
 
     @Test
