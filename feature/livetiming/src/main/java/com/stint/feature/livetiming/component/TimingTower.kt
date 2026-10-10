@@ -443,11 +443,7 @@ private fun DriverLeaderboardRow(
             }
         } else if (isTimedSession) {
             val timeDisplay = driver.bestLapTime ?: if (driver.inPit) "NO TIME" else "-"
-            val gapDisplay = when {
-                driver.position == 1 -> "LÍDER"
-                driver.gapToLeader != null -> driver.gapToLeader
-                else -> "-"
-            }
+            val gapDisplay: String = if (driver.position == 1) "LÍDER" else (driver.gapToLeader ?: "-")
 
             // TIEMPO (Mejor vuelta)
             Row(
