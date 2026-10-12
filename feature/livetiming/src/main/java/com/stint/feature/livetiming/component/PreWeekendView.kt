@@ -74,7 +74,8 @@ fun PreWeekendView(
     nextSession: Session,
     sessionsSchedule: List<Session>,
     tyreCompounds: List<String>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    circuitSpecs: com.stint.core.model.CircuitSpecs? = null
 ) {
     val countdownFlow = remember(nextSession.startTime) {
         CountdownEngine.createCountdownFlow(nextSession.startTime)
@@ -83,8 +84,8 @@ fun PreWeekendView(
         initial = CountdownDisplayData(0, 0, 0, 0, isFinished = false)
     )
 
-    val specs = remember(grandPrix.circuitId) {
-        getCircuitTechnicalSpecs(grandPrix.circuitId)
+    val specs = remember(grandPrix.circuitId, circuitSpecs) {
+        circuitSpecs ?: getCircuitTechnicalSpecs(grandPrix.circuitId)
     }
 
     LazyColumn(
@@ -639,14 +640,8 @@ private fun WeekendSessionScheduleRow(
 /**
  * Technical specification data for an F1 circuit.
  */
-data class CircuitTechnicalSpecs(
-    val lengthKm: String,
-    val turns: Int,
-    val drsZones: Int,
-    val lapRecord: String,
-    val recordDriver: String,
-    val recordYear: String
-)
+typealias CircuitTechnicalSpecs = com.stint.core.model.CircuitSpecs
+
 
 fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
     val id = circuitId?.lowercase() ?: ""

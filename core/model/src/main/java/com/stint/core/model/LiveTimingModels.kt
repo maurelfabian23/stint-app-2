@@ -168,3 +168,78 @@ data class LiveSessionData(
     val isSessionFinished: Boolean = (raceStatus == LiveTimingStatus.CHEQUERED),
     val remainingTimeSeconds: Long? = null
 )
+
+/**
+ * Real-time connection status with the live timing stream.
+ */
+enum class RealtimeConnectionState {
+    CONNECTING,
+    CONNECTED,
+    RECONNECTING,
+    DISCONNECTED
+}
+
+/**
+ * Detailed tyre compound information and stint age.
+ */
+data class TyreInfo(
+    val compound: TyreCompound,
+    val laps: Int,
+    val isNew: Boolean = false
+)
+
+/**
+ * Race Control state machine summary including flags, messages and safety car status.
+ */
+data class RaceControlStatus(
+    val status: LiveTimingStatus,
+    val lapOrTimeString: String,
+    val weather: TrackWeather?,
+    val activeFlag: String? = null,
+    val flagScope: String? = null,
+    val sector: Int? = null,
+    val latestMessage: String? = null,
+    val isSafetyCarActive: Boolean = false,
+    val isVirtualSafetyCarActive: Boolean = false
+)
+
+/**
+ * Grand Prix session schedule item with local formatted timing.
+ */
+data class SessionSchedule(
+    val id: String,
+    val name: String,
+    val shortName: String,
+    val startTime: java.time.Instant?,
+    val localTimeFormatted: String = "",
+    val sessionType: SessionType = SessionType.PRACTICE,
+    val isCompleted: Boolean = false,
+    val isLiveNow: Boolean = false
+) {
+    fun toSession(): Session = Session(
+        id = id,
+        name = name,
+        shortName = shortName,
+        startTime = startTime,
+        isCompleted = isCompleted,
+        isLive = isLiveNow
+    )
+}
+
+/**
+ * Circuit layout and technical specifications.
+ */
+data class CircuitSpecs(
+    val lengthKm: String,
+    val turns: Int,
+    val drsZones: Int,
+    val lapRecord: String,
+    val recordDriver: String,
+    val recordYear: String = "2024"
+)
+
+/**
+ * Alias for DriverLiveTiming to support both DriverTiming and DriverLiveTiming nomenclature.
+ */
+typealias DriverTiming = DriverLiveTiming
+

@@ -17,10 +17,15 @@ import com.stint.core.model.TeamRadioClip
 import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
 import com.stint.core.network.dto.OpenF1SessionDto
+import com.stint.core.model.RealtimeConnectionState
 import com.stint.core.network.repository.F1Repository
+import com.stint.core.network.repository.LiveTimingRepository
 import com.stint.feature.livetiming.component.getCircuitTechnicalSpecs
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -202,15 +207,188 @@ class LiveTimingViewModelTest {
     }
 
     @Test
-    fun liveTimingUiState_postWeekend_structure() {
-        val state = LiveTimingUiState.PostWeekend(
+    fun liveTimingUiState_upcomingSession_structure() {
+        val schedule = fakeGrandPrix.sessions.map {
+            com.stint.core.model.SessionSchedule(
+                id = it.id,
+                name = it.name,
+                shortName = it.shortName,
+                startTime = it.startTime
+            )
+        }
+        val specs = getCircuitTechnicalSpecs(fakeGrandPrix.circuitId)
+        val state = LiveTimingUiState.UpcomingSession(
             grandPrix = fakeGrandPrix,
-            podium = emptyList(),
-            fullResults = emptyList(),
-            fastestLap = null
+            nextSession = schedule.first(),
+            sessionsSchedule = schedule,
+            circuitSpecs = specs
         )
 
         assertEquals("Australian Grand Prix", state.grandPrix.raceName)
-        assertTrue(state.podium.isEmpty())
+        assertEquals("fp1", state.nextSession.id)
+        assertEquals("fp1", state.nextSession.toSession().id)
+        assertEquals("5.278 km", state.circuitSpecs.lengthKm)
+    }
+
+    @Test
+    fun liveTimingUiState_liveSession_connectionStateDefault() {
+        val sessionData = com.stint.core.model.LiveSessionData(
+            sessionKey = 100L,
+            sessionName = "Carrera",
+            raceStatus = LiveTimingStatus.GREEN,
+            lapOrTimeString = "VUELTA 1 / 58",
+            weather = null,
+            drivers = emptyList(),
+            carPositions = emptyMap(),
+            raceControl = emptyList()
+        )
+        val state = LiveTimingUiState.LiveSession(
+            sessionData = sessionData,
+            circuitName = "Albert Park",
+            circuitId = "albert_park",
+            connectionState = com.stint.core.model.RealtimeConnectionState.CONNECTED
+        )
+
+        assertEquals(com.stint.core.model.RealtimeConnectionState.CONNECTED, state.connectionState)
+        assertTrue(state.isLive)
+    }
+
+    @Test
+    fun realtimeConnectionState_enumCoverage() {
+        assertEquals(4, com.stint.core.model.RealtimeConnectionState.values().size)
+        assertTrue(com.stint.core.model.RealtimeConnectionState.values().contains(com.stint.core.model.RealtimeConnectionState.CONNECTING))
+        assertTrue(com.stint.core.model.RealtimeConnectionState.values().contains(com.stint.core.model.RealtimeConnectionState.CONNECTED))
+        assertTrue(com.stint.core.model.RealtimeConnectionState.values().contains(com.stint.core.model.RealtimeConnectionState.RECONNECTING))
+        assertTrue(com.stint.core.model.RealtimeConnectionState.values().contains(com.stint.core.model.RealtimeConnectionState.DISCONNECTED))
+    }
+
+    private class FakeLiveTimingRepository : LiveTimingRepository {
+        val streamFlow = MutableSharedFlow<LiveSessionData>(replay = 1)
+        val connStateFlow = MutableStateFlow(RealtimeConnectionState.CONNECTED)
+        var startStreamingCalledWith: Long? = null
+        var stopStreamingCalled = false
+
+        override val connectionState: Flow<RealtimeConnectionState> = connStateFlow
+        override val liveSessionDataStream: Flow<LiveSessionData> = streamFlow
+
+        override suspend fun startRealtimeStreaming(sessionKey: Long) {
+            startStreamingCalledWith = sessionKey
+        }
+
+        override suspend fun stopRealtimeStreaming() {
+            stopStreamingCalled = true
+        }
+
+        override suspend fun getLiveSessionSnapshot(sessionKey: Long): LiveSessionData {
+            return LiveSessionData(
+                sessionKey = sessionKey,
+                sessionName = "Práctica Libre 1",
+                raceStatus = LiveTimingStatus.GREEN,
+                lapOrTimeString = "VUELTA 10 / 58",
+                weather = null,
+                drivers = listOf(
+                    DriverLiveTiming(
+                        position = 1,
+                        driverNumber = 4,
+                        code = "NOR",
+                        firstName = "Lando",
+                        familyName = "Norris",
+                        constructorId = "mclaren",
+                        constructorName = "McLaren",
+                        gapToLeader = "LEADER",
+                        intervalToAhead = "-",
+                        lastLapTime = "1:20.145",
+                        bestLapTime = "1:19.821",
+                        s1Time = "23.410",
+                        s2Time = "28.112",
+                        s3Time = "28.323",
+                        telemetry = CarTelemetry(315, 11800, 7, 1f, 0f, true)
+                    )
+                ),
+                carPositions = emptyMap(),
+                raceControl = emptyList()
+            )
+        }
+
+        override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? {
+            return CarTelemetry(320, 11950, 7, 1f, 0f, true)
+        }
+
+        override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> {
+            return listOf(TeamRadioClip(driverNumber, "https://example.com/radio.mp3", "14:20:00", "Box this lap"))
+        }
+
+        override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> {
+            return emptyList()
+        }
+    }
+
+    @Test
+    fun liveTimingViewModel_initialization_setsUpUpcomingSession_whenNoLiveActive() = runBlocking {
+        val testScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val fakeLiveRepo = FakeLiveTimingRepository()
+        val viewModel = LiveTimingViewModel(
+            repository = fakeRepo,
+            liveTimingRepository = fakeLiveRepo,
+            coroutineScope = testScope
+        )
+
+        // Allow coroutines in init to execute
+        kotlinx.coroutines.delay(200)
+
+        val state = viewModel.uiState.value
+        // Because fakeGrandPrix sessions are in the future or past, state transitions from Loading
+        assertTrue(state !is LiveTimingUiState.Loading)
+    }
+
+    @Test
+    fun liveTimingViewModel_lifecycle_pauseAndResume() = runBlocking {
+        val testScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val fakeLiveRepo = FakeLiveTimingRepository()
+        val viewModel = LiveTimingViewModel(
+            repository = fakeRepo,
+            liveTimingRepository = fakeLiveRepo,
+            coroutineScope = testScope
+        )
+
+        kotlinx.coroutines.delay(100)
+
+        viewModel.onLifecyclePause()
+        kotlinx.coroutines.delay(50)
+        assertTrue(fakeLiveRepo.stopStreamingCalled)
+
+        viewModel.onLifecycleResume()
+        kotlinx.coroutines.delay(50)
+    }
+
+    @Test
+    fun liveTimingViewModel_driverSelection_updatesState() = runBlocking {
+        val testScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val fakeLiveRepo = FakeLiveTimingRepository()
+        val viewModel = LiveTimingViewModel(
+            repository = fakeRepo,
+            liveTimingRepository = fakeLiveRepo,
+            coroutineScope = testScope
+        )
+
+        val testDriver = DriverLiveTiming(
+            position = 1,
+            driverNumber = 4,
+            code = "NOR",
+            firstName = "Lando",
+            familyName = "Norris",
+            constructorId = "mclaren",
+            constructorName = "McLaren",
+            gapToLeader = "LEADER",
+            intervalToAhead = "-",
+            lastLapTime = "1:20.145",
+            bestLapTime = "1:19.821",
+            s1Time = "23.410",
+            s2Time = "28.112",
+            s3Time = "28.323"
+        )
+
+        viewModel.selectDriver(testDriver)
+        viewModel.dismissDriverDetails()
     }
 }

@@ -54,6 +54,15 @@ object TimeUtils {
             isFinished = false
         )
     }
+
+    fun formatTime(instant: Instant, zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        return try {
+            val zdt = instant.atZone(zoneId)
+            zdt.format(DateTimeFormatter.ofPattern("HH:mm"))
+        } catch (e: Exception) {
+            ""
+        }
+    }
 }
 
 data class CountdownDisplayData(

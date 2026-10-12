@@ -673,6 +673,9 @@ class F1RepositoryImpl internal constructor(
     }
 
     override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> {
+        if (sessionKey <= 0L) {
+            return generateFallbackSessionResults()
+        }
         return try {
             val liveData = getLiveSessionData(sessionKey)
             if (liveData.drivers.isNotEmpty()) {

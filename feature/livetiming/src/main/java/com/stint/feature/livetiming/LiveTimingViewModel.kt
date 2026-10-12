@@ -6,23 +6,28 @@ import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.common.time.TimeUtils
 import com.stint.core.common.timer.CountdownEngine
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitSpecs
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.RaceResult
+import com.stint.core.model.RealtimeConnectionState
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
+import com.stint.core.model.SessionSchedule
+import com.stint.core.model.SessionType
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.network.dto.OpenF1SessionDto
 import com.stint.core.network.repository.F1Repository
+import com.stint.core.network.repository.LiveTimingRepository
+import com.stint.feature.livetiming.component.getCircuitTechnicalSpecs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -31,14 +36,19 @@ import java.time.ZoneOffset
 
 /**
  * ViewModel orchestrating the Live Timing state machine across all phases of an F1 Grand Prix:
- * - Pre-Weekend: Countdown to first practice session & track technical specs.
- * - Live Session: Real-time 2.5s polling of 22 drivers, GPS map coords, race control & telemetry sheet.
+ * - UpcomingSession / Pre-Weekend: Countdown to opening session, track specifications, local session times.
+ * - LiveSession: Real-time reactive telemetry streaming consuming the relay protocol (julesr0y/f1-livetiming-api)
+ *   via WebSockets with exponential backoff and watchdog monitoring, retiring inefficient REST polling loops.
  * - Inter-Session: Transition between sessions, completed session leaderboards & countdown to next session.
  * - Post-Weekend: Concluded Grand Prix podium (P1, P2, P3), full classification, DNFs & fastest lap.
  */
 class LiveTimingViewModel(
-    private val repository: F1Repository = F1Repository.create()
+    private val repository: F1Repository = F1Repository.create(),
+    private val liveTimingRepository: LiveTimingRepository = LiveTimingRepository.create(),
+    coroutineScope: CoroutineScope? = null
 ) : ViewModel() {
+
+    private val effectiveScope: CoroutineScope = coroutineScope ?: viewModelScope
 
     private val _uiState = MutableStateFlow<LiveTimingUiState>(LiveTimingUiState.Loading)
     val uiState: StateFlow<LiveTimingUiState> = _uiState.asStateFlow()
@@ -46,7 +56,8 @@ class LiveTimingViewModel(
     private val _countdownState = MutableStateFlow(CountdownDisplayData(0, 0, 0, 0, isFinished = false))
     val countdownState: StateFlow<CountdownDisplayData> = _countdownState.asStateFlow()
 
-    private var pollingJob: Job? = null
+    private var streamingJob: Job? = null
+    private var connectionStateJob: Job? = null
     private var countdownJob: Job? = null
     private var cachedGrandPrix: GrandPrix? = null
     private var activeSessionKey: Long = 0L
@@ -62,6 +73,33 @@ class LiveTimingViewModel(
     fun refresh() {
         loadLiveTimingData(forceRefresh = true)
     }
+
+    /**
+     * Pauses live streaming (e.g. Android lifecycle onStop / background).
+     */
+    fun pauseStreaming() {
+        effectiveScope.launch {
+            liveTimingRepository.stopRealtimeStreaming()
+        }
+    }
+
+    /** Lifecycle alias for pauseStreaming */
+    fun onLifecyclePause() = pauseStreaming()
+
+    /**
+     * Resumes live streaming (e.g. Android lifecycle onStart / foreground).
+     */
+    fun resumeStreaming() {
+        val currentState = _uiState.value
+        if (currentState is LiveTimingUiState.LiveSession && currentState.isLive) {
+            effectiveScope.launch {
+                liveTimingRepository.startRealtimeStreaming(activeSessionKey)
+            }
+        }
+    }
+
+    /** Lifecycle alias for resumeStreaming */
+    fun onLifecycleResume() = resumeStreaming()
 
     /**
      * Selects an individual driver from the timing tower or circuit map to inspect
@@ -81,13 +119,13 @@ class LiveTimingViewModel(
             selectedDriverTelemetry = driver.telemetry
         )
 
-        viewModelScope.launch {
+        effectiveScope.launch {
             try {
-                val telemetry = repository.getDriverTelemetry(
+                val telemetry = liveTimingRepository.getDriverTelemetry(
                     sessionKey = currentState.sessionData.sessionKey,
                     driverNumber = driver.driverNumber
                 )
-                val radios = repository.getDriverRadios(
+                val radios = liveTimingRepository.getDriverRadios(
                     sessionKey = currentState.sessionData.sessionKey,
                     driverNumber = driver.driverNumber
                 )
@@ -136,9 +174,9 @@ class LiveTimingViewModel(
 
         val targetSessionKey = sessionKeysBySessionId[sessionId] ?: activeSessionKey
 
-        viewModelScope.launch {
+        effectiveScope.launch {
             try {
-                val results = repository.getSessionResults(targetSessionKey)
+                val results = liveTimingRepository.getSessionResults(targetSessionKey)
                 val latestState = _uiState.value
                 if (latestState is LiveTimingUiState.InterSession &&
                     latestState.selectedSessionId == sessionId
@@ -158,11 +196,11 @@ class LiveTimingViewModel(
     }
 
     private fun loadLiveTimingData(forceRefresh: Boolean = false) {
-        viewModelScope.launch {
+        effectiveScope.launch {
             _uiState.value = LiveTimingUiState.Loading
 
             try {
-                // Fetch next Grand Prix and OpenF1 session
+                // Fetch next Grand Prix
                 val nextGp = repository.getNextGrandPrix(forceRefresh)
                     ?: repository.getSeasonCalendar(forceRefresh).firstOrNull()
 
@@ -207,7 +245,7 @@ class LiveTimingViewModel(
                 val lastSession = sessions.lastOrNull { it.startTime != null }
                 val lastSessionDuration = lastSession?.let { getSessionDuration(it) } ?: Duration.ofHours(2)
 
-                // 1. Check for Active Live Session based on exact session type duration
+                // 1. Check for Active Live Session
                 val activeSession = sessions.firstOrNull { session ->
                     val start = session.startTime ?: return@firstOrNull false
                     val duration = getSessionDuration(session)
@@ -235,35 +273,55 @@ class LiveTimingViewModel(
                 )
 
                 if (activeSession != null || isOpenF1Live) {
-                    countdownJob?.cancel()
-                    val initialData = repository.getLiveSessionData(activeSessionKey)
-                    val isSessionReallyLive = !initialData.isSessionFinished && initialData.raceStatus != LiveTimingStatus.CHEQUERED
+                    val initialSnapshot = liveTimingRepository.getLiveSessionSnapshot(activeSessionKey)
+                    val isSessionFinished = initialSnapshot.isSessionFinished ||
+                        initialSnapshot.raceStatus == LiveTimingStatus.CHEQUERED
 
-                    _uiState.value = LiveTimingUiState.LiveSession(
-                        sessionData = initialData,
-                        circuitName = nextGp.circuitName,
-                        circuitId = nextGp.circuitId,
-                        isLive = isSessionReallyLive
-                    )
-                    if (isSessionReallyLive) {
-                        startLivePolling(activeSessionKey, nextGp.circuitName, nextGp.circuitId)
-                    } else {
-                        pollingJob?.cancel()
+                    if (!isSessionFinished) {
+                        startRealtimeLiveSession(
+                            initialData = initialSnapshot,
+                            circuitName = nextGp.circuitName,
+                            circuitId = nextGp.circuitId,
+                            sessionKey = activeSessionKey
+                        )
+                        return@launch
                     }
-                    return@launch
                 }
 
-                // Stop polling if we are not in an active live session
-                pollingJob?.cancel()
+                // Disconnect real-time streaming if not in live session
+                stopRealtimeJobs()
 
                 // 2. Check for Pre-Weekend Phase (now is before first session start)
                 val firstSessionStart = firstSession?.startTime
                 if (firstSession != null && firstSessionStart != null && now.isBefore(firstSessionStart)) {
                     startCountdown(firstSessionStart)
-                    _uiState.value = LiveTimingUiState.PreWeekend(
+                    val circuitSpecs = getCircuitTechnicalSpecs(nextGp.circuitId)
+                    val sessionSchedules = sessions.map { s ->
+                        SessionSchedule(
+                            id = s.id,
+                            name = s.name,
+                            shortName = s.shortName,
+                            startTime = s.startTime,
+                            localTimeFormatted = s.startTime?.let { TimeUtils.formatTime(it) } ?: "",
+                            sessionType = getSessionType(s),
+                            isCompleted = false,
+                            isLiveNow = false
+                        )
+                    }
+                    val firstSchedule = sessionSchedules.firstOrNull() ?: SessionSchedule(
+                        id = firstSession.id,
+                        name = firstSession.name,
+                        shortName = firstSession.shortName,
+                        startTime = firstSession.startTime,
+                        localTimeFormatted = firstSession.startTime?.let { TimeUtils.formatTime(it) } ?: "",
+                        sessionType = getSessionType(firstSession)
+                    )
+
+                    _uiState.value = LiveTimingUiState.UpcomingSession(
                         grandPrix = nextGp,
-                        nextSession = firstSession,
-                        sessionsSchedule = sessions
+                        nextSession = firstSchedule,
+                        sessionsSchedule = sessionSchedules,
+                        circuitSpecs = circuitSpecs
                     )
                     return@launch
                 }
@@ -301,7 +359,7 @@ class LiveTimingViewModel(
 
                 val selectedSession = completed.lastOrNull() ?: sessions.first()
                 val targetKey = sessionKeysBySessionId[selectedSession.id] ?: activeSessionKey
-                val sessionResults = repository.getSessionResults(targetKey)
+                val sessionResults = liveTimingRepository.getSessionResults(targetKey)
 
                 startCountdown(upcoming?.startTime)
                 _uiState.value = LiveTimingUiState.InterSession(
@@ -320,6 +378,111 @@ class LiveTimingViewModel(
         }
     }
 
+    private fun startRealtimeLiveSession(
+        initialData: LiveSessionData,
+        circuitName: String,
+        circuitId: String,
+        sessionKey: Long
+    ) {
+        countdownJob?.cancel()
+        val isReallyLive = !initialData.isSessionFinished && initialData.raceStatus != LiveTimingStatus.CHEQUERED
+
+        _uiState.value = LiveTimingUiState.LiveSession(
+            sessionData = initialData,
+            circuitName = circuitName,
+            circuitId = circuitId,
+            isLive = isReallyLive,
+            connectionState = RealtimeConnectionState.CONNECTED
+        )
+
+        effectiveScope.launch {
+            liveTimingRepository.startRealtimeStreaming(sessionKey)
+        }
+
+        connectionStateJob?.cancel()
+        connectionStateJob = effectiveScope.launch {
+            liveTimingRepository.connectionState.collect { connState ->
+                val current = _uiState.value
+                if (current is LiveTimingUiState.LiveSession) {
+                    _uiState.value = current.copy(connectionState = connState)
+                }
+            }
+        }
+
+        streamingJob?.cancel()
+        streamingJob = effectiveScope.launch {
+            liveTimingRepository.liveSessionDataStream.collect { updatedData ->
+                val current = _uiState.value
+                if (current is LiveTimingUiState.LiveSession) {
+                    val isSessionOngoing = !updatedData.isSessionFinished && updatedData.raceStatus != LiveTimingStatus.CHEQUERED
+
+                    if (!isSessionOngoing && updatedData.raceStatus == LiveTimingStatus.CHEQUERED) {
+                        handleChequeredFlagTransition(updatedData)
+                        return@collect
+                    }
+
+                    val currentSelected = current.selectedDriver
+                    val updatedSelectedDriver = if (currentSelected != null) {
+                        updatedData.drivers.find { it.driverNumber == currentSelected.driverNumber }
+                            ?: currentSelected
+                    } else null
+
+                    _uiState.value = current.copy(
+                        sessionData = updatedData,
+                        circuitName = circuitName,
+                        circuitId = circuitId,
+                        isLive = isSessionOngoing,
+                        selectedDriver = updatedSelectedDriver,
+                        selectedDriverTelemetry = updatedSelectedDriver?.telemetry ?: current.selectedDriverTelemetry
+                    )
+                }
+            }
+        }
+    }
+
+    private fun stopRealtimeJobs() {
+        streamingJob?.cancel()
+        connectionStateJob?.cancel()
+        streamingJob = null
+        connectionStateJob = null
+        effectiveScope.launch {
+            liveTimingRepository.stopRealtimeStreaming()
+        }
+    }
+
+    private fun handleChequeredFlagTransition(finishedData: LiveSessionData) {
+        val gp = cachedGrandPrix ?: return
+        val isFinalRace = finishedData.sessionType == SessionType.RACE ||
+            activeSessionKey == (sessionKeysBySessionId["race"] ?: -1L)
+
+        effectiveScope.launch {
+            stopRealtimeJobs()
+            if (isFinalRace) {
+                val lastRaceSummary = try { repository.getLastRaceSummary(forceRefresh = true) } catch (e: Exception) { null }
+                val fullResults = lastRaceSummary?.second ?: emptyList()
+                _uiState.value = LiveTimingUiState.PostWeekend(
+                    grandPrix = gp,
+                    podium = fullResults.take(3),
+                    fullResults = fullResults,
+                    fastestLap = fullResults.firstOrNull { !it.fastestLapTime.isNullOrBlank() }
+                )
+            } else {
+                loadLiveTimingData(forceRefresh = true)
+            }
+        }
+    }
+
+    private fun getSessionType(session: Session): SessionType {
+        val id = session.id.lowercase()
+        val name = session.name.lowercase()
+        return when {
+            id.contains("race") || name.contains("carrera") -> SessionType.RACE
+            id.contains("sprint") || name.contains("sprint") -> SessionType.SPRINT
+            id.contains("qual") || name.contains("clasific") -> SessionType.QUALIFYING
+            else -> SessionType.PRACTICE
+        }
+    }
+
     private fun resolveOpenF1SessionKey(
         session: Session,
         openF1Sessions: List<OpenF1SessionDto>
@@ -327,7 +490,7 @@ class LiveTimingViewModel(
         val sId = session.id.lowercase()
         val sName = session.name.lowercase()
 
-        // 1. Try matching by start timestamp (within 3 hours)
+        // 1. Match by timestamp
         session.startTime?.let { startInstant ->
             val match = openF1Sessions.firstOrNull { dto ->
                 dto.date_start?.let { TimeUtils.parseIsoInstant(it) }?.let { dtoStart ->
@@ -337,7 +500,7 @@ class LiveTimingViewModel(
             if (match != null) return match.session_key
         }
 
-        // 2. Try matching by session type / keywords
+        // 2. Match by session keyword
         return when {
             sId.contains("sprintqual") || sId.contains("shootout") || sName.contains("shootout") || (sName.contains("sprint") && sName.contains("qual")) -> {
                 openF1Sessions.firstOrNull {
@@ -397,52 +560,14 @@ class LiveTimingViewModel(
         }
     }
 
-    private fun startLivePolling(sessionKey: Long, circuitName: String, circuitId: String) {
-        pollingJob?.cancel()
-        pollingJob = viewModelScope.launch {
-            while (isActive) {
-                try {
-                    val updatedData = repository.getLiveSessionData(sessionKey)
-                    val currentState = _uiState.value
-                    val isReallyLive = !updatedData.isSessionFinished && updatedData.raceStatus != LiveTimingStatus.CHEQUERED
-                    if (currentState is LiveTimingUiState.LiveSession) {
-                        val currentSelected = currentState.selectedDriver
-                        val updatedSelectedDriver = if (currentSelected != null) {
-                            updatedData.drivers.find { it.driverNumber == currentSelected.driverNumber }
-                                ?: currentSelected
-                        } else null
-
-                        _uiState.value = currentState.copy(
-                            sessionData = updatedData,
-                            circuitName = circuitName,
-                            circuitId = circuitId,
-                            isLive = isReallyLive,
-                            selectedDriver = updatedSelectedDriver
-                        )
-                    } else {
-                        _uiState.value = LiveTimingUiState.LiveSession(
-                            sessionData = updatedData,
-                            circuitName = circuitName,
-                            circuitId = circuitId,
-                            isLive = isReallyLive
-                        )
-                    }
-                    if (!isReallyLive) {
-                        break
-                    }
-                } catch (e: Exception) {
-                    // Retain current session state upon momentary network hiccups
-                }
-                delay(2500L) // Polling interval: 2.5s
-            }
-        }
-    }
-
     private fun startCountdown(targetTime: Instant?) {
         countdownJob?.cancel()
-        countdownJob = viewModelScope.launch {
+        countdownJob = effectiveScope.launch {
             CountdownEngine.createCountdownFlow(targetTime).collectLatest { displayData ->
                 _countdownState.value = displayData
+                if (displayData.isFinished) {
+                    loadLiveTimingData()
+                }
             }
         }
     }
@@ -466,7 +591,7 @@ class LiveTimingViewModel(
 
     override fun onCleared() {
         super.onCleared()
-        pollingJob?.cancel()
+        stopRealtimeJobs()
         countdownJob?.cancel()
     }
 }

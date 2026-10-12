@@ -25,6 +25,11 @@ object StintHttpClient {
                 })
             }
 
+            install(io.ktor.client.plugins.websocket.WebSockets) {
+                pingInterval = 15_000
+                maxFrameSize = Long.MAX_VALUE
+            }
+
             install(HttpTimeout) {
                 requestTimeoutMillis = 15000L
                 connectTimeoutMillis = 10000L

@@ -109,4 +109,66 @@ class LiveTimingModelsTest {
         assertNotNull(sessionData.weather)
         assertEquals(false, sessionData.weather?.rainfall)
     }
+
+    @Test
+    fun newModels_integrityAndDefaults() {
+        val tyre = TyreInfo(TyreCompound.SOFT, laps = 12, isNew = false)
+        assertEquals(TyreCompound.SOFT, tyre.compound)
+        assertEquals(12, tyre.laps)
+        assertFalse(tyre.isNew)
+
+        val raceControlStatus = RaceControlStatus(
+            status = LiveTimingStatus.SAFETY_CAR,
+            lapOrTimeString = "VUELTA 15 / 58",
+            weather = null,
+            activeFlag = "YELLOW",
+            isSafetyCarActive = true
+        )
+        assertEquals(LiveTimingStatus.SAFETY_CAR, raceControlStatus.status)
+        assertTrue(raceControlStatus.isSafetyCarActive)
+        assertFalse(raceControlStatus.isVirtualSafetyCarActive)
+
+        val schedule = SessionSchedule(
+            id = "fp1",
+            name = "Práctica Libre 1",
+            shortName = "PL1",
+            startTime = java.time.Instant.parse("2026-03-27T01:30:00Z"),
+            localTimeFormatted = "12:30",
+            sessionType = SessionType.PRACTICE
+        )
+        assertEquals("fp1", schedule.id)
+        assertEquals(SessionType.PRACTICE, schedule.sessionType)
+        val session = schedule.toSession()
+        assertEquals("fp1", session.id)
+        assertEquals("Práctica Libre 1", session.name)
+
+        val specs = CircuitSpecs(
+            lengthKm = "5.278 km",
+            turns = 14,
+            drsZones = 4,
+            lapRecord = "1:19.813",
+            recordDriver = "Ch. Leclerc"
+        )
+        assertEquals("5.278 km", specs.lengthKm)
+        assertEquals(14, specs.turns)
+        assertEquals("2024", specs.recordYear)
+
+        val driverTiming: DriverTiming = DriverLiveTiming(
+            position = 1,
+            driverNumber = 4,
+            code = "NOR",
+            firstName = "Lando",
+            familyName = "Norris",
+            constructorId = "mclaren",
+            constructorName = "McLaren",
+            gapToLeader = "LEADER",
+            intervalToAhead = "-",
+            lastLapTime = "1:20.000",
+            bestLapTime = "1:19.500",
+            s1Time = null,
+            s2Time = null,
+            s3Time = null
+        )
+        assertEquals("NOR", driverTiming.code)
+    }
 }

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,9 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stint.core.designsystem.component.LiveBadge
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.model.RealtimeConnectionState
 import com.stint.feature.livetiming.component.CircuitMapView
 import com.stint.feature.livetiming.component.DriverTelemetrySheet
 import com.stint.feature.livetiming.component.InterSessionView
@@ -58,6 +63,21 @@ fun LiveTimingScreen(
     viewModel: LiveTimingViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> viewModel.onLifecyclePause()
+                Lifecycle.Event.ON_START -> viewModel.onLifecycleResume()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -123,12 +143,24 @@ fun LiveTimingScreen(
                     }
                 }
 
+                is LiveTimingUiState.UpcomingSession -> {
+                    PreWeekendView(
+                        grandPrix = state.grandPrix,
+                        nextSession = state.nextSession.toSession(),
+                        sessionsSchedule = state.sessionsSchedule.map { it.toSession() },
+                        tyreCompounds = state.tyreCompounds,
+                        circuitSpecs = state.circuitSpecs,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 is LiveTimingUiState.PreWeekend -> {
                     PreWeekendView(
                         grandPrix = state.grandPrix,
                         nextSession = state.nextSession,
                         sessionsSchedule = state.sessionsSchedule,
                         tyreCompounds = state.tyreCompounds,
+                        circuitSpecs = state.circuitSpecs,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
