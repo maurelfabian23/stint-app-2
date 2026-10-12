@@ -1,7 +1,6 @@
 package com.stint.core.designsystem.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -11,11 +10,11 @@ import androidx.core.view.WindowCompat
 
 @Composable
 fun StintTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     // Material You dynamic coloring removed: Enforce official F1 / Stint branding
-    val colorScheme = if (darkTheme) StintDarkColorScheme else StintLightColorScheme
+    val colorScheme = StintDarkColorScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -25,8 +24,8 @@ fun StintTheme(
             window.statusBarColor = colorScheme.background.toArgb()
             window.navigationBarColor = colorScheme.background.toArgb()
             val insetsController = WindowCompat.getInsetsController(window, view)
-            insetsController.isAppearanceLightStatusBars = !darkTheme
-            insetsController.isAppearanceLightNavigationBars = !darkTheme
+            insetsController.isAppearanceLightStatusBars = false
+            insetsController.isAppearanceLightNavigationBars = false
         }
     }
 

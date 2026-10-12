@@ -3,11 +3,10 @@ package com.stint.feature.home.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,17 +26,33 @@ fun CountdownDisplay(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TimeUnitBox(value = countdown.formattedDays, label = "DÍAS")
+        TimeUnitBox(
+            value = countdown.formattedDays,
+            label = "DÍAS",
+            modifier = Modifier.weight(1f)
+        )
         CountdownColon()
-        TimeUnitBox(value = countdown.formattedHours, label = "HRS")
+        TimeUnitBox(
+            value = countdown.formattedHours,
+            label = "HRS",
+            modifier = Modifier.weight(1f)
+        )
         CountdownColon()
-        TimeUnitBox(value = countdown.formattedMinutes, label = "MIN")
+        TimeUnitBox(
+            value = countdown.formattedMinutes,
+            label = "MIN",
+            modifier = Modifier.weight(1f)
+        )
         CountdownColon()
-        TimeUnitBox(value = countdown.formattedSeconds, label = "SEG")
+        TimeUnitBox(
+            value = countdown.formattedSeconds,
+            label = "SEG",
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -49,15 +64,14 @@ private fun TimeUnitBox(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(12.dp)
             )
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .width(52.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -65,7 +79,7 @@ private fun TimeUnitBox(
             text = value,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp
+                fontSize = 19.sp
             ),
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -82,12 +96,15 @@ private fun TimeUnitBox(
 }
 
 @Composable
-private fun CountdownColon() {
+private fun CountdownColon(
+    modifier: Modifier = Modifier
+) {
     Text(
         text = ":",
+        modifier = modifier.padding(horizontal = 4.dp),
         style = MaterialTheme.typography.titleLarge.copy(
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp
+            fontSize = 18.sp
         ),
         color = MaterialTheme.colorScheme.primary
     )

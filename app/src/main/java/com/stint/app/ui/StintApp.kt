@@ -1,13 +1,9 @@
 package com.stint.app.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -18,9 +14,8 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import com.stint.app.navigation.StintDestination
@@ -30,12 +25,15 @@ import com.stint.feature.calendar.CalendarScreen
 import com.stint.feature.home.HomeRoute
 import com.stint.feature.livetiming.LiveTimingScreen
 import com.stint.feature.standings.StandingsScreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun StintApp(
     modifier: Modifier = Modifier
 ) {
-    var currentDestination by rememberSaveable { mutableStateOf(StintDestination.HOME) }
+    val destinations = remember { StintDestination.entries }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { destinations.size })
+    val coroutineScope = rememberCoroutineScope()
 
     val navSuiteItemColors = NavigationSuiteDefaults.itemColors(
         navigationBarItemColors = NavigationBarItemDefaults.colors(
@@ -63,11 +61,11 @@ fun StintApp(
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            StintDestination.entries.forEach { destination ->
-                val isSelected = destination == currentDestination
+            destinations.forEachIndexed { index, destination ->
+                val isSelected = pagerState.currentPage == index
                 item(
                     selected = isSelected,
-                    onClick = { currentDestination = destination },
+                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
                     icon = {
                         val iconScale by animateFloatAsState(
                             targetValue = if (isSelected) 1.15f else 1.0f,
@@ -93,26 +91,12 @@ fun StintApp(
         },
         modifier = modifier.fillMaxSize()
     ) {
-        AnimatedContent(
-            targetState = currentDestination,
-            transitionSpec = {
-                val enter = fadeIn(
-                    animationSpec = MotionTokens.gentleSpring()
-                ) + scaleIn(
-                    initialScale = 0.94f,
-                    animationSpec = MotionTokens.spatialSpring()
-                )
-                val exit = fadeOut(
-                    animationSpec = MotionTokens.gentleSpring()
-                ) + scaleOut(
-                    targetScale = 1.04f,
-                    animationSpec = MotionTokens.spatialSpring()
-                )
-                enter togetherWith exit
-            },
-            label = "ScreenTransition"
-        ) { destination ->
-            when (destination) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1
+        ) { page ->
+            when (destinations[page]) {
                 StintDestination.HOME -> HomeRoute(modifier = Modifier.fillMaxSize())
                 StintDestination.LIVE -> LiveTimingScreen(modifier = Modifier.fillMaxSize())
                 StintDestination.CALENDAR -> CalendarScreen(modifier = Modifier.fillMaxSize())
