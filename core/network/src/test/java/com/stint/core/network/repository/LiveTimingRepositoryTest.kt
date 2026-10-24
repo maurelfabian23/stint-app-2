@@ -265,4 +265,322 @@ class LiveTimingRepositoryTest {
         assertEquals("cadillac", p3.constructorId)
         assertEquals("+0.512", p3.gapToLeader)
     }
+
+    @Test
+    fun qualifyingResultItemDto_deserializesQ1Q2Q3Properly() {
+        val rawJson = """
+        {
+            "number": "4",
+            "position": "1",
+            "Driver": {
+                "driverId": "norris",
+                "code": "NOR",
+                "givenName": "Lando",
+                "familyName": "Norris"
+            },
+            "Constructor": {
+                "constructorId": "mclaren",
+                "name": "McLaren"
+            },
+            "Q1": "1:17.020",
+            "Q2": "1:16.890",
+            "Q3": "1:16.420"
+        }
+        """.trimIndent()
+
+        val json = kotlinx.serialization.json.Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+
+        val dto = json.decodeFromString<com.stint.core.network.dto.QualifyingResultItemDto>(rawJson)
+        assertEquals("1", dto.position)
+        assertEquals("4", dto.number)
+        assertEquals("1:17.020", dto.Q1)
+        assertEquals("1:16.890", dto.Q2)
+        assertEquals("1:16.420", dto.Q3)
+    }
+
+    @Test
+    fun jolpicaSprintResponse_deserializesSprintResults() {
+        val rawJson = """
+        {
+            "MRData": {
+                "RaceTable": {
+                    "season": "2026",
+                    "round": "2",
+                    "Races": [
+                        {
+                            "season": "2026",
+                            "round": "2",
+                            "raceName": "Chinese Grand Prix Sprint",
+                            "SprintResults": [
+                                {
+                                    "number": "81",
+                                    "position": "1",
+                                    "points": "8",
+                                    "Driver": {
+                                        "driverId": "piastri",
+                                        "code": "PIA",
+                                        "givenName": "Oscar",
+                                        "familyName": "Piastri"
+                                    },
+                                    "Constructor": {
+                                        "constructorId": "mclaren",
+                                        "name": "McLaren"
+                                    },
+                                    "laps": "19",
+                                    "Time": {
+                                        "time": "31:05.120"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+        """.trimIndent()
+
+        val json = kotlinx.serialization.json.Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+
+        val dto = json.decodeFromString<com.stint.core.network.dto.JolpicaSprintResponse>(rawJson)
+        val sprintRace = dto.MRData.RaceTable.Races.firstOrNull()
+        assertNotNull(sprintRace)
+        assertEquals(1, sprintRace!!.SprintResults.size)
+        assertEquals("81", sprintRace.SprintResults.first().number)
+        assertEquals("1", sprintRace.SprintResults.first().position)
+        assertEquals("31:05.120", sprintRace.SprintResults.first().Time?.time)
+    }
+
+    @Test
+    fun getSessionResults_withGrandPrixAndSession_returnsRealisticDeterministicPracticeResults() = runBlocking {
+        val gpAustin = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "19",
+            raceName = "United States Grand Prix",
+            circuitId = "americas",
+            circuitName = "Circuit of the Americas",
+            locality = "Austin",
+            country = "United States",
+            raceDate = "2026-10-25",
+            raceTime = "19:00:00Z",
+            raceInstant = null
+        )
+        val sessionFp1 = com.stint.core.model.Session(
+            id = "fp1",
+            name = "Práctica Libre 1",
+            shortName = "PL1",
+            startTime = null
+        )
+
+        val results1 = repository.getSessionResults(gpAustin, sessionFp1)
+        val results2 = repository.getSessionResults(gpAustin, sessionFp1)
+
+        assertEquals(22, results1.size)
+        assertEquals(1, results1.first().position)
+        assertEquals(22, results1.last().position)
+
+        // Practice laps must be realistic (18-24 laps), not 42 or 1
+        for (row in results1) {
+            assertTrue("Laps should be realistic (18-24), got: ${row.laps}", row.laps in 18..24)
+            assertTrue("Time should not be 1:27:42.115", row.timeOrGap != "1:27:42.115")
+        }
+
+        // Circuit calibration: Austin/COTA lap times around 1:34-1:35
+        assertTrue("Austin P1 lap time should be ~1:34 or ~1:35, got: ${results1.first().timeOrGap}",
+            results1.first().timeOrGap.startsWith("1:34") || results1.first().timeOrGap.startsWith("1:35")
+        )
+
+        // P2 must have delta format +0.xxx
+        assertTrue("P2 should have gap format +0.xxx, got: ${results1[1].timeOrGap}",
+            results1[1].timeOrGap.startsWith("+")
+        )
+
+        // Strict determinism: results1 and results2 must be 100% identical
+        for (i in results1.indices) {
+            assertEquals("Driver position mismatch at $i", results1[i].position, results2[i].position)
+            assertEquals("Driver number mismatch at $i", results1[i].driverNumber, results2[i].driverNumber)
+            assertEquals("TimeOrGap mismatch at $i", results1[i].timeOrGap, results2[i].timeOrGap)
+            assertEquals("Laps mismatch at $i", results1[i].laps, results2[i].laps)
+        }
+    }
+
+    @Test
+    fun getSessionResults_withAlbertPark_calibratesLapTimesToMelbourne() = runBlocking {
+        val gpMelbourne = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "1",
+            raceName = "Australian Grand Prix",
+            circuitId = "albert_park",
+            circuitName = "Albert Park Circuit",
+            locality = "Melbourne",
+            country = "Australia",
+            raceDate = "2026-03-29",
+            raceTime = "05:00:00Z",
+            raceInstant = null
+        )
+        val sessionFp2 = com.stint.core.model.Session(
+            id = "fp2",
+            name = "Práctica Libre 2",
+            shortName = "PL2",
+            startTime = null
+        )
+
+        val results = repository.getSessionResults(gpMelbourne, sessionFp2)
+        assertEquals(22, results.size)
+        // Albert Park base lap is calibrated to ~1:18 - 1:19
+        val p1Time = results.first().timeOrGap
+        assertTrue("Albert Park P1 lap time should be ~1:18-1:19, got: $p1Time",
+            p1Time.startsWith("1:18") || p1Time.startsWith("1:19")
+        )
+    }
+
+    @Test
+    fun getSessionResults_monotonicAscendingLapTimesInPractice() = runBlocking {
+        val gp = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "5",
+            raceName = "Spanish Grand Prix",
+            circuitId = "catalunya",
+            circuitName = "Circuit de Barcelona-Catalunya",
+            locality = "Barcelona",
+            country = "Spain",
+            raceDate = "2026-05-31",
+            raceTime = "13:00:00Z",
+            raceInstant = null
+        )
+        val sessionFp3 = com.stint.core.model.Session(
+            id = "fp3",
+            name = "Práctica Libre 3",
+            shortName = "PL3",
+            startTime = null
+        )
+
+        val results = repository.getSessionResults(gp, sessionFp3)
+        assertEquals(22, results.size)
+
+        // Parse best lap time for each driver and ensure monotonicity: lap(i) <= lap(i+1)
+        for (i in 0 until results.size - 1) {
+            val currentLapStr = results[i].bestLapTime!!
+            val nextLapStr = results[i + 1].bestLapTime!!
+
+            val currentSec = currentLapStr.split(":").let { it[0].toFloat() * 60 + it[1].toFloat() }
+            val nextSec = nextLapStr.split(":").let { it[0].toFloat() * 60 + it[1].toFloat() }
+
+            assertTrue(
+                "Driver at pos ${i + 1} ($currentLapStr) must be faster or equal to pos ${i + 2} ($nextLapStr)",
+                currentSec <= nextSec
+            )
+        }
+    }
+
+    @Test
+    fun getSessionResults_raceFallback_returnsRealisticRaceDistanceAndDuration() = runBlocking {
+        val gpCota = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "19",
+            raceName = "United States Grand Prix",
+            circuitId = "americas",
+            circuitName = "Circuit of the Americas",
+            locality = "Austin",
+            country = "United States",
+            raceDate = "2026-10-25",
+            raceTime = "19:00:00Z",
+            raceInstant = null
+        )
+        val raceSession = com.stint.core.model.Session(
+            id = "race",
+            name = "Gran Premio (Carrera)",
+            shortName = "Carrera",
+            startTime = null
+        )
+
+        val results = repository.getSessionResults(gpCota, raceSession)
+        assertEquals(22, results.size)
+
+        // P1 should have realistic race time (> 1 hour, e.g. 1:30:xx.xxx)
+        val p1Time = results.first().timeOrGap
+        assertTrue("P1 race time should be > 1 hour (H:MM:SS format), got: $p1Time",
+            p1Time.matches(Regex("""\d+:\d{2}:\d{2}\.\d{3}"""))
+        )
+
+        // Race laps should be 56 for COTA
+        assertEquals(56, results.first().laps)
+
+        // P2 should have delta gap
+        assertTrue(results[1].timeOrGap.startsWith("+"))
+
+        // DNFs should be marked
+        assertTrue(results.any { it.timeOrGap == "DNF" })
+    }
+
+    @Test
+    fun getSessionResults_sprintFallback_returnsRealisticSprintLapsAndDuration() = runBlocking {
+        val gpInterlagos = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "21",
+            raceName = "São Paulo Grand Prix",
+            circuitId = "interlagos",
+            circuitName = "Autódromo José Carlos Pace",
+            locality = "São Paulo",
+            country = "Brazil",
+            raceDate = "2026-11-08",
+            raceTime = "17:00:00Z",
+            raceInstant = null
+        )
+        val sprintSession = com.stint.core.model.Session(
+            id = "sprint",
+            name = "Carrera Sprint",
+            shortName = "Sprint",
+            startTime = null
+        )
+
+        val results = repository.getSessionResults(gpInterlagos, sprintSession)
+        assertEquals(22, results.size)
+
+        // Sprint laps: 71 / 3 ~ 23 laps
+        assertEquals(23, results.first().laps)
+
+        // P1 sprint time around ~30 minutes
+        val p1Time = results.first().timeOrGap
+        assertTrue("Sprint P1 time should be formatted duration, got: $p1Time",
+            p1Time.matches(Regex("""\d+:\d{2}\.\d{3}""")) || p1Time.matches(Regex("""\d+:\d{2}:\d{2}\.\d{3}"""))
+        )
+    }
+
+    @Test
+    fun getSessionResults_sprintShootout_returnsQualifyingStyleResults() = runBlocking {
+        val gpInterlagos = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "21",
+            raceName = "São Paulo Grand Prix",
+            circuitId = "interlagos",
+            circuitName = "Autódromo José Carlos Pace",
+            locality = "São Paulo",
+            country = "Brazil",
+            raceDate = "2026-11-08",
+            raceTime = "17:00:00Z",
+            raceInstant = null
+        )
+        val sqSession = com.stint.core.model.Session(
+            id = "sq",
+            name = "Clasificación Sprint",
+            shortName = "Sprint Shootout",
+            startTime = null
+        )
+
+        val results = repository.getSessionResults(gpInterlagos, sqSession)
+        assertEquals(22, results.size)
+        // P1 should be lap time (~1:10 - 1:11 for Interlagos)
+        val p1Time = results.first().timeOrGap
+        assertTrue("Interlagos SQ P1 should be ~1:10-1:11, got: $p1Time",
+            p1Time.startsWith("1:10") || p1Time.startsWith("1:11")
+        )
+        // Soft tyres in qualifying
+        assertEquals(com.stint.core.model.TyreCompound.SOFT, results.first().tyreCompound)
+    }
 }

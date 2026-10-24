@@ -62,6 +62,8 @@ class LiveTimingViewModel(
     private var cachedGrandPrix: GrandPrix? = null
     private var activeSessionKey: Long = 0L
     private val sessionKeysBySessionId = mutableMapOf<String, Long>()
+    private val sessionResultsCache = mutableMapOf<String, List<SessionResultRow>>()
+    private var currentSelectedSessionId: String? = null
 
     init {
         loadLiveTimingData()
@@ -167,6 +169,24 @@ class LiveTimingViewModel(
         if (currentState !is LiveTimingUiState.InterSession) return
         if (currentState.selectedSessionId == sessionId) return
 
+        currentSelectedSessionId = sessionId
+        val targetSession = currentState.completedSessions.find { it.id == sessionId }
+            ?: cachedGrandPrix?.sessions?.find { it.id == sessionId }
+            ?: Session(id = sessionId, name = sessionId, shortName = sessionId.uppercase(), startTime = null)
+
+        val gp = currentState.grandPrix
+        val cacheKey = "${gp.season}_${gp.round}_${sessionId}"
+
+        if (sessionResultsCache.containsKey(cacheKey)) {
+            val cachedResults = sessionResultsCache.getValue(cacheKey)
+            _uiState.value = currentState.copy(
+                selectedSessionId = sessionId,
+                selectedSessionResults = cachedResults,
+                isLoadingResults = false
+            )
+            return
+        }
+
         _uiState.value = currentState.copy(
             selectedSessionId = sessionId,
             isLoadingResults = true
@@ -176,7 +196,13 @@ class LiveTimingViewModel(
 
         effectiveScope.launch {
             try {
-                val results = liveTimingRepository.getSessionResults(targetSessionKey)
+                val results = liveTimingRepository.getSessionResults(
+                    grandPrix = gp,
+                    session = targetSession,
+                    openF1SessionKey = targetSessionKey,
+                    forceRefresh = false
+                )
+                sessionResultsCache[cacheKey] = results
                 val latestState = _uiState.value
                 if (latestState is LiveTimingUiState.InterSession &&
                     latestState.selectedSessionId == sessionId
@@ -196,8 +222,14 @@ class LiveTimingViewModel(
     }
 
     private fun loadLiveTimingData(forceRefresh: Boolean = false) {
+        if (forceRefresh) {
+            sessionResultsCache.clear()
+        }
+        val targetSessionId = currentSelectedSessionId ?: (uiState.value as? LiveTimingUiState.InterSession)?.selectedSessionId
         effectiveScope.launch {
-            _uiState.value = LiveTimingUiState.Loading
+            if (_uiState.value !is LiveTimingUiState.InterSession && _uiState.value !is LiveTimingUiState.LiveSession) {
+                _uiState.value = LiveTimingUiState.Loading
+            }
 
             try {
                 // Fetch next Grand Prix
@@ -357,9 +389,25 @@ class LiveTimingViewModel(
                     now.isBefore(start)
                 }
 
-                val selectedSession = completed.lastOrNull() ?: sessions.first()
+                val selectedSession = completed.find { it.id == targetSessionId }
+                    ?: completed.lastOrNull()
+                    ?: sessions.first()
+                currentSelectedSessionId = selectedSession.id
                 val targetKey = sessionKeysBySessionId[selectedSession.id] ?: activeSessionKey
-                val sessionResults = liveTimingRepository.getSessionResults(targetKey)
+
+                val cacheKey = "${nextGp.season}_${nextGp.round}_${selectedSession.id}"
+                val sessionResults = if (!forceRefresh && sessionResultsCache.containsKey(cacheKey)) {
+                    sessionResultsCache.getValue(cacheKey)
+                } else {
+                    val results = liveTimingRepository.getSessionResults(
+                        grandPrix = nextGp,
+                        session = selectedSession,
+                        openF1SessionKey = targetKey,
+                        forceRefresh = forceRefresh
+                    )
+                    sessionResultsCache[cacheKey] = results
+                    results
+                }
 
                 startCountdown(upcoming?.startTime)
                 _uiState.value = LiveTimingUiState.InterSession(
@@ -502,10 +550,10 @@ class LiveTimingViewModel(
 
         // 2. Match by session keyword
         return when {
-            sId.contains("sprintqual") || sId.contains("shootout") || sName.contains("shootout") || (sName.contains("sprint") && sName.contains("qual")) -> {
+            sId == "sq" || sId.contains("sprintqual") || sId.contains("shootout") || sName.contains("shootout") || (sName.contains("sprint") && (sName.contains("qual") || sName.contains("clasific"))) -> {
                 openF1Sessions.firstOrNull {
                     val n = it.session_name.lowercase()
-                    n.contains("sprint") && (n.contains("qual") || n.contains("shootout"))
+                    n.contains("sprint") && (n.contains("qual") || n.contains("shootout") || n.contains("clasific"))
                 }?.session_key
             }
             sId.contains("sprint") || sName.contains("sprint") -> {

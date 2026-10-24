@@ -65,7 +65,7 @@ class CalendarDateUtilsTest {
         val s2 = Session("fp2", "FP2", "FP2", Instant.parse("2026-03-20T05:00:00Z"))
         val s3 = Session("race", "Carrera", "Carrera", Instant.parse("2026-03-22T04:00:00Z"))
 
-        val grouped = CalendarDateUtils.groupSessionsByDate(listOf(s1, s2, s3))
+        val grouped = CalendarDateUtils.groupSessionsByDate(listOf(s1, s2, s3), java.time.ZoneOffset.UTC)
         assertEquals(2, grouped.keys.size)
     }
 

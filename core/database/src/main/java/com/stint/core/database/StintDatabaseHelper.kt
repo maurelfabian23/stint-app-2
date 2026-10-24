@@ -113,19 +113,61 @@ class StintDatabaseHelper(
             );
             """.trimIndent()
         )
+
+        // 6. Session Results Table
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS session_results (
+                season TEXT NOT NULL,
+                round TEXT NOT NULL,
+                session_id TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                driver_number INTEGER NOT NULL,
+                code TEXT NOT NULL,
+                driver_name TEXT NOT NULL,
+                constructor_id TEXT NOT NULL,
+                constructor_name TEXT NOT NULL,
+                time_or_gap TEXT NOT NULL,
+                best_lap_time TEXT,
+                laps INTEGER NOT NULL,
+                tyre_compound TEXT,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (season, round, session_id, driver_number)
+            );
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_session_results_pos ON session_results(season, round, session_id, position ASC);")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS driver_standings;")
-        db.execSQL("DROP TABLE IF EXISTS constructor_standings;")
-        db.execSQL("DROP TABLE IF EXISTS grand_prix;")
-        db.execSQL("DROP TABLE IF EXISTS last_race_summary;")
-        db.execSQL("DROP TABLE IF EXISTS cache_metadata;")
-        onCreate(db)
+        if (oldVersion < 2) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS session_results (
+                    season TEXT NOT NULL,
+                    round TEXT NOT NULL,
+                    session_id TEXT NOT NULL,
+                    position INTEGER NOT NULL,
+                    driver_number INTEGER NOT NULL,
+                    code TEXT NOT NULL,
+                    driver_name TEXT NOT NULL,
+                    constructor_id TEXT NOT NULL,
+                    constructor_name TEXT NOT NULL,
+                    time_or_gap TEXT NOT NULL,
+                    best_lap_time TEXT,
+                    laps INTEGER NOT NULL,
+                    tyre_compound TEXT,
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY (season, round, session_id, driver_number)
+                );
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_session_results_pos ON session_results(season, round, session_id, position ASC);")
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "stint.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
     }
 }

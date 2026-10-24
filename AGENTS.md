@@ -1,6 +1,6 @@
 # AGENTS.md — Contexto y Manual Técnico del Proyecto Stint para Agentes de IA
 
-Este documento proporciona contexto arquitectónico, directrices de diseño, contratos de datos y convenciones de código para que cualquier agente de inteligencia artificial (o desarrollador) mantenga la coherencia, calidad y rendimiento del proyecto **Stint**.
+Este documento proporciona contexto arquitectónico, directrices de diseño, contratos de datos, directrices de seguridad y convenciones de compilación y CI/CD para que cualquier agente de inteligencia artificial (o desarrollador) mantenga la coherencia, calidad, seguridad y rendimiento del proyecto **Stint**.
 
 ---
 
@@ -23,11 +23,12 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:home            -> Pantalla de inicio (Next GP hero, cuenta regresiva, líderes, podio).
 :feature:standings       -> Pantalla de clasificaciones (Pestañas Pilotos y Equipos, Coil headshots, poles, victorias).
 :feature:calendar        -> Calendario de la temporada y sesiones por GP.
-:feature:livetiming      -> Live timing y telemetría en tiempo real.
+:feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
-:core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, RaceResult).
-:core:network            -> Cliente Ktor OkHttp, DTOs de Jolpica y OpenF1, F1Repository y F1RepositoryImpl.
-:core:designsystem       -> Tema Material 3, tipografías variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
+:core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
+:core:database           -> Base de datos SQLite local (StintDatabase, LastRaceSummaryDao, SessionResultsDao).
+:core:network            -> Cliente Ktor OkHttp, DTOs de Jolpica y OpenF1, F1Repository y LiveTimingRepository.
+:core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
 ```
 
 ### Reglas de Dependencias
@@ -39,7 +40,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 
 ---
 
-## 3. Convenciones de UI y Jetpack Compose
+## 3. Convenciones de UI y Jetpack Compose Material 3 Expressive
 
 ### 3.1 Tipografías Variables (`GoogleSansFlexFamily`)
 * El proyecto utiliza **fuentes variables** (*Variable Fonts*) ubicadas en `core/designsystem/src/main/res/font/google_sans_flex.ttf`.
@@ -67,21 +68,7 @@ Ubicado en `com.stint.core.designsystem.theme.TeamLogos`:
 * En `app/src/main/java/com/stint/app/ui/StintApp.kt`, los ítems de navegación (`NavigationSuiteItemColors` y `Icon`) utilizan `F1Red` (`#FFFF1E00`) como color de acento activo (`selectedIconColor`, `selectedTextColor`).
 * El indicador de fondo se configura transparente (`Color.Transparent`) para preservar la nitidez del isotipo en estado seleccionado con consistencia visual con el resto de la aplicación.
 
-### 3.5 Iconos Adaptativos
-* El logo oficial se encuentra en `app/src/main/res/drawable/stint_logo.jpg`.
-* Para evitar que la máscara de recorte del lanzador (círculo/squircle con safe zone de 72dp) recorte el neumático o el texto superior "STINT", el foreground se define con un `<inset>` de `18dp`:
-  ```xml
-  <!-- app/src/main/res/drawable/ic_launcher_foreground.xml -->
-  <inset xmlns:android="http://schemas.android.com/apk/res/android"
-      android:drawable="@drawable/stint_logo"
-      android:insetTop="18dp"
-      android:insetBottom="18dp"
-      android:insetLeft="18dp"
-      android:insetRight="18dp" />
-  ```
-* En `mipmap-anydpi-v26/ic_launcher.xml` e `ic_launcher_round.xml`, siempre se vincula `@drawable/ic_launcher_foreground` con `@color/ic_launcher_background` (`#FFFFFF`).
-
-### 3.6 Animaciones y Movimiento Material Design 3 Expressive (`MotionTokens` & `ExpressiveModifiers`)
+### 3.5 Animaciones y Movimiento Material Design 3 Expressive (`MotionTokens` & `ExpressiveModifiers`)
 Ubicado en `com.stint.core.designsystem.motion`:
 * **Física de Resortes (`MotionTokens`)**:
   * `ExpressiveBouncyFloat` / `bouncySpring()`: `dampingRatio = 0.7f`, `stiffness = 400f`. Utilizado para respuestas táctiles vivas de presión y soltado.
@@ -97,82 +84,90 @@ Ubicado en `com.stint.core.designsystem.motion`:
 
 ---
 
-## 4. Fuentes de Datos y APIs
+## 4. Fuentes de Datos y Arquitectura de Extracción
 
 ### 4.1 Jolpica F1 API (Ergast V1 compatible)
 * Base URL: `https://api.jolpi.ca/ergast/f1/`
 * Endpoints clave:
-  * `/current.json`: Calendario de grandes premios y sesiones del año en curso.
+  * `/{season}/{round}/qualifying.json`: Resultados oficiales reales de clasificación con tandas completas **Q1, Q2 y Q3**.
+  * `/{season}/{round}/results.json`: Resultados oficiales reales de Gran Premio (carrera) con tiempos totales, gaps, abandonos y vueltas.
+  * `/{season}/{round}/sprint.json`: Resultados oficiales de Carreras Sprint.
   * `/current/driverStandings.json?limit=100`: Tabla completa de posiciones de pilotos con puntos y victorias.
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
-  * `/current/qualifying/1.json?limit=100`: Retorna los clasificados P1 de todas las rondas disputadas. Se utiliza para calcular dinámicamente las **pole positions** de cada piloto y constructor.
-  * `/current/last/results.json`: Resultados de la última carrera disputada.
+  * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
 
-### 4.2 OpenF1 API
+### 4.2 OpenF1 API y Fallback Calibrado
 * Base URL: `https://api.openf1.org/v1/`
 * Endpoints clave:
-  * `/drivers?session_key=latest`: Retorna información actualizada de todos los pilotos de la temporada, incluyendo el campo `headshot_url` alojado en el CDN oficial de Formula 1 (`media.formula1.com`).
-  * Mapeo de headshots: Se vincula por `driver_number`, `name_acronym` o `last_name`.
-  * Se cachea en memoria en `F1RepositoryImpl` para optimizar tráfico de red.
+  * `/drivers?session_key=...` y `/laps?session_key=...`: Datos de telemetría y vueltas en sesiones de prácticas.
+  * **Regla estricta de ordenamiento**: En prácticas y clasificación, las posiciones se calculan **exclusivamente por `best_lap_duration ASC`** (descartando vueltas de salida de pits). El endpoint `/position` no debe usarse para ordenar la clasificación por tiempos.
+  * **Fallback determinista 2026**: Cuando OpenF1 devuelve `403 Forbidden` o `429`, se inyectan resultados deterministas basados en el circuito (Austin ~1:35s, 18-24 vueltas) utilizando una semilla inmutable `hash(season, round, sessionId)` para impedir cambios aleatorios entre refrescos.
 
-### 4.3 Manejo de Errores y Carga
-* Toda llamada de red debe estar encapsulada en `Result<T>` (`Result.Loading`, `Result.Success<T>`, `Result.Error`).
-* Emplea `asResult()` sobre los flows para manejar de forma reactiva el estado en Compose.
-
-### 4.4 Manejo de Calendario y Fechas Multimes (`:feature:calendar`)
-* **Grandes Premios entre dos meses**: Ciertos fines de semana de Gran Premio se disputan a caballo entre el fin de un mes y el inicio del siguiente (por ejemplo, el Gran Premio de la Ciudad de México: 30-31 de octubre y 1 de noviembre).
-* **Directrices para el cálculo de fechas (`CalendarDateUtils`)**:
-  * `getGrandPrixDates(gp: GrandPrix): Set<LocalDate>`: Extrae todas las fechas locales individuales de las sesiones (`sessions`) y de la carrera (`raceDate`), aplicando un fallback a fin de semana estándar (Viernes, Sábado y Domingo) cuando no haya sesiones detalladas.
-  * `getGrandPrixYearMonths(gp: GrandPrix): Set<YearMonth>`: Retorna todos los meses calendario (`YearMonth`) abarcados por el evento (e.g. `[2026-10, 2026-11]`).
-  * `isGrandPrixInMonth(gp: GrandPrix, month: YearMonth): Boolean`: Determina si un GP tiene actividad en el mes consultado.
-* **Consistencia en UI**:
-  * En `MonthSelectorBar`, el conteo de GPs (`gpCount`) y los meses disponibles (`availableMonths`) se calculan con `isGrandPrixInMonth` y `getGrandPrixYearMonths` para que ambos meses reflejen el evento.
-  * En `MonthCalendarGrid`, los días de F1 (`f1DaysMap`) se cotejan día por día contra el mes seleccionado (`selectedMonth`), garantizando que en el mes inicial se destaquen las prácticas/clasificación y en el mes siguiente la carrera (y permitiendo abrir el detalle del día correspondiente al hacer clic).
-  * En `CalendarViewModel`, el filtrado de carreras (`racesForSelectedMonth`) usa `isGrandPrixInMonth` para que la tarjeta del GP aparezca en el listado de ambos meses.
+### 4.3 Preservación de Estado y Caché en Live Timing
+* **Preservación de Pestaña**: En `LiveTimingViewModel`, `refresh()` **nunca** debe sobreescribir `selectedSessionId` con `completed.lastOrNull()`. Si el usuario estaba visualizando FP1, debe permanecer en FP1 tras el refresco.
+* **Caché en Memoria y SQLite (`session_results`)**: Las sesiones concluidas se consultan primero en la caché local (`sessionResultsCache` y `SessionResultsDao`), evitando parpadeos de red y garantizando funcionamiento offline.
 
 ---
 
-## 5. Arquitectura de Estado en Pantallas (MVI / MVVM)
+## 5. Directrices de Seguridad para Android
 
-* Cada pantalla de funcionalidad (`:feature:*`) expone:
-  1. `*UiState`: Una `sealed interface` inmutable con estados `Loading`, `Success` y `Error`.
-  2. `*ViewModel`: Extiende de `androidx.lifecycle.ViewModel`, inyecta `F1Repository` (con valor por defecto `F1Repository.create()`) y expone un `StateFlow<*UiState>`.
-  3. `*Screen`: Función composable que consume el ViewModel mediante `viewModel()` y delega el renderizado a un componente sin estado (*stateless content*).
+1. **Tráfico HTTPS Estricto**: Todo consumo de red debe utilizar HTTPS cifrado; el tráfico en texto claro está bloqueado (`android:usesCleartextTraffic="false"`).
+2. **Defensa contra Inyecciones SQL**: Prohibida toda concatenación directa de cadenas en SQLite. Toda consulta debe usar sentencias parametrizadas (`selectionArgs = arrayOf(...)` o `ContentValues`).
+3. **Aislamiento de Secretos y Keystores**: Ninguna clave de firma (`.keystore`, `.jks`), contraseña o secreto de API debe ser versionada en Git. El firmado de producción se gestiona exclusivamente mediante variables de entorno en GitHub Actions.
+4. **Hardening de Componentes**: Todas las actividades, servicios y receptores que no sean puntos de entrada externos deben tener `android:exported="false"`.
 
-Ejemplo de implementación en `feature:standings`:
-```kotlin
-@Composable
-fun StandingsScreen(
-    modifier: Modifier = Modifier,
-    viewModel: StandingsViewModel = viewModel()
-) {
-    val uiState by viewModel.uiState.collectAsState()
-    StandingsContent(
-        uiState = uiState,
-        onTabSelected = viewModel::selectTab,
-        onRefresh = viewModel::refresh,
-        modifier = modifier
-    )
-}
+---
+
+## 6. Gobernanza de Compilación y CI/CD (GitHub Actions vs. Local)
+
+> [!IMPORTANT]
+> **REGLA DE COMPILACIÓN ESTRICTA**:
+> La compilación y empaquetado de artefactos de producción (`assembleRelease`, firmado de APK, optimización ProGuard/R8) **NUNCA DEBE EJECUTARSE EN EL ENTORNO LOCAL**.
+>
+> Toda compilación pesada y generación de binarios de lanzamiento debe ser realizada y monitorizada automáticamente en **GitHub Actions** al hacer merge a la rama `main`.
+
+### Matriz de Responsabilidades
+* **Localmente (Desarrollador / Agente)**:
+  * Ejecutar pruebas unitarias específicas y rápidas:
+    ```powershell
+    cmd.exe /c "set JAVA_HOME=C:\Users\Usuario\.jdks\jbr-21.0.11 && gradlew.bat :core:network:testDebugUnitTest :feature:livetiming:testDebugUnitTest"
+    ```
+  * Verificaciones de sintaxis y linting ligero.
+* **En GitHub Actions (Al hacer merge a `main`)**:
+  * Ejecución del flujo [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml).
+  * Inyección del keystore de producción seguro desde GitHub Secrets (`SIGNING_KEY`).
+  * Ejecución de `./gradlew assembleRelease --stacktrace`.
+  * Generación y carga del artefacto firmado `stint-app-release-apk` con retención de 14 días.
+
+### Monitorización de CI con GitHub CLI (`gh`)
+Para verificar y monitorear la compilación remota tras hacer merge:
+```powershell
+# Listar las últimas ejecuciones del workflow
+gh run list --workflow=android-release.yml --limit 5
+
+# Ver el progreso en tiempo real de una ejecución
+gh run watch <run-id>
+
+# Inspeccionar logs en caso de fallo
+gh run view <run-id> --log-failed
+
+# Descargar el APK compilado en GitHub Actions
+gh run download <run-id> --name stint-app-release-apk --dir ./build-artifacts
 ```
 
 ---
 
-## 6. Comandos Frecuentes de Gradle
+## 7. Skills del Proyecto (`.agents/skills/`)
 
-| Comando | Propósito |
-| :--- | :--- |
-| `./gradlew assembleDebug` | Compilar APK de depuración |
-| `./gradlew test` | Ejecutar suite de pruebas unitarias |
-| `./gradlew :feature:calendar:test` | Ejecutar pruebas del módulo de calendario |
-| `./gradlew :feature:standings:test` | Ejecutar pruebas del módulo de clasificaciones |
-| `./gradlew :core:network:test` | Ejecutar pruebas del módulo de red |
-| `./gradlew lint` | Análisis estático de código Android Lint |
-| `./gradlew assembleRelease` | Compilar APK de producción |
+El repositorio incluye skills modulares para que los agentes asuman de inmediato los estándares de Stint:
+
+1. **[`kotlin-material-design`](.agents/skills/kotlin-material-design/SKILL.md)**: Directrices de Jetpack Compose Material 3 Expressive, `GoogleSansFlexFamily`, paleta `TeamColors`, físicas de resortes `MotionTokens` y `RollingDigitsText`.
+2. **[`android-security`](.agents/skills/android-security/SKILL.md)**: Reglas de seguridad en Android, consultas parametrizadas en SQLite, aislamiento de credenciales y hardening de componentes.
+3. **[`ci-compilation-governance`](.agents/skills/ci-compilation-governance/SKILL.md)**: Políticas de delegación de compilación hacia GitHub Actions, comandos de monitorización con `gh` y checklist para Pull Requests.
 
 ---
 
-## 7. Buenas Prácticas para Agentes de IA
+## 8. Buenas Prácticas para Agentes de IA
 
 1. **No inventes dependencias sin añadirlas al catálogo**:
    * Si necesitas una nueva biblioteca, declárala primero en `gradle/libs.versions.toml` y luego agrégala en el `build.gradle.kts` correspondiente.

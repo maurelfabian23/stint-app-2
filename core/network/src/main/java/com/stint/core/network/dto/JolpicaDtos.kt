@@ -232,6 +232,35 @@ data class QualifyingResultItemDto(
     val number: String? = null,
     val position: String? = null,
     val Driver: DriverDto? = null,
-    val Constructor: ConstructorDto? = null
+    val Constructor: ConstructorDto? = null,
+    val Q1: String? = null,
+    val Q2: String? = null,
+    val Q3: String? = null
 )
+
+@Serializable
+data class JolpicaSprintResponse(
+    val MRData: SprintMRData
+)
+
+@Serializable
+data class SprintMRData(
+    val RaceTable: SprintRaceTableDto
+)
+
+@Serializable
+data class SprintRaceTableDto(
+    val season: String? = null,
+    val round: String? = null,
+    val Races: List<SprintRaceDto> = emptyList()
+)
+
+@Serializable
+data class SprintRaceDto(
+    val season: String,
+    val round: String,
+    val raceName: String? = null,
+    val SprintResults: List<ResultItemDto> = emptyList()
+)
+
 

@@ -1,8 +1,10 @@
 package com.stint.core.network.repository
 
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.GrandPrix
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.RealtimeConnectionState
+import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.network.client.StintHttpClient
@@ -90,8 +92,8 @@ class LiveTimingRepositoryImpl(
         streamingJob = scope.launch {
             var backoffDelayMs = 1000L
             val maxBackoffDelayMs = 15000L
-            val wsCandidates = listOf(
-                primaryWsUrl,
+            val wsCandidates = listOfNotNull(
+                primaryWsUrl.takeUnless { it.contains("onrender.com") },
                 localWsUrl,
                 "ws://localhost:3000/api/live-stream"
             )
@@ -206,22 +208,33 @@ class LiveTimingRepositoryImpl(
         return fallbackRepository.getDriverRadios(sessionKey, driverNumber)
     }
 
+    override suspend fun getSessionResults(
+        grandPrix: GrandPrix,
+        session: Session,
+        openF1SessionKey: Long?,
+        forceRefresh: Boolean
+    ): List<SessionResultRow> {
+        return fallbackRepository.getSessionResults(grandPrix, session, openF1SessionKey, forceRefresh)
+    }
+
     override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> {
         return fallbackRepository.getSessionResults(sessionKey)
     }
 
     private suspend fun fetchFastRestSnapshot(sessionKey: Long): LiveSessionData {
-        val restCandidates = listOf(
-            primaryRestUrl,
+        val restCandidates = listOfNotNull(
+            primaryRestUrl.takeUnless { it.contains("onrender.com") },
             "http://10.0.2.2:3000/api/standings",
             "http://localhost:3000/api/standings"
         )
 
         for (url in restCandidates) {
             try {
-                val response: RelayLiveSessionDto = client.get(url).body()
-                val domain = response.toDomain()
-                if (domain.drivers.isNotEmpty() || domain.sessionName.isNotBlank()) {
+                val domain: LiveSessionData? = kotlinx.coroutines.withTimeoutOrNull<LiveSessionData>(1500L) {
+                    val response = client.get(url).body<RelayLiveSessionDto>()
+                    response.toDomain()
+                }
+                if (domain != null && (domain.drivers.isNotEmpty() || domain.sessionName.isNotBlank())) {
                     return domain
                 }
             } catch (e: Exception) {

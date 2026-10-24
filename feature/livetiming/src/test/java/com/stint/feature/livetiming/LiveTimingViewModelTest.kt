@@ -262,7 +262,9 @@ class LiveTimingViewModelTest {
         assertTrue(com.stint.core.model.RealtimeConnectionState.values().contains(com.stint.core.model.RealtimeConnectionState.DISCONNECTED))
     }
 
-    private class FakeLiveTimingRepository : LiveTimingRepository {
+    private class FakeLiveTimingRepository(
+        private val f1Repo: F1Repository? = null
+    ) : LiveTimingRepository {
         val streamFlow = MutableSharedFlow<LiveSessionData>(replay = 1)
         val connStateFlow = MutableStateFlow(RealtimeConnectionState.CONNECTED)
         var startStreamingCalledWith: Long? = null
@@ -318,8 +320,18 @@ class LiveTimingViewModelTest {
             return listOf(TeamRadioClip(driverNumber, "https://example.com/radio.mp3", "14:20:00", "Box this lap"))
         }
 
+        override suspend fun getSessionResults(
+            grandPrix: GrandPrix,
+            session: Session,
+            openF1SessionKey: Long?,
+            forceRefresh: Boolean
+        ): List<SessionResultRow> {
+            return f1Repo?.getSessionResults(grandPrix, session, openF1SessionKey, forceRefresh)
+                ?: getSessionResults(openF1SessionKey ?: 0L)
+        }
+
         override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> {
-            return emptyList()
+            return f1Repo?.getSessionResults(sessionKey) ?: emptyList()
         }
     }
 
@@ -391,4 +403,181 @@ class LiveTimingViewModelTest {
         viewModel.selectDriver(testDriver)
         viewModel.dismissDriverDetails()
     }
+
+    @Test
+    fun liveTimingViewModel_refresh_preservesSelectedSessionId() = runBlocking {
+        val testScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val pastSessionsGp = fakeGrandPrix.copy(
+            sessions = listOf(
+                Session("fp1", "Práctica Libre 1", "PL1", Instant.now().minus(java.time.Duration.ofHours(5))),
+                Session("fp2", "Práctica Libre 2", "PL2", Instant.now().minus(java.time.Duration.ofHours(2))),
+                Session("fp3", "Práctica Libre 3", "PL3", Instant.now().plus(java.time.Duration.ofHours(10))),
+                Session("qualifying", "Clasificación", "CLAS", Instant.now().plus(java.time.Duration.ofHours(14))),
+                Session("race", "Carrera", "CARR", Instant.now().plus(java.time.Duration.ofDays(1)))
+            )
+        )
+        val localRepo = object : F1Repository by fakeRepo {
+            override suspend fun getNextGrandPrix(forceRefresh: Boolean): GrandPrix = pastSessionsGp
+            override suspend fun getSessionResults(
+                grandPrix: GrandPrix,
+                session: Session,
+                openF1SessionKey: Long?,
+                forceRefresh: Boolean
+            ): List<SessionResultRow> {
+                return listOf(
+                    SessionResultRow(
+                        position = 1,
+                        driverNumber = 4,
+                        code = "NOR",
+                        driverName = "Lando Norris",
+                        constructorId = "mclaren",
+                        constructorName = "McLaren",
+                        timeOrGap = "1:20.145",
+                        bestLapTime = "1:20.145",
+                        laps = 20
+                    )
+                )
+            }
+        }
+        val fakeLiveRepo = FakeLiveTimingRepository(localRepo)
+        val viewModel = LiveTimingViewModel(
+            repository = localRepo,
+            liveTimingRepository = fakeLiveRepo,
+            coroutineScope = testScope
+        )
+
+        kotlinx.coroutines.delay(100)
+
+        // Select FP1
+        viewModel.selectCompletedSession("fp1")
+        kotlinx.coroutines.delay(100)
+
+        val stateBeforeRefresh = viewModel.uiState.value
+        assertTrue(stateBeforeRefresh is LiveTimingUiState.InterSession)
+        assertEquals("fp1", (stateBeforeRefresh as LiveTimingUiState.InterSession).selectedSessionId)
+
+        // Refresh should preserve "fp1" instead of jumping to "fp2"
+        viewModel.refresh()
+        kotlinx.coroutines.delay(100)
+
+        val stateAfterRefresh = viewModel.uiState.value
+        assertTrue(stateAfterRefresh is LiveTimingUiState.InterSession)
+        assertEquals("fp1", (stateAfterRefresh as LiveTimingUiState.InterSession).selectedSessionId)
+    }
+
+    @Test
+    fun liveTimingViewModel_selectCompletedSession_switchesResults() = runBlocking {
+        val testScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val pastSessionsGp = fakeGrandPrix.copy(
+            sessions = listOf(
+                Session("fp1", "Práctica Libre 1", "PL1", Instant.now().minus(java.time.Duration.ofHours(5))),
+                Session("fp2", "Práctica Libre 2", "PL2", Instant.now().minus(java.time.Duration.ofHours(2))),
+                Session("fp3", "Práctica Libre 3", "PL3", Instant.now().plus(java.time.Duration.ofHours(10)))
+            )
+        )
+        val localRepo = object : F1Repository by fakeRepo {
+            override suspend fun getNextGrandPrix(forceRefresh: Boolean): GrandPrix = pastSessionsGp
+            override suspend fun getSessionResults(
+                grandPrix: GrandPrix,
+                session: Session,
+                openF1SessionKey: Long?,
+                forceRefresh: Boolean
+            ): List<SessionResultRow> {
+                val bestTime = if (session.id == "fp1") "1:21.000" else "1:19.500"
+                return listOf(
+                    SessionResultRow(
+                        position = 1,
+                        driverNumber = 4,
+                        code = "NOR",
+                        driverName = "Lando Norris",
+                        constructorId = "mclaren",
+                        constructorName = "McLaren",
+                        timeOrGap = bestTime,
+                        bestLapTime = bestTime,
+                        laps = 22
+                    )
+                )
+            }
+        }
+        val fakeLiveRepo = FakeLiveTimingRepository(localRepo)
+        val viewModel = LiveTimingViewModel(
+            repository = localRepo,
+            liveTimingRepository = fakeLiveRepo,
+            coroutineScope = testScope
+        )
+
+        kotlinx.coroutines.delay(100)
+
+        // Switch to FP1
+        viewModel.selectCompletedSession("fp1")
+        kotlinx.coroutines.delay(100)
+        var state = viewModel.uiState.value as LiveTimingUiState.InterSession
+        assertEquals("fp1", state.selectedSessionId)
+        assertEquals("1:21.000", state.selectedSessionResults.first().bestLapTime)
+
+        // Switch to FP2
+        viewModel.selectCompletedSession("fp2")
+        kotlinx.coroutines.delay(100)
+        state = viewModel.uiState.value as LiveTimingUiState.InterSession
+        assertEquals("fp2", state.selectedSessionId)
+        assertEquals("1:19.500", state.selectedSessionResults.first().bestLapTime)
+
+        // Switch back to FP1 (should hit cache instantly)
+        viewModel.selectCompletedSession("fp1")
+        state = viewModel.uiState.value as LiveTimingUiState.InterSession
+        assertEquals("fp1", state.selectedSessionId)
+        assertEquals("1:21.000", state.selectedSessionResults.first().bestLapTime)
+    }
+
+    @Test
+    fun liveTimingViewModel_selectCompletedSession_withFallbackSession_doesNotCrash() = runBlocking {
+        val testScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val pastSessionsGp = fakeGrandPrix.copy(
+            sessions = listOf(
+                Session("fp1", "Práctica Libre 1", "PL1", Instant.now().minus(java.time.Duration.ofHours(5))),
+                Session("race", "Carrera", "CARR", Instant.now().plus(java.time.Duration.ofDays(1)))
+            )
+        )
+        val localRepo = object : F1Repository by fakeRepo {
+            override suspend fun getNextGrandPrix(forceRefresh: Boolean): GrandPrix = pastSessionsGp
+            override suspend fun getSessionResults(
+                grandPrix: GrandPrix,
+                session: Session,
+                openF1SessionKey: Long?,
+                forceRefresh: Boolean
+            ): List<SessionResultRow> {
+                return listOf(
+                    SessionResultRow(
+                        position = 1,
+                        driverNumber = 63,
+                        code = "RUS",
+                        driverName = "George Russell",
+                        constructorId = "mercedes",
+                        constructorName = "Mercedes",
+                        timeOrGap = "1:22.000",
+                        bestLapTime = "1:22.000",
+                        laps = 15
+                    )
+                )
+            }
+        }
+        val fakeLiveRepo = FakeLiveTimingRepository(localRepo)
+        val viewModel = LiveTimingViewModel(
+            repository = localRepo,
+            liveTimingRepository = fakeLiveRepo,
+            coroutineScope = testScope
+        )
+
+        kotlinx.coroutines.delay(100)
+
+        // Select session id not explicitly in completedSessions list
+        viewModel.selectCompletedSession("fp2_extra")
+        kotlinx.coroutines.delay(100)
+
+        val state = viewModel.uiState.value
+        assertTrue(state is LiveTimingUiState.InterSession)
+        assertEquals("fp2_extra", (state as LiveTimingUiState.InterSession).selectedSessionId)
+        assertEquals("RUS", state.selectedSessionResults.first().code)
+    }
 }
+

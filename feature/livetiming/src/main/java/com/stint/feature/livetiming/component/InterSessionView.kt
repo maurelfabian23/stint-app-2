@@ -172,7 +172,7 @@ fun InterSessionView(
             }
 
             // Results Rows
-            items(selectedSessionResults, key = { it.driverNumber }) { row ->
+            items(selectedSessionResults, key = { "${it.position}_${it.driverNumber}" }) { row ->
                 SessionResultRowItem(row = row)
             }
         }
@@ -574,7 +574,7 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     color = if (isP1) F1GoldAccent else Color.White
                 )
                 val bestLap = row.bestLapTime
-                if (bestLap != null) {
+                if (bestLap != null && bestLap != row.timeOrGap) {
                     Text(
                         text = bestLap,
                         style = MaterialTheme.typography.labelSmall.copy(

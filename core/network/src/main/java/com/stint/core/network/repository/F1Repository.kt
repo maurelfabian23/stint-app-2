@@ -8,6 +8,7 @@ import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.RaceResult
+import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.network.dto.OpenF1PositionDto
@@ -28,6 +29,12 @@ interface F1Repository {
     suspend fun getLastRaceSummary(forceRefresh: Boolean = false): Pair<String, List<RaceResult>>?
 
     suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData
+    suspend fun getSessionResults(
+        grandPrix: GrandPrix,
+        session: Session,
+        openF1SessionKey: Long? = null,
+        forceRefresh: Boolean = false
+    ): List<SessionResultRow> = getSessionResults(openF1SessionKey ?: 0L)
     suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow>
     suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry?
     suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip>

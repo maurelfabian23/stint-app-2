@@ -7,6 +7,7 @@ import com.stint.core.database.dao.ConstructorStandingsDao
 import com.stint.core.database.dao.DriverStandingsDao
 import com.stint.core.database.dao.GrandPrixDao
 import com.stint.core.database.dao.LastRaceSummaryDao
+import com.stint.core.database.dao.SessionResultsDao
 
 class StintDatabase internal constructor(
     private val helper: StintDatabaseHelper
@@ -18,6 +19,7 @@ class StintDatabase internal constructor(
     val constructorStandingsDao: ConstructorStandingsDao = ConstructorStandingsDao { writableDb }
     val grandPrixDao: GrandPrixDao = GrandPrixDao { writableDb }
     val lastRaceSummaryDao: LastRaceSummaryDao = LastRaceSummaryDao { writableDb }
+    val sessionResultsDao: SessionResultsDao = SessionResultsDao { writableDb }
     val cacheMetadataDao: CacheMetadataDao = CacheMetadataDao { writableDb }
 
     fun close() {

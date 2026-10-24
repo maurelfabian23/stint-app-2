@@ -227,11 +227,14 @@ object CalendarDateUtils {
     /**
      * Groups sessions by their local date.
      */
-    fun groupSessionsByDate(sessions: List<Session>): Map<LocalDate, List<Session>> {
+    fun groupSessionsByDate(
+        sessions: List<Session>,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Map<LocalDate, List<Session>> {
         val result = mutableMapOf<LocalDate, MutableList<Session>>()
         for (session in sessions) {
             val date = session.startTime?.let {
-                it.atZone(ZoneId.systemDefault()).toLocalDate()
+                it.atZone(zoneId).toLocalDate()
             } ?: continue
             result.getOrPut(date) { mutableListOf() }.add(session)
         }

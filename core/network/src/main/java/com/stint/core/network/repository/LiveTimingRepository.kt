@@ -1,8 +1,10 @@
 package com.stint.core.network.repository
 
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.GrandPrix
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.RealtimeConnectionState
+import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +50,16 @@ interface LiveTimingRepository {
      * Retrieves team radio communications for a driver.
      */
     suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip>
+
+    /**
+     * Retrieves consolidated classification results for a completed session with full GP & Session context.
+     */
+    suspend fun getSessionResults(
+        grandPrix: GrandPrix,
+        session: Session,
+        openF1SessionKey: Long? = null,
+        forceRefresh: Boolean = false
+    ): List<SessionResultRow> = getSessionResults(openF1SessionKey ?: 0L)
 
     /**
      * Retrieves consolidated classification results for a completed session.
