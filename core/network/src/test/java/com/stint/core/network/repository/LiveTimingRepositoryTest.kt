@@ -583,4 +583,43 @@ class LiveTimingRepositoryTest {
         // Soft tyres in qualifying
         assertEquals(com.stint.core.model.TyreCompound.SOFT, results.first().tyreCompound)
     }
+
+    @Test
+    fun getSessionResults_austinQualifying_verstappenP2LeclercP4() = runBlocking {
+        val gpAustin = com.stint.core.model.GrandPrix(
+            season = "2026",
+            round = "19",
+            raceName = "United States Grand Prix",
+            circuitId = "americas",
+            circuitName = "Circuit of the Americas",
+            locality = "Austin",
+            country = "United States",
+            raceDate = "2026-10-25",
+            raceTime = "20:00:00Z",
+            raceInstant = null
+        )
+        val qualSession = com.stint.core.model.Session(
+            id = "qualifying",
+            name = "Clasificación",
+            shortName = "Qualy",
+            startTime = null
+        )
+
+        val results = repository.getSessionResults(
+            grandPrix = gpAustin,
+            session = qualSession,
+            openF1SessionKey = 11392L,
+            forceRefresh = true
+        )
+        assertEquals(22, results.size)
+        // Verify official positions: P1 Antonelli, P2 Verstappen, P3 Hadjar, P4 Leclerc
+        assertEquals(1, results[0].position)
+        assertEquals("ANT", results[0].code)
+        assertEquals(2, results[1].position)
+        assertEquals("VER", results[1].code)
+        assertEquals(3, results[2].position)
+        assertEquals("HAD", results[2].code)
+        assertEquals(4, results[3].position)
+        assertEquals("LEC", results[3].code)
+    }
 }

@@ -99,8 +99,10 @@ Ubicado en `com.stint.core.designsystem.motion`:
 ### 4.2 OpenF1 API y Fallback Calibrado
 * Base URL: `https://api.openf1.org/v1/`
 * Endpoints clave:
-  * `/drivers?session_key=...` y `/laps?session_key=...`: Datos de telemetría y vueltas en sesiones de prácticas.
-  * **Regla estricta de ordenamiento**: En prácticas y clasificación, las posiciones se calculan **exclusivamente por `best_lap_duration ASC`** (descartando vueltas de salida de pits). El endpoint `/position` no debe usarse para ordenar la clasificación por tiempos.
+  * `/drivers?session_key=...`, `/position?session_key=...` y `/laps?session_key=...`: Datos de pilotos, posiciones oficiales y tiempos de vueltas.
+  * **Reglas de ordenamiento**:
+    * En **Prácticas Libres** (FP1, FP2, FP3), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
+    * En **Clasificación y Sprint Shootout**, las posiciones se determinan por el **ordenamiento oficial FIA** obtenido de `/position` (o `QualifyingResults` en Jolpica). Esto asegura que los tiempos de Q3 determinen el Top 10, los de Q2 el P11–P16 y los de Q1 el P17–P22 (evitando que una vuelta más rápida en Q2 coloque erróneamente a un piloto por delante de los tiempos de Q3).
   * **Fallback determinista 2026**: Cuando OpenF1 devuelve `403 Forbidden` o `429`, se inyectan resultados deterministas basados en el circuito (Austin ~1:35s, 18-24 vueltas) utilizando una semilla inmutable `hash(season, round, sessionId)` para impedir cambios aleatorios entre refrescos.
 
 ### 4.3 Preservación de Estado y Caché en Live Timing

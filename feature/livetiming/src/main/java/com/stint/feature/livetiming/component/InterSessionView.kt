@@ -400,11 +400,6 @@ private fun SessionWinnerCard(
                         ),
                         color = Color.White
                     )
-                    Text(
-                        text = "${winner.laps} vueltas",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
@@ -455,20 +450,13 @@ private fun ClassificationTableHeader() {
                 text = "PILOTO",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1.3f)
+                modifier = Modifier.weight(1.4f)
             )
             Text(
                 text = "TIEMPO / DIF",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1.2f),
-                textAlign = TextAlign.End
-            )
-            Text(
-                text = "VTS",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(42.dp),
+                modifier = Modifier.weight(1.1f),
                 textAlign = TextAlign.End
             )
         }
@@ -537,7 +525,7 @@ private fun SessionResultRowItem(row: SessionResultRow) {
             Spacer(modifier = Modifier.width(8.dp))
 
             // Driver Name & Constructor
-            Column(modifier = Modifier.weight(1.3f)) {
+            Column(modifier = Modifier.weight(1.4f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = row.code,
@@ -562,7 +550,7 @@ private fun SessionResultRowItem(row: SessionResultRow) {
 
             // Time / Gap & Best Lap
             Column(
-                modifier = Modifier.weight(1.2f),
+                modifier = Modifier.weight(1.1f),
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
@@ -585,18 +573,6 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     )
                 }
             }
-
-            // Laps count
-            Text(
-                text = "${row.laps}",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(42.dp),
-                textAlign = TextAlign.End
-            )
         }
     }
 }
