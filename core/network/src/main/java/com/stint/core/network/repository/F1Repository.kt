@@ -7,6 +7,7 @@ import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
+import com.stint.core.model.PastRace
 import com.stint.core.model.RaceResult
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
@@ -27,6 +28,8 @@ interface F1Repository {
     suspend fun getDriverLeader(): DriverStanding?
     suspend fun getConstructorLeader(): ConstructorStanding?
     suspend fun getLastRaceSummary(forceRefresh: Boolean = false): Pair<String, List<RaceResult>>?
+    suspend fun getPastRaces(season: String = "2026", forceRefresh: Boolean = false): List<PastRace> = emptyList()
+    suspend fun getPastRace(round: Int, season: String = "2026", forceRefresh: Boolean = false): PastRace? = null
 
     suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData
     suspend fun getSessionResults(

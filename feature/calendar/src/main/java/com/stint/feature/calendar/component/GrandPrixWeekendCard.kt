@@ -30,13 +30,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.motion.expressiveBounceClickable
+import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.GrandPrix
+import com.stint.core.model.PastRace
 import com.stint.feature.calendar.util.CalendarDateUtils
 import java.time.LocalDate
 import java.time.ZoneId
@@ -45,7 +51,9 @@ import java.time.ZoneId
 fun GrandPrixWeekendCard(
     grandPrix: GrandPrix,
     onDayClicked: (GrandPrix, LocalDate) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pastRace: PastRace? = null,
+    onViewResults: ((PastRace) -> Unit)? = null
 ) {
     val flagEmoji = CalendarDateUtils.getFlagEmoji(grandPrix.country)
     val dateRange = CalendarDateUtils.formatGrandPrixDateRange(grandPrix)
@@ -103,30 +111,54 @@ fun GrandPrixWeekendCard(
                     )
                 }
 
-                if (hasSprint) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF673AB7).copy(alpha = 0.2f))
-                            .border(1.dp, Color(0xFF9575CD), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.FlashOn,
-                                contentDescription = null,
-                                modifier = Modifier.size(10.dp),
-                                tint = Color(0xFFB39DDB)
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (pastRace != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFF2E7D32).copy(alpha = 0.2f))
+                                .border(1.dp, Color(0xFF4CAF50).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
                             Text(
-                                text = "SPRINT",
+                                text = "FINALIZADO",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.sp
                                 ),
-                                color = Color(0xFFD1C4E9)
+                                color = Color(0xFF81C784)
                             )
+                        }
+                    }
+
+                    if (hasSprint) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFF673AB7).copy(alpha = 0.2f))
+                                .border(1.dp, Color(0xFF9575CD), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.FlashOn,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(10.dp),
+                                    tint = Color(0xFFB39DDB)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = "SPRINT",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    ),
+                                    color = Color(0xFFD1C4E9)
+                                )
+                            }
                         }
                     }
                 }
@@ -171,6 +203,82 @@ fun GrandPrixWeekendCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                }
+            }
+
+            if (pastRace != null) {
+                val winner = pastRace.winner
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .expressiveBounceClickable { onViewResults?.invoke(pastRace) }
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .border(1.dp, F1GoldAccent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "🏆",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            if (winner != null) {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        append("1° ${winner.fullName} ")
+                                        withStyle(
+                                            SpanStyle(
+                                                color = TeamColors.forConstructor(winner.constructorId),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        ) {
+                                            append("(${winner.constructorName})")
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                Text(
+                                    text = "Resultados Disponibles",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Ver resultados",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 10.sp
+                                )
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "Ver resultados",
+                                modifier = Modifier.size(13.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }

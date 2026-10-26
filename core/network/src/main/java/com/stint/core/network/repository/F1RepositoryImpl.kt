@@ -14,6 +14,7 @@ import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveTimingStatus
+import com.stint.core.model.PastRace
 import com.stint.core.model.RaceControlEvent
 import com.stint.core.model.RaceResult
 import com.stint.core.model.SectorColor
@@ -24,6 +25,8 @@ import com.stint.core.model.TeamRadioClip
 import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
 import com.stint.core.network.client.StintHttpClient
+import com.stint.core.network.datasource.FirestorePastRacesDataSource
+import com.stint.core.network.datasource.PastRacesDataSource
 import com.stint.core.network.dto.JolpicaConstructorStandingsResponse
 import com.stint.core.network.dto.JolpicaDriverStandingsResponse
 import com.stint.core.network.dto.JolpicaQualifyingResponse
@@ -56,7 +59,8 @@ class F1RepositoryImpl internal constructor(
     private val client: HttpClient,
     private val databaseProvider: () -> StintDatabase? = {
         if (StintDatabase.hasInstance()) StintDatabase.getInstance() else null
-    }
+    },
+    private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource()
 ) : F1Repository {
 
     constructor() : this(StintHttpClient.client)
@@ -260,28 +264,57 @@ class F1RepositoryImpl internal constructor(
 
         return try {
             val response: JolpicaResultsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/last/results.json").body()
-            val race = response.MRData.RaceTable.Races.firstOrNull() ?: return null
-            val results = race.Results.map { item ->
-                RaceResult(
-                    position = item.position.toIntOrNull() ?: 0,
-                    positionText = item.positionText ?: item.position,
-                    points = item.points?.toFloatOrNull() ?: 0f,
-                    number = item.number ?: "",
-                    driverId = item.Driver.driverId,
-                    code = item.Driver.code ?: item.Driver.familyName.take(3).uppercase(),
-                    givenName = item.Driver.givenName,
-                    familyName = item.Driver.familyName,
-                    nationality = item.Driver.nationality ?: "",
-                    constructorId = item.Constructor?.constructorId ?: "",
-                    constructorName = item.Constructor?.name ?: "",
-                    status = item.status ?: "",
-                    time = item.Time?.time,
-                    fastestLapTime = item.FastestLap?.Time?.time
-                )
+            val race = response.MRData.RaceTable.Races.firstOrNull()
+            if (race != null && race.season == "2026" && race.Results.isNotEmpty()) {
+                val results = race.Results.map { item ->
+                    RaceResult(
+                        position = item.position.toIntOrNull() ?: 0,
+                        positionText = item.positionText ?: item.position,
+                        points = item.points?.toFloatOrNull() ?: 0f,
+                        number = item.number ?: "",
+                        driverId = item.Driver.driverId,
+                        code = item.Driver.code ?: item.Driver.familyName.take(3).uppercase(),
+                        givenName = item.Driver.givenName,
+                        familyName = item.Driver.familyName,
+                        nationality = item.Driver.nationality ?: "",
+                        constructorId = item.Constructor?.constructorId ?: "",
+                        constructorName = item.Constructor?.name ?: "",
+                        status = item.status ?: "",
+                        time = item.Time?.time,
+                        fastestLapTime = item.FastestLap?.Time?.time
+                    )
+                }
+                db?.lastRaceSummaryDao?.saveLastRace(race.raceName, results)
+                db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_LAST_RACE, CachePolicy.TTL_LAST_RACE_MS)
+                Pair(race.raceName, results)
+            } else {
+                fallbackToFirestoreLastRace(db)
             }
-            db?.lastRaceSummaryDao?.saveLastRace(race.raceName, results)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_LAST_RACE, CachePolicy.TTL_LAST_RACE_MS)
-            Pair(race.raceName, results)
+        } catch (e: Exception) {
+            fallbackToFirestoreLastRace(db) ?: db?.lastRaceSummaryDao?.getLastRace()
+        }
+    }
+
+    override suspend fun getPastRaces(season: String, forceRefresh: Boolean): List<PastRace> {
+        return pastRacesDataSource.getPastRaces(season, forceRefresh = forceRefresh)
+    }
+
+    override suspend fun getPastRace(round: Int, season: String, forceRefresh: Boolean): PastRace? {
+        return pastRacesDataSource.getPastRaceByRound(round, season, forceRefresh = forceRefresh)
+    }
+
+    private suspend fun fallbackToFirestoreLastRace(db: StintDatabase?): Pair<String, List<RaceResult>>? {
+        return try {
+            val pastRaces = pastRacesDataSource.getPastRaces("2026")
+            val latest = pastRaces.maxByOrNull { it.round }
+            if (latest != null && latest.results.isNotEmpty()) {
+                val mappedResults = latest.results.map { it.toRaceResult() }
+                db?.lastRaceSummaryDao?.saveLastRace(latest.raceName, mappedResults)
+                db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_LAST_RACE, CachePolicy.TTL_LAST_RACE_MS)
+                Pair(latest.raceName, mappedResults)
+            } else {
+                db?.lastRaceSummaryDao?.getLastRace()
+            }
         } catch (e: Exception) {
             db?.lastRaceSummaryDao?.getLastRace()
         }
@@ -754,16 +787,26 @@ class F1RepositoryImpl internal constructor(
                     if (raceResults.isNotEmpty()) {
                         isFromNetwork = true
                         raceResults
-                    } else if (openF1SessionKey != null && openF1SessionKey > 0L) {
-                        val openF1 = getSessionResults(openF1SessionKey)
-                        if (openF1.isNotEmpty()) {
+                    } else {
+                        val pastRace = pastRacesDataSource.getPastRaceByRound(
+                            round = grandPrix.round.toIntOrNull() ?: 0,
+                            season = grandPrix.season,
+                            forceRefresh = forceRefresh
+                        )
+                        if (pastRace != null && pastRace.results.isNotEmpty()) {
                             isFromNetwork = true
-                            openF1
+                            pastRace.results.map { it.toSessionResultRow() }
+                        } else if (openF1SessionKey != null && openF1SessionKey > 0L) {
+                            val openF1 = getSessionResults(openF1SessionKey)
+                            if (openF1.isNotEmpty()) {
+                                isFromNetwork = true
+                                openF1
+                            } else {
+                                generateDeterministicRaceResults(grandPrix, session)
+                            }
                         } else {
                             generateDeterministicRaceResults(grandPrix, session)
                         }
-                    } else {
-                        generateDeterministicRaceResults(grandPrix, session)
                     }
                 }
                 else -> {

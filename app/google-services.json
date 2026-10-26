@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "599405010645",
+    "project_id": "stint-f1",
+    "storage_bucket": "stint-f1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:599405010645:android:76f7028c54dfa2c3830c5c",
+        "android_client_info": {
+          "package_name": "com.stint.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkCu-EYbSnVHkUqukIvj5OleuqtzF6L2s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -31,13 +31,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,12 +46,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.GrandPrix
+import com.stint.core.model.PastRace
 import com.stint.feature.calendar.component.GrandPrixWeekendCard
 import com.stint.feature.calendar.component.MonthCalendarGrid
 import com.stint.feature.calendar.component.MonthSelectorBar
+import com.stint.feature.calendar.component.PastRaceResultsBottomSheet
 import com.stint.feature.calendar.component.SessionDetailBottomSheet
 import com.stint.feature.calendar.util.CalendarDateUtils
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -79,9 +79,8 @@ fun CalendarContent(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val coroutineScope = rememberCoroutineScope()
     var selectedGpForModal by remember { mutableStateOf<Pair<GrandPrix, LocalDate?>?>(null) }
+    var selectedPastRaceForModal by remember { mutableStateOf<PastRace?>(null) }
 
     Scaffold(
         topBar = {
@@ -274,10 +273,15 @@ fun CalendarContent(
                                     items = state.racesForSelectedMonth,
                                     key = { it.round + it.raceName }
                                 ) { gp ->
+                                    val pastRace = state.pastRaces[gp.round.toIntOrNull()]
                                     GrandPrixWeekendCard(
                                         grandPrix = gp,
                                         onDayClicked = { clickedGp, date ->
                                             selectedGpForModal = Pair(clickedGp, date)
+                                        },
+                                        pastRace = pastRace,
+                                        onViewResults = { race ->
+                                            selectedPastRaceForModal = race
                                         },
                                         modifier = Modifier.animateItem()
                                     )
@@ -292,17 +296,33 @@ fun CalendarContent(
 
                     // Modal Bottom Sheet when a day/GP is selected
                     selectedGpForModal?.let { (gp, date) ->
-                        SessionDetailBottomSheet(
-                            grandPrix = gp,
-                            initialDate = date,
-                            sheetState = sheetState,
-                            onDismissRequest = {
-                                coroutineScope.launch {
-                                    sheetState.hide()
+                        key(gp.round) {
+                            val pastRace = state.pastRaces[gp.round.toIntOrNull()]
+                            SessionDetailBottomSheet(
+                                grandPrix = gp,
+                                initialDate = date,
+                                pastRace = pastRace,
+                                onViewResults = { race ->
+                                    selectedGpForModal = null
+                                    selectedPastRaceForModal = race
+                                },
+                                onDismissRequest = {
                                     selectedGpForModal = null
                                 }
-                            }
-                        )
+                            )
+                        }
+                    }
+
+                    // Modal Bottom Sheet when past race results are selected
+                    selectedPastRaceForModal?.let { pastRace ->
+                        key(pastRace.round) {
+                            PastRaceResultsBottomSheet(
+                                pastRace = pastRace,
+                                onDismissRequest = {
+                                    selectedPastRaceForModal = null
+                                }
+                            )
+                        }
                     }
                 }
             }

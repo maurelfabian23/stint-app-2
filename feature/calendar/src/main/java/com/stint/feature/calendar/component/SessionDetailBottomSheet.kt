@@ -20,12 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,6 +40,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,10 +56,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.component.LiveBadge
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1DarkAsphalt
+import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1GreenLive
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.GrandPrix
+import com.stint.core.model.PastRace
 import com.stint.core.model.Session
 import com.stint.feature.calendar.util.CalendarDateUtils
 import java.time.LocalDate
@@ -66,9 +72,11 @@ import java.time.LocalDate
 fun SessionDetailBottomSheet(
     grandPrix: GrandPrix,
     initialDate: LocalDate?,
-    sheetState: SheetState,
     onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    pastRace: PastRace? = null,
+    onViewResults: ((PastRace) -> Unit)? = null
 ) {
     val flagEmoji = CalendarDateUtils.getFlagEmoji(grandPrix.country)
     val groupedSessions = CalendarDateUtils.groupSessionsByDate(grandPrix.sessions)
@@ -87,6 +95,11 @@ fun SessionDetailBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+            )
+        },
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier
     ) {
@@ -184,6 +197,72 @@ fun SessionDetailBottomSheet(
                 )
             }
 
+            if (pastRace != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .border(1.dp, F1GoldAccent.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                        .expressiveBounceClickable { onViewResults?.invoke(pastRace) }
+                        .padding(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(F1GoldAccent.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "🏆",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "RESULTADOS DISPONIBLES",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 0.5.sp
+                                    ),
+                                    color = F1GoldAccent
+                                )
+                                Text(
+                                    text = pastRace.winner?.let { "Ganador: ${it.fullName}" } ?: "Carrera Finalizada",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Ver",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // Day Selector Tabs
@@ -252,7 +331,11 @@ fun SessionDetailBottomSheet(
 
             if (sessionsForDay.isNotEmpty()) {
                 sessionsForDay.forEach { session ->
-                    SessionCard(session = session)
+                    val isPastRaceSession = (session.id == "race" || session.name.contains("carrera", ignoreCase = true)) && pastRace != null
+                    SessionCard(
+                        session = session,
+                        onViewResults = if (isPastRaceSession) { { onViewResults?.invoke(pastRace!!) } } else null
+                    )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
             } else {
@@ -318,7 +401,8 @@ fun SessionDetailBottomSheet(
 @Composable
 private fun SessionCard(
     session: Session,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onViewResults: (() -> Unit)? = null
 ) {
     val status = CalendarDateUtils.getSessionStatus(session)
     val localTime = CalendarDateUtils.formatLocalTime(
@@ -342,16 +426,24 @@ private fun SessionCard(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Box(
-        modifier = modifier
+    val cardModifier = if (onViewResults != null) {
+        modifier
             .fillMaxWidth()
+            .expressiveBounceClickable { onViewResults() }
+    } else {
+        modifier.fillMaxWidth()
+    }
+
+    Box(
+        modifier = cardModifier
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
             .border(
                 width = 1.dp,
-                color = when (status) {
-                    CalendarDateUtils.SessionStatus.LIVE -> F1Red
-                    CalendarDateUtils.SessionStatus.UPCOMING -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                color = when {
+                    onViewResults != null -> F1GoldAccent.copy(alpha = 0.45f)
+                    status == CalendarDateUtils.SessionStatus.LIVE -> F1Red
+                    status == CalendarDateUtils.SessionStatus.UPCOMING -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                     else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
                 },
                 shape = RoundedCornerShape(16.dp)
@@ -413,28 +505,55 @@ private fun SessionCard(
                         LiveBadge(text = "EN VIVO")
                     }
                     CalendarDateUtils.SessionStatus.COMPLETED -> {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(horizontal = 7.dp, vertical = 3.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(11.dp),
-                                    tint = F1GreenLive
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "Finalizada",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        if (onViewResults != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Ver Resultados",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.ChevronRight,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(11.dp),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(11.dp),
+                                        tint = F1GreenLive
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = "Finalizada",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }

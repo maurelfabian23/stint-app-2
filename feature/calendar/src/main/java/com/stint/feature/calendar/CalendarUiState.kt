@@ -1,6 +1,7 @@
 package com.stint.feature.calendar
 
 import com.stint.core.model.GrandPrix
+import com.stint.core.model.PastRace
 import java.time.YearMonth
 
 sealed interface CalendarUiState {
@@ -12,6 +13,7 @@ sealed interface CalendarUiState {
         val racesForSelectedMonth: List<GrandPrix>,
         val availableMonths: List<YearMonth>,
         val selectedMonth: YearMonth,
+        val pastRaces: Map<Int, PastRace> = emptyMap(),
         val isRefreshing: Boolean = false
     ) : CalendarUiState
 

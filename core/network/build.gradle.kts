@@ -31,6 +31,9 @@ dependencies {
 
     api(libs.bundles.ktor)
 
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+
     testImplementation(libs.junit)
 }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,9 +124,10 @@ fun PositionBadge(
 
     Box(
         modifier = modifier
-            .size(24.dp)
+            .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
             .clip(CircleShape)
-            .background(bgColor),
+            .background(bgColor)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -134,7 +136,8 @@ fun PositionBadge(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 10.sp
             ),
-            color = textColor
+            color = textColor,
+            maxLines = 1
         )
     }
 }

@@ -17,3 +17,6 @@ build/
 local.properties
 .idea/
 *.hprof
+*serviceAccountKey*.json
+*firebase-adminsdk*.json
+scripts/node_modules/
