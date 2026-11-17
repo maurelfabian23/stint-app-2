@@ -40,14 +40,6 @@ interface LiveTimingRepository {
     fun stopRealtimeStreaming()
 
     /**
-     * Stops streaming and releases every resource (coroutine scope, jobs) owned by this repository.
-     * The instance must not be used afterwards.
-     */
-    fun close() {
-        stopRealtimeStreaming()
-    }
-
-    /**
      * Fetches an immediate snapshot of the current session data.
      */
     suspend fun getLiveSessionSnapshot(sessionKey: Long = 0L): LiveSessionData
@@ -76,8 +68,4 @@ interface LiveTimingRepository {
      * Retrieves consolidated classification results for a completed session.
      */
     suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow>
-
-    companion object {
-        fun create(): LiveTimingRepository = LiveTimingRepositoryImpl()
-    }
 }

@@ -46,7 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.stint.core.designsystem.motion.MotionTokens
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1Red
@@ -56,7 +56,7 @@ import com.stint.feature.standings.component.DriverStandingCard
 @Composable
 fun StandingsScreen(
     modifier: Modifier = Modifier,
-    viewModel: StandingsViewModel = viewModel()
+    viewModel: StandingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 

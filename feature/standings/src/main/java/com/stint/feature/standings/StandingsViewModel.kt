@@ -3,6 +3,7 @@ package com.stint.feature.standings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.network.repository.F1Repository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -10,9 +11,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class StandingsViewModel(
-    private val repository: F1Repository = F1Repository.create()
+@HiltViewModel
+class StandingsViewModel @Inject constructor(
+    private val repository: F1Repository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<StandingsUiState>(StandingsUiState.Loading)

@@ -28,4 +28,6 @@ dependencies {
     implementation(libs.compose.gradlePlugin)
     implementation(libs.kotlin.serialization.gradlePlugin)
     implementation(libs.google.services.gradlePlugin)
+    implementation(libs.hilt.gradlePlugin)
+    implementation(libs.ksp.gradlePlugin)
 }

@@ -44,8 +44,4 @@ interface F1Repository {
     suspend fun getLatestOpenF1Session(): OpenF1SessionDto?
     suspend fun getOpenF1Sessions(countryName: String? = null, year: Int? = null): List<OpenF1SessionDto> = emptyList()
     suspend fun getOpenF1Positions(sessionKey: Long): List<OpenF1PositionDto> = emptyList()
-
-    companion object {
-        fun create(): F1Repository = IoDispatchedF1Repository(F1RepositoryImpl())
-    }
 }

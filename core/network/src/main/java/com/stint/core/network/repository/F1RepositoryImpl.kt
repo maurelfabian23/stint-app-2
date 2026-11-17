@@ -26,7 +26,6 @@ import com.stint.core.model.SessionType
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
-import com.stint.core.network.client.StintHttpClient
 import com.stint.core.network.datasource.FirestorePastRacesDataSource
 import com.stint.core.network.datasource.PastRacesDataSource
 import com.stint.core.network.dto.JolpicaConstructorStandingsResponse
@@ -64,8 +63,6 @@ class F1RepositoryImpl internal constructor(
     },
     private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource()
 ) : F1Repository {
-
-    constructor() : this(StintHttpClient.client)
 
     private var cachedSeasonCalendar: List<GrandPrix>? = null
     private var cachedHeadshots: Map<String, String>? = null
