@@ -14,7 +14,7 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.core)
 
-    api(libs.bundles.ktor)
+    implementation(libs.bundles.ktor)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)

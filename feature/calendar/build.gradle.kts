@@ -5,7 +5,3 @@ plugins {
 android {
     namespace = "com.stint.feature.calendar"
 }
-
-dependencies {
-    implementation(libs.coil.compose)
-}
