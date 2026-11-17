@@ -170,10 +170,16 @@ class StintDatabaseHelper(
             // and let them be re-fetched from the API.
             db.execSQL("DELETE FROM session_results;")
         }
+        if (oldVersion < 4) {
+            // Before the "honest data" change the app could persist classifications that had been
+            // generated locally when an API failed (and present them later as official results).
+            // Drop everything: the cache is rebuilt exclusively from real API responses.
+            db.execSQL("DELETE FROM session_results;")
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "stint.db"
-        const val DATABASE_VERSION = 3
+        const val DATABASE_VERSION = 4
     }
 }

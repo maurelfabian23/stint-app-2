@@ -68,6 +68,7 @@ fun LiveTimingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val radioPlayer = rememberRadioPlayer()
 
     // Pause the live socket whenever this page is not the one on screen (e.g. user swiped to Calendar).
     LaunchedEffect(isPageVisible) {
@@ -160,18 +161,6 @@ fun LiveTimingScreen(
                         grandPrix = state.grandPrix,
                         nextSession = state.nextSession.toSession(),
                         sessionsSchedule = state.sessionsSchedule.map { it.toSession() },
-                        tyreCompounds = state.tyreCompounds,
-                        circuitSpecs = state.circuitSpecs,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                is LiveTimingUiState.PreWeekend -> {
-                    PreWeekendView(
-                        grandPrix = state.grandPrix,
-                        nextSession = state.nextSession,
-                        sessionsSchedule = state.sessionsSchedule,
-                        tyreCompounds = state.tyreCompounds,
                         circuitSpecs = state.circuitSpecs,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -186,6 +175,7 @@ fun LiveTimingScreen(
                         selectedSessionId = state.selectedSessionId,
                         onSelectSession = viewModel::selectCompletedSession,
                         isLoadingResults = state.isLoadingResults,
+                        resultsError = state.resultsError,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -242,12 +232,16 @@ fun LiveTimingScreen(
 
                     // Interactive Driver Deep Telemetry & Team Radio Bottom Sheet
                     if (state.selectedDriver != null) {
+                        // Stop any playing radio when the sheet is dismissed.
+                        DisposableEffect(Unit) { onDispose { radioPlayer.stop() } }
                         DriverTelemetrySheet(
                             driver = state.selectedDriver.copy(
                                 telemetry = state.selectedDriverTelemetry ?: state.selectedDriver.telemetry
                             ),
                             onDismiss = viewModel::dismissDriverDetails,
-                            radioClips = state.selectedDriverRadios
+                            radioClips = state.selectedDriverRadios,
+                            playingUrl = radioPlayer.playingUrl,
+                            onPlayAudio = { clip -> radioPlayer.toggle(clip.audioUrl) }
                         )
                     }
                 }

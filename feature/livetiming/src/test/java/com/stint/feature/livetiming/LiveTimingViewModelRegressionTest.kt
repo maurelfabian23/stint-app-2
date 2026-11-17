@@ -2,6 +2,7 @@ package com.stint.feature.livetiming
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
@@ -27,9 +28,11 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -58,13 +61,19 @@ class LiveTimingViewModelRegressionTest {
 
     private fun ago(unit: ChronoUnit, amount: Long): Instant = Instant.now().minus(amount, unit)
 
-    private fun snapshot(finished: Boolean) = LiveSessionData(
+    private val driver = DriverLiveTiming(
+        position = 1, driverNumber = 4, code = "NOR", firstName = "Lando", familyName = "Norris",
+        constructorId = "mclaren", constructorName = "McLaren", gapToLeader = "LEADER", intervalToAhead = "-",
+        lastLapTime = "1:20.1", bestLapTime = "1:19.8", s1Time = "23.4", s2Time = "28.1", s3Time = "28.3"
+    )
+
+    private fun snapshot(finished: Boolean, withDriver: Boolean = false) = LiveSessionData(
         sessionKey = 0L,
         sessionName = "Carrera",
         raceStatus = if (finished) LiveTimingStatus.CHEQUERED else LiveTimingStatus.GREEN,
         lapOrTimeString = "",
         weather = null,
-        drivers = emptyList(),
+        drivers = if (withDriver) listOf(driver) else emptyList(),
         carPositions = emptyMap(),
         raceControl = emptyList()
     )
@@ -93,7 +102,13 @@ class LiveTimingViewModelRegressionTest {
         override suspend fun getLatestOpenF1Session(): OpenF1SessionDto? = null
     }
 
-    private inner class FakeLive(private val finished: Boolean) : LiveTimingRepository {
+    private inner class FakeLive(
+        private val finished: Boolean,
+        private val resultsFail: Boolean = false,
+        private val telemetryFails: Boolean = false,
+        private val withDriver: Boolean = false,
+        private val radios: List<TeamRadioClip> = emptyList()
+    ) : LiveTimingRepository {
         var started = false
         var stopCalled = false
         var closeCalled = false
@@ -114,10 +129,16 @@ class LiveTimingViewModelRegressionTest {
             stopRealtimeStreaming()
         }
 
-        override suspend fun getLiveSessionSnapshot(sessionKey: Long): LiveSessionData = snapshot(finished)
-        override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? = null
-        override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> = emptyList()
-        override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> = emptyList()
+        override suspend fun getLiveSessionSnapshot(sessionKey: Long): LiveSessionData = snapshot(finished, withDriver)
+        override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? {
+            if (telemetryFails) error("telemetry unavailable")
+            return null
+        }
+        override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> = radios
+        override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> {
+            if (resultsFail) throw java.io.IOException("OpenF1 rate limited")
+            return emptyList()
+        }
     }
 
     /** A scope driven by the test's virtual clock (backgroundScope is not advanced by advanceUntilIdle). */
@@ -177,5 +198,54 @@ class LiveTimingViewModelRegressionTest {
         vm.setPageVisible(true)
         advanceUntilIdle()
         assertTrue("stream starts once the page is visible", live.started)
+    }
+
+    @Test
+    fun sessionResultsFailure_keepsTheScreen_andReportsTheError() = runTest {
+        val gp = grandPrix(
+            Session("fp1", "Práctica Libre 1", "PL1", ago(ChronoUnit.DAYS, 2)),
+            Session("race", "Carrera", "CARR", Instant.now().plus(2, ChronoUnit.DAYS))
+        )
+        val scope = viewModelScope()
+        val vm = LiveTimingViewModel(ScheduleRepo(gp), FakeLive(finished = true, resultsFail = true), scope)
+
+        // runCurrent, not advanceUntilIdle: a countdown to the next session is pending and it reads the
+        // real clock, so "advance until idle" would spin through virtual time forever.
+        runCurrent()
+
+        val state = vm.uiState.value
+        assertTrue("a failed results fetch must not take the whole screen down", state is LiveTimingUiState.InterSession)
+        state as LiveTimingUiState.InterSession
+        assertTrue(state.selectedSessionResults.isEmpty())
+        assertNotNull("the failure must be reported, not shown as 'no results yet'", state.resultsError)
+
+        // The pending countdown would otherwise be drained by runTest on exit (it reads the real clock).
+        scope.cancel()
+    }
+
+    @Test
+    fun noOfficialSchedule_showsAnError_insteadOfInventedSessions() = runTest {
+        val vm = LiveTimingViewModel(ScheduleRepo(grandPrix()), FakeLive(finished = true), viewModelScope())
+
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state is LiveTimingUiState.Error)
+        assertTrue((state as LiveTimingUiState.Error).message.contains("Test Grand Prix"))
+    }
+
+    @Test
+    fun telemetryFailure_doesNotHideTheRadios() = runTest {
+        val clip = TeamRadioClip(4, "https://example.com/r.mp3", "2026-01-01T10:00:00", null)
+        val gp = grandPrix(Session("race", "Carrera", "CARR", ago(ChronoUnit.MINUTES, 10)))
+        val live = FakeLive(finished = false, telemetryFails = true, withDriver = true, radios = listOf(clip))
+        val vm = LiveTimingViewModel(ScheduleRepo(gp), live, viewModelScope())
+        advanceUntilIdle()
+
+        vm.selectDriver(driver)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value as LiveTimingUiState.LiveSession
+        assertEquals(listOf(clip), state.selectedDriverRadios)
     }
 }

@@ -34,19 +34,8 @@ sealed interface LiveTimingUiState {
         val grandPrix: GrandPrix,
         val nextSession: SessionSchedule,
         val sessionsSchedule: List<SessionSchedule>,
-        val circuitSpecs: CircuitSpecs,
-        val tyreCompounds: List<String> = listOf("C2 Duro", "C3 Medio", "C4 Blando")
-    ) : LiveTimingUiState
-
-    /**
-     * Pre-Weekend phase (backwards-compatible with Session model).
-     */
-    data class PreWeekend(
-        val grandPrix: GrandPrix,
-        val nextSession: Session,
-        val sessionsSchedule: List<Session>,
-        val tyreCompounds: List<String> = listOf("C2 Duro", "C3 Medio", "C4 Blando"),
-        val circuitSpecs: CircuitSpecs = CircuitSpecs("5.278 km", 14, 4, "1:19.813", "Ch. Leclerc", "2024")
+        /** `null` for circuits we have no reference data for (the UI then hides the specs). */
+        val circuitSpecs: CircuitSpecs?
     ) : LiveTimingUiState
 
     /**
@@ -72,7 +61,9 @@ sealed interface LiveTimingUiState {
         val completedSessions: List<Session>,
         val selectedSessionResults: List<SessionResultRow>,
         val selectedSessionId: String,
-        val isLoadingResults: Boolean = false
+        val isLoadingResults: Boolean = false,
+        /** Set when the results could not be fetched (as opposed to "no results yet"). */
+        val resultsError: String? = null
     ) : LiveTimingUiState
 
     /**
