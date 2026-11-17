@@ -39,4 +39,5 @@ dependencies {
     implementation(libs.coil.compose)
 
     debugImplementation(libs.androidx.ui.tooling)
+    testImplementation(project(":core:testing"))
 }

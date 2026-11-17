@@ -20,3 +20,6 @@ local.properties
 *serviceAccountKey*.json
 *firebase-adminsdk*.json
 scripts/node_modules/
+*.keystore
+*.jks
+build-artifacts/
