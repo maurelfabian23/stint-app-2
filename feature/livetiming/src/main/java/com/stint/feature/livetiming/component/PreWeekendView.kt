@@ -678,6 +678,9 @@ fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
             CircuitTechnicalSpecs("5.793 km", 11, 2, "1:21.046", "R. Barrichello", "2004")
         id.contains("baku") || id.contains("azerbaijan") ->
             CircuitTechnicalSpecs("6.003 km", 20, 2, "1:43.009", "C. Leclerc", "2019")
+        // Must precede the Singapore branch: "yas_marina" also contains "marina".
+        id.contains("yas_marina") || id.contains("abu_dhabi") ->
+            CircuitTechnicalSpecs("5.281 km", 16, 2, "1:26.103", "M. Verstappen", "2021")
         id.contains("marina") || id.contains("singapore") ->
             CircuitTechnicalSpecs("4.940 km", 19, 4, "1:34.486", "D. Ricciardo", "2024")
         id.contains("americas") || id.contains("cota") || id.contains("austin") ->
@@ -690,8 +693,6 @@ fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
             CircuitTechnicalSpecs("6.201 km", 17, 2, "1:35.490", "O. Piastri", "2023")
         id.contains("losail") || id.contains("qatar") ->
             CircuitTechnicalSpecs("5.419 km", 16, 1, "1:24.319", "M. Verstappen", "2023")
-        id.contains("yas_marina") || id.contains("abu_dhabi") ->
-            CircuitTechnicalSpecs("5.281 km", 16, 2, "1:26.103", "M. Verstappen", "2021")
         else ->
             CircuitTechnicalSpecs("5.300 km", 16, 2, "1:20.500", "L. Norris", "2026")
     }

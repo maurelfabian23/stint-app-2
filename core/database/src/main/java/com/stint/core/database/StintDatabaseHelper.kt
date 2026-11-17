@@ -164,10 +164,16 @@ class StintDatabaseHelper(
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_session_results_pos ON session_results(season, round, session_id, position ASC);")
         }
+        if (oldVersion < 3) {
+            // session_results is a pure cache. Version 2 could hold wrongly ordered qualifying
+            // classifications (a one-off P2/P3 bug that was patched at read time), so drop them all
+            // and let them be re-fetched from the API.
+            db.execSQL("DELETE FROM session_results;")
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "stint.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
     }
 }

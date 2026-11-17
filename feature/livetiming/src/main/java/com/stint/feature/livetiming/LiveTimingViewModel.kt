@@ -1,8 +1,8 @@
 package com.stint.feature.livetiming
 
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.common.time.TimeUtils
 import com.stint.core.common.timer.CountdownEngine
 import com.stint.core.model.CarTelemetry
@@ -53,12 +53,15 @@ class LiveTimingViewModel(
     private val _uiState = MutableStateFlow<LiveTimingUiState>(LiveTimingUiState.Loading)
     val uiState: StateFlow<LiveTimingUiState> = _uiState.asStateFlow()
 
-    private val _countdownState = MutableStateFlow(CountdownDisplayData(0, 0, 0, 0, isFinished = false))
-    val countdownState: StateFlow<CountdownDisplayData> = _countdownState.asStateFlow()
-
     private var streamingJob: Job? = null
     private var connectionStateJob: Job? = null
     private var countdownJob: Job? = null
+    private var loadJob: Job? = null
+
+    // Streaming only runs while the app is in the foreground AND this page is the visible pager page.
+    private var lifecycleStarted = true
+    private var pageVisible = true
+    private val canStream: Boolean get() = lifecycleStarted && pageVisible
     private var cachedGrandPrix: GrandPrix? = null
     private var activeSessionKey: Long = 0L
     private val sessionKeysBySessionId = mutableMapOf<String, Long>()
@@ -80,13 +83,28 @@ class LiveTimingViewModel(
      * Pauses live streaming (e.g. Android lifecycle onStop / background).
      */
     fun pauseStreaming() {
-        effectiveScope.launch {
-            liveTimingRepository.stopRealtimeStreaming()
-        }
+        liveTimingRepository.stopRealtimeStreaming()
     }
 
     /** Lifecycle alias for pauseStreaming */
-    fun onLifecyclePause() = pauseStreaming()
+    fun onLifecyclePause() {
+        lifecycleStarted = false
+        pauseStreaming()
+    }
+
+    /**
+     * Called by the UI when this page becomes (in)visible in the pager. A page that is composed
+     * off-screen (pre-composition of adjacent pages) must not keep a live socket open.
+     */
+    fun setPageVisible(visible: Boolean) {
+        if (pageVisible == visible) return
+        pageVisible = visible
+        if (visible) {
+            if (lifecycleStarted) resumeStreaming()
+        } else {
+            pauseStreaming()
+        }
+    }
 
     /**
      * Resumes live streaming (e.g. Android lifecycle onStart / foreground).
@@ -101,7 +119,10 @@ class LiveTimingViewModel(
     }
 
     /** Lifecycle alias for resumeStreaming */
-    fun onLifecycleResume() = resumeStreaming()
+    fun onLifecycleResume() {
+        lifecycleStarted = true
+        if (canStream) resumeStreaming()
+    }
 
     /**
      * Selects an individual driver from the timing tower or circuit map to inspect
@@ -142,6 +163,7 @@ class LiveTimingViewModel(
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Silently retain fallback telemetry
             }
         }
@@ -213,6 +235,7 @@ class LiveTimingViewModel(
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 val latestState = _uiState.value
                 if (latestState is LiveTimingUiState.InterSession) {
                     _uiState.value = latestState.copy(isLoadingResults = false)
@@ -226,7 +249,10 @@ class LiveTimingViewModel(
             sessionResultsCache.clear()
         }
         val targetSessionId = currentSelectedSessionId ?: (uiState.value as? LiveTimingUiState.InterSession)?.selectedSessionId
-        effectiveScope.launch {
+        // Only one load may be in flight: a newer request supersedes (cancels) the previous one so
+        // an older, slower response can never overwrite fresher state.
+        loadJob?.cancel()
+        loadJob = effectiveScope.launch {
             if (_uiState.value !is LiveTimingUiState.InterSession && _uiState.value !is LiveTimingUiState.LiveSession) {
                 _uiState.value = LiveTimingUiState.Loading
             }
@@ -246,6 +272,7 @@ class LiveTimingViewModel(
                 val openF1Session = try {
                     repository.getLatestOpenF1Session()
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     null
                 }
                 activeSessionKey = openF1Session?.session_key ?: 0L
@@ -254,6 +281,7 @@ class LiveTimingViewModel(
                     repository.getOpenF1Sessions(countryName = nextGp.country, year = 2026)
                         .ifEmpty { repository.getOpenF1Sessions(year = 2026) }
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     emptyList()
                 }
 
@@ -419,6 +447,7 @@ class LiveTimingViewModel(
                 )
 
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 _uiState.value = LiveTimingUiState.Error(
                     e.localizedMessage ?: "Error al sincronizar datos de Live Timing."
                 )
@@ -443,8 +472,10 @@ class LiveTimingViewModel(
             connectionState = RealtimeConnectionState.CONNECTED
         )
 
-        effectiveScope.launch {
-            liveTimingRepository.startRealtimeStreaming(sessionKey)
+        if (canStream) {
+            effectiveScope.launch {
+                liveTimingRepository.startRealtimeStreaming(sessionKey)
+            }
         }
 
         connectionStateJob?.cancel()
@@ -493,9 +524,8 @@ class LiveTimingViewModel(
         connectionStateJob?.cancel()
         streamingJob = null
         connectionStateJob = null
-        effectiveScope.launch {
-            liveTimingRepository.stopRealtimeStreaming()
-        }
+        // Synchronous on purpose: this also runs from onCleared(), when effectiveScope is cancelled.
+        liveTimingRepository.stopRealtimeStreaming()
     }
 
     private fun handleChequeredFlagTransition(finishedData: LiveSessionData) {
@@ -506,7 +536,7 @@ class LiveTimingViewModel(
         effectiveScope.launch {
             stopRealtimeJobs()
             if (isFinalRace) {
-                val lastRaceSummary = try { repository.getLastRaceSummary(forceRefresh = true) } catch (e: Exception) { null }
+                val lastRaceSummary = try { repository.getLastRaceSummary(forceRefresh = true) } catch (e: Exception) { if (e is CancellationException) throw e; null }
                 val fullResults = lastRaceSummary?.second ?: emptyList()
                 _uiState.value = LiveTimingUiState.PostWeekend(
                     grandPrix = gp,
@@ -608,11 +638,20 @@ class LiveTimingViewModel(
         }
     }
 
+    /**
+     * Schedules ONE reload for when [targetTime] is reached (e.g. the next session starts).
+     *
+     * A null or already-elapsed target means there is nothing to wait for: the engine would report
+     * "finished" immediately and trigger a reload, which would start another countdown, and so on
+     * (a tight reload loop). In that case no countdown is scheduled at all.
+     */
     private fun startCountdown(targetTime: Instant?) {
         countdownJob?.cancel()
+        countdownJob = null
+        if (targetTime == null || !targetTime.isAfter(Instant.now())) return
+
         countdownJob = effectiveScope.launch {
             CountdownEngine.createCountdownFlow(targetTime).collectLatest { displayData ->
-                _countdownState.value = displayData
                 if (displayData.isFinished) {
                     loadLiveTimingData()
                 }
@@ -625,6 +664,7 @@ class LiveTimingViewModel(
             val date = LocalDate.parse(gp.raceDate)
             date.atTime(14, 0).toInstant(ZoneOffset.UTC)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Instant.now().plus(Duration.ofDays(3))
         }
 
@@ -641,5 +681,7 @@ class LiveTimingViewModel(
         super.onCleared()
         stopRealtimeJobs()
         countdownJob?.cancel()
+        loadJob?.cancel()
+        liveTimingRepository.close()
     }
 }

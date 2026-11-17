@@ -24,6 +24,7 @@ class HomeViewModel(
     val countdownState: StateFlow<CountdownDisplayData> = _countdownState.asStateFlow()
 
     private var countdownJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         loadDashboardData()
@@ -34,20 +35,29 @@ class HomeViewModel(
     }
 
     private fun loadDashboardData() {
-        viewModelScope.launch {
+        // A refresh replaces the previous collector instead of stacking a new one on top of it.
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             repository.getHomeDashboardStream().collectLatest { result ->
                 when (result) {
                     is Result.Loading -> {
-                        _uiState.value = HomeUiState.Loading
+                        // Keep showing the content already on screen while refreshing; the full-screen
+                        // spinner is only for the very first load.
+                        if (_uiState.value !is HomeUiState.Success) {
+                            _uiState.value = HomeUiState.Loading
+                        }
                     }
                     is Result.Success -> {
                         _uiState.value = HomeUiState.Success(result.data)
                         startCountdown(result.data.targetSessionTime)
                     }
                     is Result.Error -> {
-                        _uiState.value = HomeUiState.Error(
-                            result.exception.localizedMessage ?: "No se pudo cargar la información de la F1."
-                        )
+                        // A failed refresh must not wipe out valid data that is already displayed.
+                        if (_uiState.value !is HomeUiState.Success) {
+                            _uiState.value = HomeUiState.Error(
+                                result.exception.localizedMessage ?: "No se pudo cargar la información de la F1."
+                            )
+                        }
                     }
                 }
             }
@@ -65,6 +75,7 @@ class HomeViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        loadJob?.cancel()
         countdownJob?.cancel()
     }
 }

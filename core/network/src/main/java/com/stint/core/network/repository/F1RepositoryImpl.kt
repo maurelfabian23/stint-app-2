@@ -1,5 +1,7 @@
 package com.stint.core.network.repository
 
+import com.stint.core.common.coroutines.suspendRunCatching
+import kotlinx.coroutines.CancellationException
 import com.stint.core.common.result.Result
 import com.stint.core.common.result.asResult
 import com.stint.core.common.time.TimeUtils
@@ -157,9 +159,11 @@ class F1RepositoryImpl internal constructor(
             val fresh = fetchSeasonCalendarFromNetwork()
             cachedSeasonCalendar = fresh
             db?.grandPrixDao?.insertAll(fresh)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CALENDAR, CachePolicy.TTL_CALENDAR_MS)
+            // An empty response must not mark the cache as fresh (old rows would be served as up-to-date).
+            if (fresh.isNotEmpty()) db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CALENDAR, CachePolicy.TTL_CALENDAR_MS)
             fresh
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             val fallback = db?.grandPrixDao?.getAll() ?: emptyList()
             if (fallback.isNotEmpty()) {
                 cachedSeasonCalendar = fallback
@@ -186,9 +190,11 @@ class F1RepositoryImpl internal constructor(
             val fresh = fetchSeasonCalendarFromNetwork()
             cachedSeasonCalendar = fresh
             db?.grandPrixDao?.insertAll(fresh)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CALENDAR, CachePolicy.TTL_CALENDAR_MS)
+            // An empty response must not mark the cache as fresh (old rows would be served as up-to-date).
+            if (fresh.isNotEmpty()) db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CALENDAR, CachePolicy.TTL_CALENDAR_MS)
             emit(fresh)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             if (cached.isEmpty()) throw e
         }
     }.asResult()
@@ -224,6 +230,7 @@ class F1RepositoryImpl internal constructor(
                 constructorName = constructor?.name ?: ""
             )
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }
@@ -248,6 +255,7 @@ class F1RepositoryImpl internal constructor(
                 logoUrl = ConstructorLogos.getLogoUrl(standingDto.Constructor.constructorId)
             )
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }
@@ -291,6 +299,7 @@ class F1RepositoryImpl internal constructor(
                 fallbackToFirestoreLastRace(db)
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             fallbackToFirestoreLastRace(db) ?: db?.lastRaceSummaryDao?.getLastRace()
         }
     }
@@ -316,6 +325,7 @@ class F1RepositoryImpl internal constructor(
                 db?.lastRaceSummaryDao?.getLastRace()
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             db?.lastRaceSummaryDao?.getLastRace()
         }
     }
@@ -335,9 +345,11 @@ class F1RepositoryImpl internal constructor(
         try {
             val fresh = fetchDriverStandingsFromNetwork()
             db?.driverStandingsDao?.insertAll(fresh)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_DRIVER_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            // An empty response must not mark the cache as fresh (old rows would be served as up-to-date).
+            if (fresh.isNotEmpty()) db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_DRIVER_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
             emit(fresh)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             if (cached.isEmpty()) throw e
         }
     }.asResult()
@@ -357,9 +369,11 @@ class F1RepositoryImpl internal constructor(
         try {
             val fresh = fetchConstructorStandingsFromNetwork()
             db?.constructorStandingsDao?.insertAll(fresh)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CONSTRUCTOR_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            // An empty response must not mark the cache as fresh (old rows would be served as up-to-date).
+            if (fresh.isNotEmpty()) db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CONSTRUCTOR_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
             emit(fresh)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             if (cached.isEmpty()) throw e
         }
     }.asResult()
@@ -377,9 +391,11 @@ class F1RepositoryImpl internal constructor(
         return try {
             val fresh = fetchDriverStandingsFromNetwork()
             db?.driverStandingsDao?.insertAll(fresh)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_DRIVER_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            // An empty response must not mark the cache as fresh (old rows would be served as up-to-date).
+            if (fresh.isNotEmpty()) db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_DRIVER_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
             fresh
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             val fallback = db?.driverStandingsDao?.getAll() ?: emptyList()
             if (fallback.isNotEmpty()) fallback else throw e
         }
@@ -457,9 +473,11 @@ class F1RepositoryImpl internal constructor(
         return try {
             val fresh = fetchConstructorStandingsFromNetwork()
             db?.constructorStandingsDao?.insertAll(fresh)
-            db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CONSTRUCTOR_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
+            // An empty response must not mark the cache as fresh (old rows would be served as up-to-date).
+            if (fresh.isNotEmpty()) db?.cacheMetadataDao?.updateSync(CachePolicy.KEY_CONSTRUCTOR_STANDINGS, CachePolicy.TTL_STANDINGS_MS)
             fresh
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             val fallback = db?.constructorStandingsDao?.getAll() ?: emptyList()
             if (fallback.isNotEmpty()) fallback else throw e
         }
@@ -525,6 +543,7 @@ class F1RepositoryImpl internal constructor(
             cachedPolePositions = resultPair
             resultPair
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             cachedPolePositions ?: Pair(emptyMap(), emptyMap())
         }
     }
@@ -548,6 +567,7 @@ class F1RepositoryImpl internal constructor(
             cachedHeadshots = map
             map
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             cachedHeadshots ?: emptyMap()
         }
     }
@@ -651,6 +671,7 @@ class F1RepositoryImpl internal constructor(
             val sessions: List<OpenF1SessionDto> = client.get("https://api.openf1.org/v1/sessions?session_key=latest").body()
             sessions.firstOrNull() ?: getFallbackOpenF1Session()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             getFallbackOpenF1Session()
         }
     }
@@ -673,6 +694,7 @@ class F1RepositoryImpl internal constructor(
             }
             client.get(url).body()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emptyList()
         }
     }
@@ -681,19 +703,20 @@ class F1RepositoryImpl internal constructor(
         return try {
             client.get("https://api.openf1.org/v1/position?session_key=$sessionKey").body()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emptyList()
         }
     }
 
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {
         val effectiveKey = if (sessionKey <= 0L) {
-            try { getLatestOpenF1Session()?.session_key ?: 9642L } catch (e: Exception) { 9642L }
+            try { getLatestOpenF1Session()?.session_key ?: 9642L } catch (e: Exception) { if (e is CancellationException) throw e; 9642L }
         } else sessionKey
 
         val sessionMeta = try {
             val sessions: List<OpenF1SessionDto> = client.get("https://api.openf1.org/v1/sessions?session_key=$effectiveKey").body()
             sessions.firstOrNull()
-        } catch (e: Exception) { null }
+        } catch (e: Exception) { if (e is CancellationException) throw e; null }
 
         val isPracticeSession = sessionMeta?.session_name?.contains("practice", ignoreCase = true) == true ||
             sessionMeta?.session_name?.contains("libre", ignoreCase = true) == true ||
@@ -702,6 +725,7 @@ class F1RepositoryImpl internal constructor(
         return try {
             fetchLiveSessionDataFromNetwork(effectiveKey)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             createFallbackLiveSessionData(effectiveKey, isPractice = isPracticeSession)
         }
     }
@@ -724,11 +748,7 @@ class F1RepositoryImpl internal constructor(
         if (!forceRefresh) {
             val cached = db?.sessionResultsDao?.getSessionResults(grandPrix.season, grandPrix.round, session.id)
             if (!cached.isNullOrEmpty()) {
-                val isLeclercP2Bug = (isQualifying || isSprintShootout) && cached.size > 2 &&
-                    cached.getOrNull(1)?.code == "LEC" && cached.getOrNull(2)?.code == "VER"
-                if (!isLeclercP2Bug) {
-                    return cached
-                }
+                return cached
             }
         }
 
@@ -820,6 +840,7 @@ class F1RepositoryImpl internal constructor(
                                 generateDeterministicPracticeResults(grandPrix, session)
                             }
                         } catch (e: Exception) {
+                            if (e is CancellationException) throw e
                             generateDeterministicPracticeResults(grandPrix, session)
                         }
                     } else {
@@ -828,6 +849,7 @@ class F1RepositoryImpl internal constructor(
                 }
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             // If network failed during forceRefresh, check if we have previously cached SQLite data before using generated fallback
             val cachedFallback = db?.sessionResultsDao?.getSessionResults(grandPrix.season, grandPrix.round, session.id)
             if (!cachedFallback.isNullOrEmpty()) {
@@ -846,6 +868,7 @@ class F1RepositoryImpl internal constructor(
             try {
                 db?.sessionResultsDao?.saveSessionResults(grandPrix.season, grandPrix.round, session.id, results)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Ignore DB caching failure
             }
         }
@@ -894,6 +917,7 @@ class F1RepositoryImpl internal constructor(
                 generateFallbackSessionResults()
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             generateFallbackSessionResults()
         }
     }
@@ -913,7 +937,7 @@ class F1RepositoryImpl internal constructor(
                     drs = (latest.drs ?: 0) in listOf(10, 12, 14)
                 )
             }
-        } catch (e: Exception) { }
+        } catch (e: Exception) { if (e is CancellationException) throw e; }
 
         val seed = FALLBACK_2026_GRID.firstOrNull { it.number == driverNumber }
             ?: FALLBACK_2026_GRID.first()
@@ -944,6 +968,7 @@ class F1RepositoryImpl internal constructor(
                 generateFallbackRadios(driverNumber)
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             generateFallbackRadios(driverNumber)
         }
     }
@@ -954,43 +979,43 @@ class F1RepositoryImpl internal constructor(
                 .body<List<OpenF1DriverDto>>()
         }
         val intervalsDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/intervals?session_key=$sessionKey")
                     .body<List<OpenF1IntervalDto>>()
             }.getOrDefault(emptyList())
         }
         val lapsDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/laps?session_key=$sessionKey")
                     .body<List<OpenF1LapDto>>()
             }.getOrDefault(emptyList())
         }
         val stintsDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/stints?session_key=$sessionKey")
                     .body<List<OpenF1StintDto>>()
             }.getOrDefault(emptyList())
         }
         val weatherDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/weather?session_key=$sessionKey")
                     .body<List<OpenF1WeatherDto>>()
             }.getOrDefault(emptyList())
         }
         val raceControlDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/race_control?session_key=$sessionKey")
                     .body<List<OpenF1RaceControlDto>>()
             }.getOrDefault(emptyList())
         }
         val sessionInfoDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/sessions?session_key=$sessionKey")
                     .body<List<OpenF1SessionDto>>()
             }.getOrDefault(emptyList())
         }
         val positionsDeferred = async {
-            runCatching {
+            suspendRunCatching {
                 client.get("https://api.openf1.org/v1/position?session_key=$sessionKey")
                     .body<List<OpenF1PositionDto>>()
             }.getOrDefault(emptyList())
@@ -1141,8 +1166,12 @@ class F1RepositoryImpl internal constructor(
                         gapStr = String.format(Locale.US, "+%.3fs", delta)
                         val aheadDriver = sortedDrivers.getOrNull(index - 1)
                         val aheadLap = aheadDriver?.driver_number?.let { driverBestLaps[it]?.lap_duration }
-                        intervalStr = if (aheadLap != null) {
-                            String.format(Locale.US, "+%.3fs", lapDur - aheadLap)
+                        // In qualifying the car ahead can hold a slower lap than this one (it set it in a later
+                        // phase), so the raw difference may be negative: show "-" instead of "+-0.123s".
+                        // Phase-aware gaps (via qualifying_phase) arrive with the API work in phase 5.
+                        val intervalDelta = if (aheadLap != null) lapDur - aheadLap else null
+                        intervalStr = if (intervalDelta != null && intervalDelta >= 0f) {
+                            String.format(Locale.US, "+%.3fs", intervalDelta)
                         } else "-"
                     }
                 } else {
@@ -1426,57 +1455,9 @@ class F1RepositoryImpl internal constructor(
             val qualifyingResults = race.QualifyingResults
             if (qualifyingResults.isEmpty()) return emptyList()
 
-            val p1 = qualifyingResults.firstOrNull()
-            val p1BestStr = p1?.Q3?.takeIf { it.isNotBlank() }
-                ?: p1?.Q2?.takeIf { it.isNotBlank() }
-                ?: p1?.Q1?.takeIf { it.isNotBlank() }
-            val p1BestSec = parseLapTimeToSeconds(p1BestStr)
-
-            qualifyingResults.mapIndexed { index, item ->
-                val pos = item.position?.toIntOrNull() ?: (index + 1)
-                val num = item.number?.toIntOrNull() ?: item.Driver?.permanentNumber?.toIntOrNull() ?: (index + 1)
-                val code = item.Driver?.code ?: item.Driver?.familyName?.take(3)?.uppercase() ?: "DRV"
-                val name = "${item.Driver?.givenName.orEmpty()} ${item.Driver?.familyName.orEmpty()}".trim()
-                val cId = item.Constructor?.constructorId.orEmpty()
-                val cName = item.Constructor?.name.orEmpty()
-                val bestLap = item.Q3?.takeIf { it.isNotBlank() }
-                    ?: item.Q2?.takeIf { it.isNotBlank() }
-                    ?: item.Q1?.takeIf { it.isNotBlank() }
-
-                val displayTime = when {
-                    index == 0 || pos == 1 -> bestLap ?: "1:31.373"
-                    bestLap != null -> {
-                        val driverSec = parseLapTimeToSeconds(bestLap)
-                        if (p1BestSec != null && driverSec != null && driverSec >= p1BestSec) {
-                            String.format(Locale.US, "+%.3fs", driverSec - p1BestSec)
-                        } else {
-                            bestLap
-                        }
-                    }
-                    else -> "SIN TIEMPO"
-                }
-
-                val lapsCount = when {
-                    !item.Q3.isNullOrBlank() -> 18
-                    !item.Q2.isNullOrBlank() -> 13
-                    !item.Q1.isNullOrBlank() -> 7
-                    else -> 2
-                }
-
-                SessionResultRow(
-                    position = pos,
-                    driverNumber = num,
-                    code = code,
-                    driverName = name,
-                    constructorId = cId,
-                    constructorName = cName,
-                    timeOrGap = displayTime,
-                    bestLapTime = bestLap,
-                    laps = lapsCount,
-                    tyreCompound = TyreCompound.SOFT
-                )
-            }
+            mapJolpicaQualifying(qualifyingResults)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emptyList()
         }
     }
@@ -1518,6 +1499,7 @@ class F1RepositoryImpl internal constructor(
                 )
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emptyList()
         }
     }
@@ -1559,6 +1541,7 @@ class F1RepositoryImpl internal constructor(
                 )
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emptyList()
         }
     }
@@ -2057,6 +2040,7 @@ class F1RepositoryImpl internal constructor(
                 clean.toFloatOrNull()
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }

@@ -2,6 +2,7 @@ package com.stint.core.database.dao
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import com.stint.core.database.policy.CachePolicy
 
 class CacheMetadataDao(
     private val dbProvider: () -> SQLiteDatabase
@@ -19,7 +20,8 @@ class CacheMetadataDao(
             if (it.moveToFirst()) {
                 val lastSync = it.getLong(0)
                 val ttl = it.getLong(1)
-                nowMillis - lastSync < ttl
+                // CachePolicy.isFresh also rejects a negative elapsed time (clock moved backwards).
+                CachePolicy.isFresh(lastSync, ttl, nowMillis)
             } else {
                 false
             }
