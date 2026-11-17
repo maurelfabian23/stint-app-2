@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 /**
  * Registry of official constructor and team crest/logo URLs hosted on the Formula 1 CDN.

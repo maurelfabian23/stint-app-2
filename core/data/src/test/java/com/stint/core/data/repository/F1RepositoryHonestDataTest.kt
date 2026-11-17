@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
@@ -137,7 +137,7 @@ class F1RepositoryHonestDataTest {
     @Test
     fun latestSession_whenOpenF1Fails_throws_noFallbackSession() = runBlocking {
         try {
-            repo(rateLimited).getLatestOpenF1Session()
+            repo(rateLimited).getLatestSession()
             fail("Expected an error")
         } catch (e: Exception) {
             // expected

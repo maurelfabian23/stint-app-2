@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
@@ -7,13 +7,12 @@ import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
+import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceResult
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
-import com.stint.core.network.dto.OpenF1PositionDto
-import com.stint.core.network.dto.OpenF1SessionDto
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -95,12 +94,9 @@ internal class IoDispatchedF1Repository(
     override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> =
         withContext(dispatcher) { delegate.getDriverRadios(sessionKey, driverNumber) }
 
-    override suspend fun getLatestOpenF1Session(): OpenF1SessionDto? =
-        withContext(dispatcher) { delegate.getLatestOpenF1Session() }
+    override suspend fun getLatestSession(): LiveSessionInfo? =
+        withContext(dispatcher) { delegate.getLatestSession() }
 
-    override suspend fun getOpenF1Sessions(countryName: String?, year: Int?): List<OpenF1SessionDto> =
-        withContext(dispatcher) { delegate.getOpenF1Sessions(countryName, year) }
-
-    override suspend fun getOpenF1Positions(sessionKey: Long): List<OpenF1PositionDto> =
-        withContext(dispatcher) { delegate.getOpenF1Positions(sessionKey) }
+    override suspend fun getSessions(countryName: String?, year: Int?): List<LiveSessionInfo> =
+        withContext(dispatcher) { delegate.getSessions(countryName, year) }
 }

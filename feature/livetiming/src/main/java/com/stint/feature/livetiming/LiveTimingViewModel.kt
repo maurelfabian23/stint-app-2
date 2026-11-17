@@ -12,6 +12,7 @@ import com.stint.core.model.CircuitSpecs
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.LiveSessionData
+import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.RaceResult
 import com.stint.core.model.RealtimeConnectionState
@@ -20,9 +21,8 @@ import com.stint.core.model.SessionResultRow
 import com.stint.core.model.SessionSchedule
 import com.stint.core.model.SessionType
 import com.stint.core.model.TeamRadioClip
-import com.stint.core.network.dto.OpenF1SessionDto
-import com.stint.core.network.repository.F1Repository
-import com.stint.core.network.repository.LiveTimingRepository
+import com.stint.core.data.repository.F1Repository
+import com.stint.core.data.repository.LiveTimingRepository
 import com.stint.feature.livetiming.component.getCircuitTechnicalSpecs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -273,18 +273,18 @@ class LiveTimingViewModel(
                 cachedGrandPrix = nextGp
 
                 val openF1Session = try {
-                    repository.getLatestOpenF1Session()
+                    repository.getLatestSession()
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     null
                 }
-                activeSessionKey = openF1Session?.session_key ?: 0L
+                activeSessionKey = openF1Session?.sessionKey ?: 0L
 
                 // The year comes from the Grand Prix itself (null = no year filter), never a constant.
                 val seasonYear = nextGp.season.toIntOrNull()
                 val openF1Sessions = try {
-                    repository.getOpenF1Sessions(countryName = nextGp.country, year = seasonYear)
-                        .ifEmpty { repository.getOpenF1Sessions(year = seasonYear) }
+                    repository.getSessions(countryName = nextGp.country, year = seasonYear)
+                        .ifEmpty { repository.getSessions(year = seasonYear) }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     emptyList()
@@ -326,13 +326,13 @@ class LiveTimingViewModel(
                     activeSessionKey = activeMappedKey
                 }
 
-                val isOpenF1Live = openF1Session != null && !openF1Session.is_cancelled && (
-                    TimeUtils.parseIsoInstant(openF1Session.date_start)?.let { start ->
-                        val end = TimeUtils.parseIsoInstant(openF1Session.date_end)
+                val isOpenF1Live = openF1Session != null && !openF1Session.isCancelled && (
+                    TimeUtils.parseIsoInstant(openF1Session.dateStart)?.let { start ->
+                        val end = TimeUtils.parseIsoInstant(openF1Session.dateEnd)
                         if (end != null) {
                             now.isAfter(start) && now.isBefore(end)
                         } else {
-                            val duration = if (openF1Session.session_type?.contains("practice", ignoreCase = true) == true) {
+                            val duration = if (openF1Session.type?.contains("practice", ignoreCase = true) == true) {
                                 Duration.ofMinutes(60)
                             } else Duration.ofMinutes(120)
                             now.isAfter(start) && now.isBefore(start.plus(duration))
@@ -578,7 +578,7 @@ class LiveTimingViewModel(
 
     private fun resolveOpenF1SessionKey(
         session: Session,
-        openF1Sessions: List<OpenF1SessionDto>
+        openF1Sessions: List<LiveSessionInfo>
     ): Long? {
         val sId = session.id.lowercase()
         val sName = session.name.lowercase()
@@ -586,56 +586,56 @@ class LiveTimingViewModel(
         // 1. Match by timestamp
         session.startTime?.let { startInstant ->
             val match = openF1Sessions.firstOrNull { dto ->
-                dto.date_start?.let { TimeUtils.parseIsoInstant(it) }?.let { dtoStart ->
+                dto.dateStart?.let { TimeUtils.parseIsoInstant(it) }?.let { dtoStart ->
                     Duration.between(startInstant, dtoStart).abs().toMinutes() < 180
                 } ?: false
             }
-            if (match != null) return match.session_key
+            if (match != null) return match.sessionKey
         }
 
         // 2. Match by session keyword
         return when {
             sId == "sq" || sId.contains("sprintqual") || sId.contains("shootout") || sName.contains("shootout") || (sName.contains("sprint") && (sName.contains("qual") || sName.contains("clasific"))) -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     n.contains("sprint") && (n.contains("qual") || n.contains("shootout") || n.contains("clasific"))
-                }?.session_key
+                }?.sessionKey
             }
             sId.contains("sprint") || sName.contains("sprint") -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     n.contains("sprint") && !n.contains("qual") && !n.contains("shootout")
-                }?.session_key
+                }?.sessionKey
             }
             sId == "fp1" || sName.contains("libre 1") || sName.contains("practice 1") -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     (n.contains("practice 1") || n.contains("fp1") || (n.contains("practice") && n.contains("1")))
-                }?.session_key
+                }?.sessionKey
             }
             sId == "fp2" || sName.contains("libre 2") || sName.contains("practice 2") -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     (n.contains("practice 2") || n.contains("fp2") || (n.contains("practice") && n.contains("2")))
-                }?.session_key
+                }?.sessionKey
             }
             sId == "fp3" || sName.contains("libre 3") || sName.contains("practice 3") -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     (n.contains("practice 3") || n.contains("fp3") || (n.contains("practice") && n.contains("3")))
-                }?.session_key
+                }?.sessionKey
             }
             sId.contains("qual") || sName.contains("clasific") -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     (n.contains("qualifying") || n.contains("clasific")) && !n.contains("sprint")
-                }?.session_key
+                }?.sessionKey
             }
             sId.contains("race") || sName.contains("carrera") -> {
                 openF1Sessions.firstOrNull {
-                    val n = it.session_name.lowercase()
+                    val n = it.name.lowercase()
                     n.contains("race") && !n.contains("sprint")
-                }?.session_key
+                }?.sessionKey
             }
             else -> null
         }

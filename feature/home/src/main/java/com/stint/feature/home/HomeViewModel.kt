@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.stint.core.common.result.Result
 import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.common.timer.CountdownEngine
-import com.stint.core.network.repository.F1Repository
+import com.stint.core.data.repository.F1Repository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

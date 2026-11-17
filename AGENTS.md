@@ -9,7 +9,7 @@ Este documento proporciona contexto arquitectónico, directrices de diseño, con
 * **Nombre de la App**: Stint — Formula 1® Hub & Live Tracker
 * **Plataforma**: Android Nativo (minSdk 26, compileSdk 37, targetSdk 36; AGP 9.5, Gradle 9.6)
 * **Lenguaje**: Kotlin 2.4.21
-* **Inyección de dependencias**: Hilt (KSP). Un único `F1Repository` y `LiveTimingRepository` singleton (`core:network/.../di/NetworkModule.kt`); los ViewModels son `@HiltViewModel` y las pantallas usan `hiltViewModel()`. No se crean repositorios a mano.
+* **Inyección de dependencias**: Hilt (KSP). Un único `F1Repository` y `LiveTimingRepository` singleton (`core/data/.../di/DataModule.kt`); los ViewModels son `@HiltViewModel` y las pantallas usan `hiltViewModel()`. No se crean repositorios a mano.
 * **UI**: 100% Jetpack Compose declarativo con Material 3 Expressive
 * **Propósito**: Proporcionar información en tiempo real, cronogramas con cuenta regresiva precisa, clasificaciones completas con estadísticas y telemetría de la Fórmula 1 (temporada 2026).
 
@@ -28,7 +28,8 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
 :core:database           -> Caché local con Room (StintDatabase y DAOs que exponen modelos de dominio; las entidades son internas). Esquema exportado a core/database/schemas.
-:core:network            -> Cliente Ktor OkHttp, DTOs de Jolpica y OpenF1, F1Repository y LiveTimingRepository.
+:core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las fuentes remotas con la caché local; único módulo que conoce las dos. Aquí vive la inyección (DataModule).
+:core:network           -> Solo acceso remoto: cliente Ktor, DTOs de Jolpica/OpenF1/relay y la fuente de Firestore. Sin base de datos ni UI.
 :core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
 :core:testing            -> Utilidades de test compartidas (MainDispatcherRule, coroutines-test, turbine). Solo `testImplementation`.
 build-logic/convention  -> Plugins de convención de Gradle (stint.android.application/library/library.compose/feature, stint.kotlin.serialization, stint.jvm.library). Ahí viven compileSdk/minSdk/JVM 17.
@@ -40,7 +41,7 @@ build-logic/convention  -> Plugins de convención de Gradle (stint.android.appli
 1. **Los módulos `:feature:*` nunca deben depender unos de otros**. La navegación entre módulos se coordina en `:app`.
 2. **Los módulos `:core:*` no deben depender de módulos `:feature:*`**.
 3. `:core:model` no tiene dependencias de Android ni de UI; solo Kotlin puro.
-4. `:core:network` depende únicamente de `:core:common` y `:core:model`.
+4. `:core:network` depende únicamente de `:core:model`. Los `:feature:*` dependen de `:core:data` y **nunca** de `:core:network` (los DTOs no cruzan esa frontera: las interfaces usan modelos de dominio como `LiveSessionInfo`).
 5. Si necesitas un nuevo recurso visual o color, añádelo en `:core:designsystem`.
 
 ---
