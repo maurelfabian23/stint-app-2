@@ -6,7 +6,7 @@ description: >-
 
 # Android Security & Defensive Engineering Skill (Stint)
 
-This skill establishes defensive security standards and vulnerability mitigations across all modules of the **Stint** project (`minSdk 26`, `targetSdk 35`).
+This skill establishes defensive security standards and vulnerability mitigations across all modules of the **Stint** project (`minSdk 26`, `targetSdk 36`).
 
 ---
 
