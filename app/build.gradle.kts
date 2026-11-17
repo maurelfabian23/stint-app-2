@@ -24,26 +24,14 @@ android {
 
     signingConfigs {
         create("release") {
+            // Release signing comes exclusively from the environment (GitHub Actions secrets).
+            // There are deliberately no default passwords and no fallback to the debug key.
             val keystorePath = System.getenv("KEYSTORE_PATH")
-            val keystorePassword = System.getenv("KEY_STORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
-            val keyAlias = System.getenv("ALIAS") ?: System.getenv("KEY_ALIAS")
-            val keyPassword = System.getenv("KEY_PASSWORD")
-
-            val explicitKeystore = if (!keystorePath.isNullOrBlank()) file(keystorePath) else file("release.keystore")
-
-            if (explicitKeystore.exists()) {
-                storeFile = explicitKeystore
-                storePassword = keystorePassword ?: "stint_ci_secret"
-                this.keyAlias = keyAlias ?: "stint_ci_key"
-                this.keyPassword = keyPassword ?: keystorePassword ?: "stint_ci_secret"
-            } else {
-                val debugConfig = getByName("debug")
-                if (debugConfig.storeFile?.exists() == true) {
-                    storeFile = debugConfig.storeFile
-                    storePassword = debugConfig.storePassword
-                    this.keyAlias = debugConfig.keyAlias
-                    this.keyPassword = debugConfig.keyPassword
-                }
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEY_STORE_PASSWORD")
+                keyAlias = System.getenv("ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
             }
         }
     }
@@ -51,11 +39,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            val releaseConfig = signingConfigs.getByName("release")
-            signingConfig = if (releaseConfig.storeFile != null && releaseConfig.storeFile!!.exists()) {
-                releaseConfig
-            } else {
-                signingConfigs.getByName("debug")
+            // Only attach the signing config when a keystore was provided. Without it, packaging a
+            // release fails fast (see the guard below) instead of silently using another key.
+            if (signingConfigs.getByName("release").storeFile != null) {
+                signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -107,3 +94,14 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }
+
+// Fail loudly if someone tries to build a release artifact without release signing material.
+tasks.matching { it.name == "validateSigningRelease" || it.name == "packageRelease" || it.name == "bundleRelease" }
+    .configureEach {
+        doFirst {
+            check(!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                "Release signing is not configured: set KEYSTORE_PATH, KEY_STORE_PASSWORD, ALIAS and KEY_PASSWORD " +
+                    "(release artifacts are built by GitHub Actions; never locally)."
+            }
+        }
+    }
