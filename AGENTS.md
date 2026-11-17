@@ -27,7 +27,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
-:core:database           -> Base de datos SQLite local (StintDatabase, LastRaceSummaryDao, SessionResultsDao).
+:core:database           -> Caché local con Room (StintDatabase y DAOs que exponen modelos de dominio; las entidades son internas). Esquema exportado a core/database/schemas.
 :core:network            -> Cliente Ktor OkHttp, DTOs de Jolpica y OpenF1, F1Repository y LiveTimingRepository.
 :core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
 :core:testing            -> Utilidades de test compartidas (MainDispatcherRule, coroutines-test, turbine). Solo `testImplementation`.
