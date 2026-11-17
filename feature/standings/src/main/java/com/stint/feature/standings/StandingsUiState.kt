@@ -14,7 +14,9 @@ sealed interface StandingsUiState {
         val drivers: List<DriverStanding>,
         val constructors: List<ConstructorStanding>,
         val selectedTab: StandingsTab = StandingsTab.DRIVERS,
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        /** Set when the last refresh failed but previous data is still shown (surfaced in phase 6). */
+        val refreshError: String? = null
     ) : StandingsUiState
     data class Error(val message: String) : StandingsUiState
 }

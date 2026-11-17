@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -57,13 +59,21 @@ import com.stint.feature.livetiming.component.TimingTower
  * - Post-Weekend: Official podium celebration and race classification.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+@SuppressLint("UnusedCrossfadeTargetStateParameter") // crossfade keyed by state kind on purpose: see below
 @Composable
 fun LiveTimingScreen(
     modifier: Modifier = Modifier,
+    isPageVisible: Boolean = true,
     viewModel: LiveTimingViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val radioPlayer = rememberRadioPlayer()
+
+    // Pause the live socket whenever this page is not the one on screen (e.g. user swiped to Calendar).
+    LaunchedEffect(isPageVisible) {
+        viewModel.setPageVisible(isPageVisible)
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -114,13 +124,16 @@ fun LiveTimingScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
+        // Key the crossfade by the *kind* of state (Loading/Success/Error...), not by the whole object:
+        // keying by value would replay a full-screen crossfade on every live update / month change.
         Crossfade(
-            targetState = uiState,
+            targetState = uiState::class,
             label = "live_timing_phase_transition",
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        ) { state ->
+        ) { _ ->
+            val state = uiState
             when (state) {
                 is LiveTimingUiState.Loading -> {
                     Box(
@@ -148,18 +161,6 @@ fun LiveTimingScreen(
                         grandPrix = state.grandPrix,
                         nextSession = state.nextSession.toSession(),
                         sessionsSchedule = state.sessionsSchedule.map { it.toSession() },
-                        tyreCompounds = state.tyreCompounds,
-                        circuitSpecs = state.circuitSpecs,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                is LiveTimingUiState.PreWeekend -> {
-                    PreWeekendView(
-                        grandPrix = state.grandPrix,
-                        nextSession = state.nextSession,
-                        sessionsSchedule = state.sessionsSchedule,
-                        tyreCompounds = state.tyreCompounds,
                         circuitSpecs = state.circuitSpecs,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -174,6 +175,7 @@ fun LiveTimingScreen(
                         selectedSessionId = state.selectedSessionId,
                         onSelectSession = viewModel::selectCompletedSession,
                         isLoadingResults = state.isLoadingResults,
+                        resultsError = state.resultsError,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -204,6 +206,7 @@ fun LiveTimingScreen(
                                 drivers = state.sessionData.drivers,
                                 selectedDriverNumber = state.selectedDriver?.driverNumber,
                                 onDriverClicked = viewModel::selectDriver,
+                                onDriverDismissed = viewModel::dismissDriverDetails,
                                 circuitName = state.circuitName,
                                 circuitId = state.circuitId,
                                 modifier = Modifier.fillMaxSize()
@@ -229,12 +232,16 @@ fun LiveTimingScreen(
 
                     // Interactive Driver Deep Telemetry & Team Radio Bottom Sheet
                     if (state.selectedDriver != null) {
+                        // Stop any playing radio when the sheet is dismissed.
+                        DisposableEffect(Unit) { onDispose { radioPlayer.stop() } }
                         DriverTelemetrySheet(
                             driver = state.selectedDriver.copy(
                                 telemetry = state.selectedDriverTelemetry ?: state.selectedDriver.telemetry
                             ),
                             onDismiss = viewModel::dismissDriverDetails,
-                            radioClips = state.selectedDriverRadios
+                            radioClips = state.selectedDriverRadios,
+                            playingUrl = radioPlayer.playingUrl,
+                            onPlayAudio = { clip -> radioPlayer.toggle(clip.audioUrl) }
                         )
                     }
                 }

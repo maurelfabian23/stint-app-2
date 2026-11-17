@@ -1,5 +1,6 @@
 package com.stint.feature.calendar
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +72,9 @@ fun CalendarScreen(
     )
 }
 
+// The crossfade is keyed by the state *kind* on purpose and the content reads the latest state
+// itself: keying by value would replay a full-screen crossfade on every live update.
+@SuppressLint("UnusedCrossfadeTargetStateParameter")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarContent(
@@ -121,13 +125,16 @@ fun CalendarContent(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
+        // Key the crossfade by the *kind* of state (Loading/Success/Error...), not by the whole object:
+        // keying by value would replay a full-screen crossfade on every live update / month change.
         Crossfade(
-            targetState = uiState,
+            targetState = uiState::class,
             label = "CalendarContentCrossfade",
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        ) { state ->
+        ) { _ ->
+            val state = uiState
             when (state) {
                 CalendarUiState.Loading -> {
                     Box(

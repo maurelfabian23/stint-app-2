@@ -160,7 +160,7 @@ class LiveTimingViewModelTest {
 
     @Test
     fun circuitTechnicalSpecs_albertPark_areCorrect() {
-        val specs = getCircuitTechnicalSpecs("albert_park")
+        val specs = getCircuitTechnicalSpecs("albert_park")!!
         assertEquals("5.278 km", specs.lengthKm)
         assertEquals(14, specs.turns)
         assertEquals(4, specs.drsZones)
@@ -169,26 +169,10 @@ class LiveTimingViewModelTest {
     }
 
     @Test
-    fun circuitTechnicalSpecs_fallback_isProvided() {
-        val specs = getCircuitTechnicalSpecs("unknown_track_id")
-        assertNotNull(specs.lengthKm)
-        assertTrue(specs.turns > 0)
-        assertTrue(specs.drsZones > 0)
-    }
-
-    @Test
-    fun liveTimingUiState_preWeekend_structure() {
-        val firstSession = fakeGrandPrix.sessions.first()
-        val state = LiveTimingUiState.PreWeekend(
-            grandPrix = fakeGrandPrix,
-            nextSession = firstSession,
-            sessionsSchedule = fakeGrandPrix.sessions
-        )
-
-        assertEquals("Australian Grand Prix", state.grandPrix.raceName)
-        assertEquals("fp1", state.nextSession.id)
-        assertEquals(5, state.sessionsSchedule.size)
-        assertEquals(3, state.tyreCompounds.size)
+    fun circuitTechnicalSpecs_unknownCircuit_hasNoInventedSpecs() {
+        // Unknown circuits must NOT get made-up length/turns/lap record.
+        assertEquals(null, getCircuitTechnicalSpecs("unknown_track_id"))
+        assertEquals(null, getCircuitTechnicalSpecs(null))
     }
 
     @Test
@@ -227,7 +211,7 @@ class LiveTimingViewModelTest {
         assertEquals("Australian Grand Prix", state.grandPrix.raceName)
         assertEquals("fp1", state.nextSession.id)
         assertEquals("fp1", state.nextSession.toSession().id)
-        assertEquals("5.278 km", state.circuitSpecs.lengthKm)
+        assertEquals("5.278 km", state.circuitSpecs?.lengthKm)
     }
 
     @Test
@@ -277,7 +261,7 @@ class LiveTimingViewModelTest {
             startStreamingCalledWith = sessionKey
         }
 
-        override suspend fun stopRealtimeStreaming() {
+        override fun stopRealtimeStreaming() {
             stopStreamingCalled = true
         }
 

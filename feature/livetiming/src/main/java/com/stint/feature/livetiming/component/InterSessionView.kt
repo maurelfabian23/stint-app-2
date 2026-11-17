@@ -76,6 +76,7 @@ fun InterSessionView(
     selectedSessionId: String,
     onSelectSession: (String) -> Unit,
     isLoadingResults: Boolean = false,
+    resultsError: String? = null,
     modifier: Modifier = Modifier
 ) {
     val countdownFlow = remember(nextSession?.startTime) {
@@ -159,7 +160,11 @@ fun InterSessionView(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Aún no hay tiempos registrados para esta sesión.",
+                        text = if (resultsError != null) {
+                            "No se pudieron cargar los tiempos oficiales. Usa actualizar para reintentarlo."
+                        } else {
+                            "Aún no hay tiempos oficiales publicados para esta sesión."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

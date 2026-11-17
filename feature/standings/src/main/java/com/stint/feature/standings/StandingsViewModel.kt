@@ -58,13 +58,23 @@ class StandingsViewModel(
                     drivers = drivers,
                     constructors = constructors,
                     selectedTab = currentTab,
-                    isRefreshing = false
+                    isRefreshing = false,
+                    refreshError = null
                 )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _uiState.value = StandingsUiState.Error(
-                    e.localizedMessage ?: "No se pudieron cargar las clasificaciones de la F1."
-                )
+                val latest = _uiState.value
+                _uiState.value = if (latest is StandingsUiState.Success) {
+                    // A failed refresh keeps the data already on screen (and reports the failure).
+                    latest.copy(
+                        isRefreshing = false,
+                        refreshError = e.localizedMessage ?: "No se pudieron actualizar las clasificaciones."
+                    )
+                } else {
+                    StandingsUiState.Error(
+                        e.localizedMessage ?: "No se pudieron cargar las clasificaciones de la F1."
+                    )
+                }
             }
         }
     }

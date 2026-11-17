@@ -66,14 +66,12 @@ import java.util.Locale
  * 1. Circuit Hero Card with technical track specs (length, corners, DRS zones, lap record).
  * 2. Live Countdown Timer to the opening session (FP1 / Shootout).
  * 3. Complete weekend session schedule in local time with "Próximamente" badges.
- * 4. Pirelli Tyre compound allocation card.
  */
 @Composable
 fun PreWeekendView(
     grandPrix: GrandPrix,
     nextSession: Session,
     sessionsSchedule: List<Session>,
-    tyreCompounds: List<String>,
     modifier: Modifier = Modifier,
     circuitSpecs: com.stint.core.model.CircuitSpecs? = null
 ) {
@@ -114,12 +112,7 @@ fun PreWeekendView(
             )
         }
 
-        // 3. Pirelli Tyre Compounds Allocation Card
-        item {
-            PirelliTyreAllocationCard(tyreCompounds = tyreCompounds)
-        }
-
-        // 4. Weekend Sessions Schedule Header
+        // 3. Weekend Sessions Schedule Header
         item {
             Row(
                 modifier = Modifier
@@ -165,7 +158,7 @@ fun PreWeekendView(
 @Composable
 private fun CircuitHeroCard(
     grandPrix: GrandPrix,
-    specs: CircuitTechnicalSpecs,
+    specs: CircuitTechnicalSpecs?,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -237,36 +230,39 @@ private fun CircuitHeroCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-            Spacer(modifier = Modifier.height(14.dp))
+            // Specs are static reference data: shown only for circuits we actually know.
+            if (specs != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                Spacer(modifier = Modifier.height(14.dp))
 
-            // 4 Technical Specs Grid
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                SpecItem(
-                    icon = Icons.Default.LinearScale,
-                    label = "LONGITUD",
-                    value = specs.lengthKm
-                )
-                SpecItem(
-                    icon = Icons.Default.Timeline,
-                    label = "CURVAS",
-                    value = "${specs.turns}"
-                )
-                SpecItem(
-                    icon = Icons.Default.Speed,
-                    label = "ZONAS DRS",
-                    value = "${specs.drsZones}"
-                )
-                SpecItem(
-                    icon = Icons.Default.Timer,
-                    label = "RÉCORD VUELTA",
-                    value = specs.lapRecord,
-                    subtitle = specs.recordDriver
-                )
+                // 4 Technical Specs Grid
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    SpecItem(
+                        icon = Icons.Default.LinearScale,
+                        label = "LONGITUD",
+                        value = specs.lengthKm
+                    )
+                    SpecItem(
+                        icon = Icons.Default.Timeline,
+                        label = "CURVAS",
+                        value = "${specs.turns}"
+                    )
+                    SpecItem(
+                        icon = Icons.Default.Speed,
+                        label = "ZONAS DRS",
+                        value = "${specs.drsZones}"
+                    )
+                    SpecItem(
+                        icon = Icons.Default.Timer,
+                        label = "RÉCORD VUELTA",
+                        value = specs.lapRecord,
+                        subtitle = specs.recordDriver
+                    )
+                }
             }
         }
     }
@@ -449,103 +445,6 @@ private fun CountdownDivider() {
     )
 }
 
-/**
- * Pirelli Tyre Compound Allocation Card.
- */
-@Composable
-private fun PirelliTyreAllocationCard(
-    tyreCompounds: List<String>,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, F1CardBorderDark, RoundedCornerShape(18.dp)),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = F1Carbon)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "ASIGNACIÓN OFICIAL PIRELLI",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.8.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "P Zero",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        color = F1GoldAccent
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                // Hard, Medium, Soft allocation
-                val colors = listOf(
-                    Color(0xFFE5E7EB) to "H",
-                    Color(0xFFFACC15) to "M",
-                    Color(0xFFEF4444) to "S"
-                )
-
-                tyreCompounds.forEachIndexed { index, name ->
-                    val (color, letter) = colors.getOrElse(index) { Color.White to "?" }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(F1DarkAsphalt)
-                            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF15151E))
-                                .border(1.5.dp, color, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = letter,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 10.sp
-                                ),
-                                color = color
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 /**
  * Individual session row inside the weekend schedule.
@@ -643,7 +542,7 @@ private fun WeekendSessionScheduleRow(
 typealias CircuitTechnicalSpecs = com.stint.core.model.CircuitSpecs
 
 
-fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
+fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs? {
     val id = circuitId?.lowercase() ?: ""
     return when {
         id.contains("albert") || id.contains("melbourne") ->
@@ -678,6 +577,9 @@ fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
             CircuitTechnicalSpecs("5.793 km", 11, 2, "1:21.046", "R. Barrichello", "2004")
         id.contains("baku") || id.contains("azerbaijan") ->
             CircuitTechnicalSpecs("6.003 km", 20, 2, "1:43.009", "C. Leclerc", "2019")
+        // Must precede the Singapore branch: "yas_marina" also contains "marina".
+        id.contains("yas_marina") || id.contains("abu_dhabi") ->
+            CircuitTechnicalSpecs("5.281 km", 16, 2, "1:26.103", "M. Verstappen", "2021")
         id.contains("marina") || id.contains("singapore") ->
             CircuitTechnicalSpecs("4.940 km", 19, 4, "1:34.486", "D. Ricciardo", "2024")
         id.contains("americas") || id.contains("cota") || id.contains("austin") ->
@@ -690,9 +592,6 @@ fun getCircuitTechnicalSpecs(circuitId: String?): CircuitTechnicalSpecs {
             CircuitTechnicalSpecs("6.201 km", 17, 2, "1:35.490", "O. Piastri", "2023")
         id.contains("losail") || id.contains("qatar") ->
             CircuitTechnicalSpecs("5.419 km", 16, 1, "1:24.319", "M. Verstappen", "2023")
-        id.contains("yas_marina") || id.contains("abu_dhabi") ->
-            CircuitTechnicalSpecs("5.281 km", 16, 2, "1:26.103", "M. Verstappen", "2021")
-        else ->
-            CircuitTechnicalSpecs("5.300 km", 16, 2, "1:20.500", "L. Norris", "2026")
+        else -> null
     }
 }

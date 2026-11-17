@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#"><img src="https://img.shields.io/badge/F1%20Red-%23FF1E00?style=for-the-badge&logoColor=white" alt="F1 Racing Red" /></a>
   <a href="#"><img src="https://img.shields.io/badge/Dark%20Asphalt-%2315151E?style=for-the-badge&logoColor=white" alt="F1 Dark Asphalt" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/Kotlin-2.0.20-%237F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.0" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/Kotlin-2.3.21-%237F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.3" /></a>
   <a href="#"><img src="https://img.shields.io/badge/Compose-BOM%202024.09.02-%234285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" /></a>
   <a href="#"><img src="https://img.shields.io/badge/Material%203-Expressive-34A853?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Material 3" /></a>
   <a href="#"><img src="https://img.shields.io/badge/MinSdk-26-orange?style=for-the-badge" alt="MinSdk" /></a>
@@ -121,7 +121,7 @@ graph TD
 
 | Capa | Tecnología |
 | :--- | :--- |
-| **Lenguaje** | [Kotlin 2.0.20](https://kotlinlang.org/) |
+| **Lenguaje** | [Kotlin 2.3.21](https://kotlinlang.org/) |
 | **UI Framework** | [Jetpack Compose BOM 2024.09.02](https://developer.android.com/jetpack/compose) |
 | **Design System** | Material Design 3 Expressive (v1.4.0-alpha14) |
 | **Tipografía** | `GoogleSansFlexFamily` con `FontVariation.Settings` (pesos y anchos variables fluidos) |

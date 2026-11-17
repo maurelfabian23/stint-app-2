@@ -96,6 +96,7 @@ fun CircuitMapView(
     drivers: List<DriverLiveTiming>,
     selectedDriverNumber: Int? = null,
     onDriverClicked: (DriverLiveTiming) -> Unit = {},
+    onDriverDismissed: () -> Unit = {},
     circuitName: String = "Circuito Internacional",
     circuitId: String = "",
     modifier: Modifier = Modifier
@@ -452,7 +453,7 @@ fun CircuitMapView(
             if (selDriver != null) {
                 SelectedDriverHudCard(
                     driver = selDriver,
-                    onDismiss = { onDriverClicked(selDriver) },
+                    onDismiss = onDriverDismissed,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 12.dp, bottom = 12.dp)

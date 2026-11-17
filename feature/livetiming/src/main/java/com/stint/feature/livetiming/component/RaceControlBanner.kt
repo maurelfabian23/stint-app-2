@@ -294,7 +294,7 @@ fun RaceControlBanner(
                     icon = Icons.Default.Thermostat,
                     iconTint = Color(0xFFFF8A00),
                     label = "PISTA",
-                    value = weather?.trackTemp?.let { "%.1f°C".format(it) } ?: "38.5°C"
+                    value = weather?.trackTemp?.let { "%.1f°C".format(it) } ?: "—"
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -304,7 +304,7 @@ fun RaceControlBanner(
                     icon = Icons.Default.Thermostat,
                     iconTint = Color(0xFF64C4FF),
                     label = "AIRE",
-                    value = weather?.airTemp?.let { "%.1f°C".format(it) } ?: "27.2°C"
+                    value = weather?.airTemp?.let { "%.1f°C".format(it) } ?: "—"
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -315,7 +315,7 @@ fun RaceControlBanner(
                     icon = Icons.Default.WaterDrop,
                     iconTint = if (isRaining) Color(0xFF38BDF8) else Color(0xFF94A3B8),
                     label = if (isRaining) "LLUVIA" else "HUMEDAD",
-                    value = if (isRaining) "ACTIVA" else weather?.humidity?.let { "${it.toInt()}%" } ?: "45%"
+                    value = if (isRaining) "ACTIVA" else weather?.humidity?.let { "${it.toInt()}%" } ?: "—"
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -325,7 +325,7 @@ fun RaceControlBanner(
                     icon = Icons.Default.Air,
                     iconTint = Color(0xFFA78BFA),
                     label = "VIENTO",
-                    value = weather?.windSpeed?.let { "%.1f km/h".format(it) } ?: "11.2 km/h"
+                    value = weather?.windSpeed?.let { "%.1f km/h".format(it) } ?: "—"
                 )
             }
 
