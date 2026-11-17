@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ import com.stint.feature.livetiming.component.TimingTower
  * - Post-Weekend: Official podium celebration and race classification.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+@SuppressLint("UnusedCrossfadeTargetStateParameter") // crossfade keyed by state kind on purpose: see below
 @Composable
 fun LiveTimingScreen(
     modifier: Modifier = Modifier,
