@@ -8,7 +8,7 @@ composeBom = "2026.09.00"
 kotlinxCoroutines = "1.10.2"
 kotlinxSerialization = "1.9.0"
 ktor = "3.6.1"
-coil = "2.7.0"
+coil = "3.6.3"
 junit = "4.13.2"
 googleServices = "4.6.0"
 firebaseBom = "35.2.0"
@@ -52,7 +52,8 @@ ktor-client-websockets = { group = "io.ktor", name = "ktor-client-websockets", v
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 
 # Coil for Image Loading
-coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 
 # Testing
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
