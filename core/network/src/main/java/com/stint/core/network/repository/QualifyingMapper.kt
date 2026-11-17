@@ -1,7 +1,6 @@
 package com.stint.core.network.repository
 
 import com.stint.core.model.SessionResultRow
-import com.stint.core.model.TyreCompound
 import com.stint.core.network.dto.QualifyingResultItemDto
 import java.util.Locale
 
@@ -82,9 +81,9 @@ internal fun mapJolpicaQualifying(items: List<QualifyingResultItemDto>): List<Se
                 constructorName = item.Constructor?.name.orEmpty(),
                 timeOrGap = timeOrGap,
                 bestLapTime = bestLap,
-                // Lap counts are not provided by the API; placeholder kept until phase 3 removes it.
-                laps = when (phase) { 3 -> 18; 2 -> 13; 1 -> 7; else -> 2 },
-                tyreCompound = TyreCompound.SOFT
+                // The qualifying API provides neither lap count nor tyres: 0 = unknown, null = unknown.
+                laps = 0,
+                tyreCompound = null
             )
         }
 }

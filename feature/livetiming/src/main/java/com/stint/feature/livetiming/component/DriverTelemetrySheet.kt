@@ -71,7 +71,6 @@ import com.stint.core.designsystem.theme.F1DarkAsphalt
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
-import com.stint.core.model.CarTelemetry
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.TeamRadioClip
 
@@ -91,20 +90,17 @@ fun DriverTelemetrySheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     radioClips: List<TeamRadioClip> = emptyList(),
+    /** URL of the radio clip currently playing, if any. */
+    playingUrl: String? = null,
+    /** Toggles playback of a clip (play it, or stop it if it is the active one). */
     onPlayAudio: ((TeamRadioClip) -> Unit)? = null
 ) {
     if (driver == null) return
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val teamColor = TeamColors.forConstructor(driver.constructorId)
-    val telemetry = driver.telemetry ?: CarTelemetry(
-        speed = 285,
-        rpm = 11450,
-        gear = 7,
-        throttle = 98f,
-        brake = 0f,
-        drs = false
-    )
+    // Real telemetry only: when the API has no sample for this driver we say so instead of inventing one.
+    val telemetry = driver.telemetry
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -139,39 +135,45 @@ fun DriverTelemetrySheet(
             )
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Section 2: RPM LED Shift Lights
-            RpmLedBar(
-                rpm = telemetry.rpm,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (telemetry != null) {
+                // Section 2: RPM LED Shift Lights
+                RpmLedBar(
+                    rpm = telemetry.rpm,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Section 3: Live Speedometer & Current Gear
-            SpeedAndGearDisplay(
-                speed = telemetry.speed,
-                gear = telemetry.gear,
-                drsActive = telemetry.drs,
-                teamColor = teamColor,
-                modifier = Modifier.fillMaxWidth()
-            )
+                // Section 3: Live Speedometer & Current Gear
+                SpeedAndGearDisplay(
+                    speed = telemetry.speed,
+                    gear = telemetry.gear,
+                    drsActive = telemetry.drs,
+                    teamColor = teamColor,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Section 4: Throttle & Brake Pedals
-            PedalInputsSection(
-                throttle = telemetry.throttle,
-                brake = telemetry.brake,
-                modifier = Modifier.fillMaxWidth()
-            )
+                // Section 4: Throttle & Brake Pedals
+                PedalInputsSection(
+                    throttle = telemetry.throttle,
+                    brake = telemetry.brake,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            } else {
+                NoTelemetryNotice(modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // Section 5: Team Radio Transmissions
             TeamRadioSection(
                 driverNumber = driver.driverNumber,
                 radioClips = radioClips,
                 teamColor = teamColor,
+                playingUrl = playingUrl,
                 onPlayAudio = onPlayAudio,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -740,11 +742,10 @@ private fun TeamRadioSection(
     driverNumber: Int,
     radioClips: List<TeamRadioClip>,
     teamColor: Color,
+    playingUrl: String?,
     onPlayAudio: ((TeamRadioClip) -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    var currentlyPlayingUrl by remember { mutableStateOf<String?>(null) }
-
     Column(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -801,20 +802,13 @@ private fun TeamRadioSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 radioClips.forEachIndexed { index, clip ->
-                    val isPlaying = currentlyPlayingUrl == clip.audioUrl
+                    val isPlaying = playingUrl == clip.audioUrl
                     TeamRadioClipItem(
                         clip = clip,
                         clipNumber = radioClips.size - index,
                         isPlaying = isPlaying,
                         teamColor = teamColor,
-                        onTogglePlay = {
-                            if (isPlaying) {
-                                currentlyPlayingUrl = null
-                            } else {
-                                currentlyPlayingUrl = clip.audioUrl
-                                onPlayAudio?.invoke(clip)
-                            }
-                        }
+                        onTogglePlay = { onPlayAudio?.invoke(clip) }
                     )
                 }
             }
@@ -954,5 +948,17 @@ private fun AudioWaveAnimation(
         Box(modifier = Modifier.width(3.dp).height(h1.dp).clip(RoundedCornerShape(1.dp)).background(color))
         Box(modifier = Modifier.width(3.dp).height(h2.dp).clip(RoundedCornerShape(1.dp)).background(color))
         Box(modifier = Modifier.width(3.dp).height(h3.dp).clip(RoundedCornerShape(1.dp)).background(color))
+    }
+}
+
+/** Shown instead of gauges when OpenF1 has no telemetry sample for the selected driver. */
+@Composable
+private fun NoTelemetryNotice(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = "Sin telemetría disponible para este piloto ahora mismo.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

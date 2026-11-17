@@ -3,6 +3,7 @@ package com.stint.feature.livetiming
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stint.core.common.coroutines.suspendRunCatching
 import com.stint.core.common.time.TimeUtils
 import com.stint.core.common.timer.CountdownEngine
 import com.stint.core.model.CarTelemetry
@@ -31,8 +32,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 /**
  * ViewModel orchestrating the Live Timing state machine across all phases of an F1 Grand Prix:
@@ -143,28 +142,28 @@ class LiveTimingViewModel(
         )
 
         effectiveScope.launch {
-            try {
-                val telemetry = liveTimingRepository.getDriverTelemetry(
+            // Independent requests: a telemetry failure must not hide the radios (and vice versa).
+            val telemetry = suspendRunCatching {
+                liveTimingRepository.getDriverTelemetry(
                     sessionKey = currentState.sessionData.sessionKey,
                     driverNumber = driver.driverNumber
                 )
-                val radios = liveTimingRepository.getDriverRadios(
+            }.getOrNull()
+            val radios = suspendRunCatching {
+                liveTimingRepository.getDriverRadios(
                     sessionKey = currentState.sessionData.sessionKey,
                     driverNumber = driver.driverNumber
                 )
+            }.getOrDefault(emptyList())
 
-                val updatedState = _uiState.value
-                if (updatedState is LiveTimingUiState.LiveSession &&
-                    updatedState.selectedDriver?.driverNumber == driver.driverNumber
-                ) {
-                    _uiState.value = updatedState.copy(
-                        selectedDriverTelemetry = telemetry ?: driver.telemetry,
-                        selectedDriverRadios = radios
-                    )
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                // Silently retain fallback telemetry
+            val updatedState = _uiState.value
+            if (updatedState is LiveTimingUiState.LiveSession &&
+                updatedState.selectedDriver?.driverNumber == driver.driverNumber
+            ) {
+                _uiState.value = updatedState.copy(
+                    selectedDriverTelemetry = telemetry ?: driver.telemetry,
+                    selectedDriverRadios = radios
+                )
             }
         }
     }
@@ -217,29 +216,23 @@ class LiveTimingViewModel(
         val targetSessionKey = sessionKeysBySessionId[sessionId] ?: activeSessionKey
 
         effectiveScope.launch {
-            try {
-                val results = liveTimingRepository.getSessionResults(
+            val outcome = suspendRunCatching {
+                liveTimingRepository.getSessionResults(
                     grandPrix = gp,
                     session = targetSession,
                     openF1SessionKey = targetSessionKey,
                     forceRefresh = false
                 )
-                sessionResultsCache[cacheKey] = results
-                val latestState = _uiState.value
-                if (latestState is LiveTimingUiState.InterSession &&
-                    latestState.selectedSessionId == sessionId
-                ) {
-                    _uiState.value = latestState.copy(
-                        selectedSessionResults = results,
-                        isLoadingResults = false
-                    )
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                val latestState = _uiState.value
-                if (latestState is LiveTimingUiState.InterSession) {
-                    _uiState.value = latestState.copy(isLoadingResults = false)
-                }
+            }
+            // Only successful loads are cached: a failure (or a rate limit) must stay retryable.
+            outcome.onSuccess { sessionResultsCache[cacheKey] = it }
+            val latestState = _uiState.value
+            if (latestState is LiveTimingUiState.InterSession && latestState.selectedSessionId == sessionId) {
+                _uiState.value = latestState.copy(
+                    selectedSessionResults = outcome.getOrDefault(emptyList()),
+                    isLoadingResults = false,
+                    resultsError = outcome.exceptionOrNull()?.let { it.localizedMessage ?: "error" }
+                )
             }
         }
     }
@@ -286,11 +279,14 @@ class LiveTimingViewModel(
                 }
 
                 // Determine weekend schedule and current phase
-                val sessions = if (nextGp.sessions.isNotEmpty()) {
-                    nextGp.sessions.sortedBy { it.startTime ?: Instant.MAX }
-                } else {
-                    generateDefaultWeekendSessions(nextGp)
+                if (nextGp.sessions.isEmpty()) {
+                    // The official schedule is not published yet: say so rather than inventing one.
+                    _uiState.value = LiveTimingUiState.Error(
+                        "Todavía no hay horario oficial de sesiones para ${nextGp.raceName}."
+                    )
+                    return@launch
                 }
+                val sessions = nextGp.sessions.sortedBy { it.startTime ?: Instant.MAX }
 
                 sessionKeysBySessionId.clear()
                 for (s in sessions) {
@@ -424,17 +420,23 @@ class LiveTimingViewModel(
                 val targetKey = sessionKeysBySessionId[selectedSession.id] ?: activeSessionKey
 
                 val cacheKey = "${nextGp.season}_${nextGp.round}_${selectedSession.id}"
+                var resultsError: String? = null
                 val sessionResults = if (!forceRefresh && sessionResultsCache.containsKey(cacheKey)) {
                     sessionResultsCache.getValue(cacheKey)
                 } else {
-                    val results = liveTimingRepository.getSessionResults(
-                        grandPrix = nextGp,
-                        session = selectedSession,
-                        openF1SessionKey = targetKey,
-                        forceRefresh = forceRefresh
-                    )
-                    sessionResultsCache[cacheKey] = results
-                    results
+                    // A failure here must not take the whole screen down: show the sessions and an
+                    // explicit "could not load results" message for this one.
+                    val outcome = suspendRunCatching {
+                        liveTimingRepository.getSessionResults(
+                            grandPrix = nextGp,
+                            session = selectedSession,
+                            openF1SessionKey = targetKey,
+                            forceRefresh = forceRefresh
+                        )
+                    }
+                    outcome.onSuccess { sessionResultsCache[cacheKey] = it }
+                    resultsError = outcome.exceptionOrNull()?.let { it.localizedMessage ?: "error" }
+                    outcome.getOrDefault(emptyList())
                 }
 
                 startCountdown(upcoming?.startTime)
@@ -443,7 +445,8 @@ class LiveTimingViewModel(
                     nextSession = upcoming,
                     completedSessions = completed.ifEmpty { listOf(sessions.first()) },
                     selectedSessionResults = sessionResults,
-                    selectedSessionId = selectedSession.id
+                    selectedSessionId = selectedSession.id,
+                    resultsError = resultsError
                 )
 
             } catch (e: Exception) {
@@ -657,24 +660,6 @@ class LiveTimingViewModel(
                 }
             }
         }
-    }
-
-    private fun generateDefaultWeekendSessions(gp: GrandPrix): List<Session> {
-        val raceInstant = gp.raceInstant ?: try {
-            val date = LocalDate.parse(gp.raceDate)
-            date.atTime(14, 0).toInstant(ZoneOffset.UTC)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Instant.now().plus(Duration.ofDays(3))
-        }
-
-        return listOf(
-            Session("fp1", "Práctica Libre 1", "PL1", raceInstant.minus(Duration.ofHours(50))),
-            Session("fp2", "Práctica Libre 2", "PL2", raceInstant.minus(Duration.ofHours(46))),
-            Session("fp3", "Práctica Libre 3", "PL3", raceInstant.minus(Duration.ofHours(26))),
-            Session("qualifying", "Clasificación", "CLAS", raceInstant.minus(Duration.ofHours(22))),
-            Session("race", "Carrera", "CARR", raceInstant)
-        )
     }
 
     override fun onCleared() {

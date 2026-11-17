@@ -100,14 +100,18 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
   * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
 
-### 4.2 OpenF1 API y Fallback Calibrado
+### 4.2 OpenF1 API (sin datos sintéticos)
 * Base URL: `https://api.openf1.org/v1/`
 * Endpoints clave:
   * `/drivers?session_key=...`, `/position?session_key=...` y `/laps?session_key=...`: Datos de pilotos, posiciones oficiales y tiempos de vueltas.
   * **Reglas de ordenamiento**:
     * En **Prácticas Libres** (FP1, FP2, FP3), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
     * En **Clasificación y Sprint Shootout**, las posiciones se determinan por el **ordenamiento oficial FIA** obtenido de `/position` (o `QualifyingResults` en Jolpica). Esto asegura que los tiempos de Q3 determinen el Top 10, los de Q2 el P11–P16 y los de Q1 el P17–P22 (evitando que una vuelta más rápida en Q2 coloque erróneamente a un piloto por delante de los tiempos de Q3).
-  * **Fallback determinista 2026**: Cuando OpenF1 devuelve `403 Forbidden` o `429`, se inyectan resultados deterministas basados en el circuito (Austin ~1:35s, 18-24 vueltas) utilizando una semilla inmutable `hash(season, round, sessionId)` para impedir cambios aleatorios entre refrescos.
+  * **Política de datos honestos (regla estricta)**: la app **nunca fabrica** resultados, tiempos, telemetría, radios, clima ni horarios. Si OpenF1 o Jolpica devuelven `403`/`429`, fallan o no tienen datos:
+    * los resultados de sesión se sirven desde la caché local si existe; si no, se devuelve una lista vacía ("aún no hay tiempos oficiales") o se propaga el error (`InterSession.resultsError`, "no se pudieron cargar");
+    * la telemetría sin muestra es `null` y la UI muestra "sin telemetría disponible"; las radios sin grabación se omiten;
+    * los campos que la API no aporta (neumático, vueltas, total de vueltas) son `null`/`0` y la UI los oculta o muestra "—".
+    * Solo se persiste en SQLite lo que viene de una respuesta real y no vacía. Los tests (`F1RepositoryHonestDataTest`) fijan este contrato con `MockEngine`.
 
 ### 4.3 Preservación de Estado y Caché en Live Timing
 * **Preservación de Pestaña**: En `LiveTimingViewModel`, `refresh()` **nunca** debe sobreescribir `selectedSessionId` con `completed.lastOrNull()`. Si el usuario estaba visualizando FP1, debe permanecer en FP1 tras el refresco.
