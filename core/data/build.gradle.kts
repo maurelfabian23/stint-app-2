@@ -16,9 +16,12 @@ dependencies {
     implementation(project(":core:network"))
 
     implementation(libs.kotlinx.coroutines.core)
+    // The DTOs (:core:network) are @Serializable: keep the runtime on the compile classpath.
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.bundles.ktor)
 
     testImplementation(project(":core:testing"))
+    // Tests drive the real API classes through a Ktor MockEngine.
+    testImplementation(libs.bundles.ktor)
     testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.kotlinx.serialization.json)
 }

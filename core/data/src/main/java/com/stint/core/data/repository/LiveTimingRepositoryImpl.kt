@@ -7,19 +7,9 @@ import com.stint.core.model.RealtimeConnectionState
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
-import com.stint.core.network.client.StintHttpClient
+import com.stint.core.network.api.RelayApi
 import com.stint.core.network.client.StintNetworkConfig
-import com.stint.core.network.dto.RelayLiveSessionDto
 import com.stint.core.network.dto.toDomain
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
-import io.ktor.client.plugins.websocket.webSocket
-import io.ktor.client.request.get
-import io.ktor.websocket.CloseReason
-import io.ktor.websocket.Frame
-import io.ktor.websocket.close
-import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -41,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * candidate endpoint fallback, and high-availability cached snapshots.
  */
 class LiveTimingRepositoryImpl(
-    private val client: HttpClient = StintHttpClient.client,
+    private val relayApi: RelayApi,
     private val fallbackRepository: F1Repository,
     /**
      * Optional production relay (WebSocket). `null` disables it. The previous default host
@@ -65,24 +54,14 @@ class LiveTimingRepositoryImpl(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var streamingJob: Job? = null
-    private var watchdogJob: Job? = null
     private val isRunning = AtomicBoolean(false)
     private var currentSessionKey: Long = 0L
-
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        coerceInputValues = true
-    }
 
     private val _connectionState = MutableStateFlow(RealtimeConnectionState.DISCONNECTED)
     override val connectionState: Flow<RealtimeConnectionState> = _connectionState.asStateFlow()
 
     private val _liveSessionData = MutableStateFlow<LiveSessionData?>(null)
     override val liveSessionDataStream: Flow<LiveSessionData> = _liveSessionData.filterNotNull()
-
-    @Volatile
-    private var lastReceivedTimestamp: Long = 0L
 
     override suspend fun startRealtimeStreaming(sessionKey: Long) {
         val wasRunning = isRunning.getAndSet(true)
@@ -131,40 +110,25 @@ class LiveTimingRepositoryImpl(
                 for (endpoint in wsCandidates) {
                     if (!isActive || !isRunning.get()) break
                     try {
-                        client.webSocket(urlString = endpoint) {
-                            _connectionState.value = RealtimeConnectionState.CONNECTED
-                            connectedSuccessfully = true
-                            backoffDelayMs = 1000L // Reset backoff upon successful connection
-                            lastReceivedTimestamp = System.currentTimeMillis()
-
-                            startWatchdog(this)
-
-                            for (frame in incoming) {
-                                if (!isActive || !isRunning.get()) break
-                                if (frame is Frame.Text) {
-                                    val text = frame.readText()
-                                    lastReceivedTimestamp = System.currentTimeMillis()
-                                    try {
-                                        val dto = json.decodeFromString<RelayLiveSessionDto>(text)
-                                        val domainData = dto.toDomain()
-                                        if (domainData.drivers.isNotEmpty() || domainData.sessionName.isNotBlank()) {
-                                            _liveSessionData.value = domainData
-                                        }
-                                    } catch (e: Exception) {
-                                        if (e is CancellationException) throw e
-                                        // Ignore partial or unparseable heartbeat frames
-                                    }
+                        relayApi.streamLiveSession(
+                            url = endpoint,
+                            onConnected = {
+                                _connectionState.value = RealtimeConnectionState.CONNECTED
+                                connectedSuccessfully = true
+                                backoffDelayMs = 1000L // Reset backoff upon successful connection
+                            },
+                            onData = { dto ->
+                                val domainData = dto.toDomain()
+                                if (domainData.drivers.isNotEmpty() || domainData.sessionName.isNotBlank()) {
+                                    _liveSessionData.value = domainData
                                 }
                             }
-                        }
+                        )
                     } catch (e: CancellationException) {
                         // Job was cancelled externally
                         break
                     } catch (e: Exception) {
-                        if (e is CancellationException) throw e
                         // Connection failed or disconnected, try next candidate or enter backoff
-                    } finally {
-                        watchdogJob?.cancel()
                     }
 
                     if (connectedSuccessfully) {
@@ -199,9 +163,7 @@ class LiveTimingRepositoryImpl(
     override fun stopRealtimeStreaming() {
         isRunning.set(false)
         streamingJob?.cancel()
-        watchdogJob?.cancel()
         streamingJob = null
-        watchdogJob = null
         _connectionState.value = RealtimeConnectionState.DISCONNECTED
     }
 
@@ -253,8 +215,7 @@ class LiveTimingRepositoryImpl(
         for (url in restCandidates) {
             try {
                 val domain: LiveSessionData? = kotlinx.coroutines.withTimeoutOrNull<LiveSessionData>(1500L) {
-                    val response = client.get(url).body<RelayLiveSessionDto>()
-                    response.toDomain()
+                    relayApi.snapshot(url).toDomain()
                 }
                 if (domain != null && (domain.drivers.isNotEmpty() || domain.sessionName.isNotBlank())) {
                     return domain
@@ -267,30 +228,5 @@ class LiveTimingRepositoryImpl(
 
         // If relay endpoints are unreachable, fall back to repository
         return fallbackRepository.getLiveSessionData(sessionKey)
-    }
-
-    /**
-     * Heartbeat watchdog that monitors frame arrival times on the active WebSocket session.
-     * If no frame arrives within 6 seconds, gracefully closes the active session to trigger
-     * reconnection in the outer backoff loop without cancelling the streaming coroutine.
-     */
-    private fun startWatchdog(session: DefaultClientWebSocketSession) {
-        watchdogJob?.cancel()
-        watchdogJob = scope.launch {
-            while (isActive && isRunning.get()) {
-                delay(2000L)
-                val elapsed = System.currentTimeMillis() - lastReceivedTimestamp
-                if (elapsed > 6000L && _connectionState.value == RealtimeConnectionState.CONNECTED) {
-                    _connectionState.value = RealtimeConnectionState.RECONNECTING
-                    try {
-                        session.close(CloseReason(CloseReason.Codes.GOING_AWAY, "Watchdog heartbeat timeout"))
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        // Session already closed
-                    }
-                    break
-                }
-            }
-        }
     }
 }

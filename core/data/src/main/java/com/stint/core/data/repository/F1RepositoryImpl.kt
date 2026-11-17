@@ -27,6 +27,8 @@ import com.stint.core.model.SessionType
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
+import com.stint.core.network.api.JolpicaApi
+import com.stint.core.network.api.OpenF1Api
 import com.stint.core.network.datasource.FirestorePastRacesDataSource
 import com.stint.core.network.datasource.PastRacesDataSource
 import com.stint.core.network.dto.JolpicaConstructorStandingsResponse
@@ -46,9 +48,6 @@ import com.stint.core.network.dto.OpenF1StintDto
 import com.stint.core.network.dto.OpenF1TeamRadioDto
 import com.stint.core.network.dto.OpenF1WeatherDto
 import com.stint.core.network.dto.RaceDto
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.get
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -58,7 +57,8 @@ import java.time.Instant
 import java.util.Locale
 
 class F1RepositoryImpl internal constructor(
-    private val client: HttpClient,
+    private val jolpica: JolpicaApi,
+    private val openF1: OpenF1Api,
     private val databaseProvider: () -> StintDatabase? = {
         if (StintDatabase.hasInstance()) StintDatabase.getInstance() else null
     },
@@ -205,7 +205,7 @@ class F1RepositoryImpl internal constructor(
     }.asResult()
 
     private suspend fun fetchSeasonCalendarFromNetwork(): List<GrandPrix> {
-        val response: JolpicaRaceResponse = client.get("https://api.jolpi.ca/ergast/f1/current.json?limit=100").body()
+        val response: JolpicaRaceResponse = jolpica.calendar()
         val races = response.MRData.RaceTable.Races
         return races.map { mapToGrandPrix(it) }.sortedBy { it.round.toIntOrNull() ?: 0 }
     }
@@ -216,7 +216,7 @@ class F1RepositoryImpl internal constructor(
         if (cachedLeader != null) return cachedLeader
 
         return try {
-            val response: JolpicaDriverStandingsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json?limit=1").body()
+            val response: JolpicaDriverStandingsResponse = jolpica.driverStandings(1)
             val standingDto = response.MRData.StandingsTable.StandingsLists.firstOrNull()?.DriverStandings?.firstOrNull() ?: return null
             val constructor = standingDto.Constructors.firstOrNull()
 
@@ -246,7 +246,7 @@ class F1RepositoryImpl internal constructor(
         if (cachedLeader != null) return cachedLeader
 
         return try {
-            val response: JolpicaConstructorStandingsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json?limit=1").body()
+            val response: JolpicaConstructorStandingsResponse = jolpica.constructorStandings(1)
             val standingDto = response.MRData.StandingsTable.StandingsLists.firstOrNull()?.ConstructorStandings?.firstOrNull() ?: return null
 
             ConstructorStanding(
@@ -276,7 +276,7 @@ class F1RepositoryImpl internal constructor(
         }
 
         return try {
-            val response: JolpicaResultsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/last/results.json").body()
+            val response: JolpicaResultsResponse = jolpica.lastRaceResults()
             val race = response.MRData.RaceTable.Races.firstOrNull()
             // The most recent finished race, whatever season it belongs to (also right at a season change).
             if (race != null && race.Results.isNotEmpty()) {
@@ -422,8 +422,7 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun fetchDriverStandingsFromNetwork(): List<DriverStanding> = coroutineScope {
         val standingsDeferred = async {
-            client.get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json?limit=100")
-                .body<JolpicaDriverStandingsResponse>()
+            jolpica.driverStandings(100)
         }
         val polesDeferred = async { fetchPolePositions() }
         val headshotsDeferred = async { fetchDriverHeadshots() }
@@ -504,8 +503,7 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun fetchConstructorStandingsFromNetwork(): List<ConstructorStanding> = coroutineScope {
         val standingsDeferred = async {
-            client.get("https://api.jolpi.ca/ergast/f1/current/constructorStandings.json?limit=100")
-                .body<JolpicaConstructorStandingsResponse>()
+            jolpica.constructorStandings(100)
         }
         val polesDeferred = async { fetchPolePositions() }
 
@@ -538,7 +536,7 @@ class F1RepositoryImpl internal constructor(
             cachedPolePositions?.let { return it }
         }
         return try {
-            val response: JolpicaQualifyingResponse = client.get("https://api.jolpi.ca/ergast/f1/current/qualifying/1.json?limit=100").body()
+            val response: JolpicaQualifyingResponse = jolpica.polePositions()
             val driverPoles = mutableMapOf<String, Int>()
             val constructorPoles = mutableMapOf<String, Int>()
 
@@ -572,7 +570,7 @@ class F1RepositoryImpl internal constructor(
             cachedHeadshots?.let { return it }
         }
         return try {
-            val drivers: List<OpenF1DriverDto> = client.get("https://api.openf1.org/v1/drivers?session_key=latest").body()
+            val drivers: List<OpenF1DriverDto> = openF1.latestDrivers()
             val map = mutableMapOf<String, String>()
             for (d in drivers) {
                 val url = d.headshot_url
@@ -687,27 +685,13 @@ class F1RepositoryImpl internal constructor(
 
     override suspend fun getLatestSession(): LiveSessionInfo? {
         // Network errors propagate: callers decide how to present "could not load" (never a made-up session).
-        val sessions: List<OpenF1SessionDto> = client.get("https://api.openf1.org/v1/sessions?session_key=latest").body()
+        val sessions: List<OpenF1SessionDto> = openF1.latestSessions()
         return sessions.firstOrNull()?.toDomain()
     }
 
     override suspend fun getSessions(countryName: String?, year: Int?): List<LiveSessionInfo> {
         return try {
-            val url = buildString {
-                append("https://api.openf1.org/v1/sessions")
-                val params = mutableListOf<String>()
-                if (!countryName.isNullOrBlank()) {
-                    params.add("country_name=${countryName.replace(" ", "%20")}")
-                }
-                if (year != null) {
-                    params.add("year=$year")
-                }
-                if (params.isNotEmpty()) {
-                    append("?")
-                    append(params.joinToString("&"))
-                }
-            }
-            client.get(url).body<List<OpenF1SessionDto>>().map { it.toDomain() }
+            openF1.sessions(countryName, year).map { it.toDomain() }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             emptyList()
@@ -832,9 +816,7 @@ class F1RepositoryImpl internal constructor(
     override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? {
         val effectiveKey = if (sessionKey <= 0L) getLatestSession()?.sessionKey ?: return null else sessionKey
         // Only the most recent samples: the unfiltered endpoint returns the whole session (MBs).
-        val carData: List<OpenF1CarDataDto> = client
-            .get("https://api.openf1.org/v1/car_data?session_key=$effectiveKey&driver_number=$driverNumber")
-            .body()
+        val carData: List<OpenF1CarDataDto> = openF1.carData(effectiveKey, driverNumber)
         val latest = carData.lastOrNull() ?: return null
         if (latest.speed == null && latest.rpm == null) return null
         return CarTelemetry(
@@ -853,7 +835,7 @@ class F1RepositoryImpl internal constructor(
             suspendRunCatching { getLatestSession()?.sessionKey }.getOrNull() ?: return emptyList()
         } else sessionKey
         val clips: List<OpenF1TeamRadioDto> = suspendRunCatching {
-            client.get("https://api.openf1.org/v1/team_radio?session_key=$effectiveKey&driver_number=$driverNumber").body<List<OpenF1TeamRadioDto>>()
+            openF1.teamRadio(effectiveKey, driverNumber)
         }.getOrDefault(emptyList())
         return clips.mapNotNull { dto ->
             val url = dto.recording_url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -868,49 +850,41 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun fetchLiveSessionDataFromNetwork(sessionKey: Long): LiveSessionData = coroutineScope {
         val driversDeferred = async {
-            client.get("https://api.openf1.org/v1/drivers?session_key=$sessionKey")
-                .body<List<OpenF1DriverDto>>()
+            openF1.drivers(sessionKey)
         }
         val intervalsDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/intervals?session_key=$sessionKey")
-                    .body<List<OpenF1IntervalDto>>()
+                openF1.intervals(sessionKey)
             }.getOrDefault(emptyList())
         }
         val lapsDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/laps?session_key=$sessionKey")
-                    .body<List<OpenF1LapDto>>()
+                openF1.laps(sessionKey)
             }.getOrDefault(emptyList())
         }
         val stintsDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/stints?session_key=$sessionKey")
-                    .body<List<OpenF1StintDto>>()
+                openF1.stints(sessionKey)
             }.getOrDefault(emptyList())
         }
         val weatherDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/weather?session_key=$sessionKey")
-                    .body<List<OpenF1WeatherDto>>()
+                openF1.weather(sessionKey)
             }.getOrDefault(emptyList())
         }
         val raceControlDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/race_control?session_key=$sessionKey")
-                    .body<List<OpenF1RaceControlDto>>()
+                openF1.raceControl(sessionKey)
             }.getOrDefault(emptyList())
         }
         val sessionInfoDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/sessions?session_key=$sessionKey")
-                    .body<List<OpenF1SessionDto>>()
+                openF1.session(sessionKey)
             }.getOrDefault(emptyList())
         }
         val positionsDeferred = async {
             suspendRunCatching {
-                client.get("https://api.openf1.org/v1/position?session_key=$sessionKey")
-                    .body<List<OpenF1PositionDto>>()
+                openF1.positions(sessionKey)
             }.getOrDefault(emptyList())
         }
 
@@ -1161,7 +1135,7 @@ class F1RepositoryImpl internal constructor(
     }
     private suspend fun fetchQualifyingResultsFromJolpica(season: String, round: String): List<SessionResultRow> {
         return try {
-            val response: JolpicaQualifyingResponse = client.get("https://api.jolpi.ca/ergast/f1/$season/$round/qualifying.json?limit=50").body()
+            val response: JolpicaQualifyingResponse = jolpica.qualifying(season, round)
             val race = response.MRData.RaceTable.Races.firstOrNull() ?: return emptyList()
             val qualifyingResults = race.QualifyingResults
             if (qualifyingResults.isEmpty()) return emptyList()
@@ -1175,7 +1149,7 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun fetchRaceResultsFromJolpica(season: String, round: String): List<SessionResultRow> {
         return try {
-            val response: JolpicaResultsResponse = client.get("https://api.jolpi.ca/ergast/f1/$season/$round/results.json?limit=50").body()
+            val response: JolpicaResultsResponse = jolpica.raceResults(season, round)
             val race = response.MRData.RaceTable.Races.firstOrNull() ?: return emptyList()
             val results = race.Results
             if (results.isEmpty()) return emptyList()
@@ -1220,7 +1194,7 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun fetchSprintResultsFromJolpica(season: String, round: String): List<SessionResultRow> {
         return try {
-            val response: JolpicaSprintResponse = client.get("https://api.jolpi.ca/ergast/f1/$season/$round/sprint.json?limit=50").body()
+            val response: JolpicaSprintResponse = jolpica.sprintResults(season, round)
             val sprintRace = response.MRData.RaceTable.Races.firstOrNull() ?: return emptyList()
             val results = sprintRace.SprintResults
             if (results.isEmpty()) return emptyList()
@@ -1264,8 +1238,8 @@ class F1RepositoryImpl internal constructor(
     }
 
     private suspend fun fetchPracticeResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> {
-        val laps: List<OpenF1LapDto> = client.get("https://api.openf1.org/v1/laps?session_key=$sessionKey").body()
-        val rawDrivers: List<OpenF1DriverDto> = client.get("https://api.openf1.org/v1/drivers?session_key=$sessionKey").body()
+        val laps: List<OpenF1LapDto> = openF1.laps(sessionKey)
+        val rawDrivers: List<OpenF1DriverDto> = openF1.drivers(sessionKey)
         if (rawDrivers.isEmpty()) return emptyList()
 
         val lapsByDriver = laps.filter { it.driver_number != null }.groupBy { it.driver_number!! }
@@ -1323,20 +1297,20 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun fetchQualifyingResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> {
         val rawDrivers: List<OpenF1DriverDto> = try {
-            client.get("https://api.openf1.org/v1/drivers?session_key=$sessionKey").body()
+            openF1.drivers(sessionKey)
         } catch (_: Exception) {
             emptyList()
         }
         if (rawDrivers.isEmpty()) return emptyList()
 
         val positions: List<OpenF1PositionDto> = try {
-            client.get("https://api.openf1.org/v1/position?session_key=$sessionKey").body()
+            openF1.positions(sessionKey)
         } catch (_: Exception) {
             emptyList()
         }
 
         val laps: List<OpenF1LapDto> = try {
-            client.get("https://api.openf1.org/v1/laps?session_key=$sessionKey").body()
+            openF1.laps(sessionKey)
         } catch (_: Exception) {
             emptyList()
         }
