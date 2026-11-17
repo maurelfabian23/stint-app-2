@@ -34,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.feature.home.component.ConstructorLeaderCard
 import com.stint.feature.home.component.DriverLeaderCard
@@ -45,7 +45,7 @@ import com.stint.feature.home.component.NextGpHeroCard
 @Composable
 fun HomeRoute(
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val countdown by viewModel.countdownState.collectAsState()

@@ -2,6 +2,7 @@
 // Features never depend on each other (AGENTS.md §2): navigation is coordinated in `:app`.
 plugins {
     id("stint.android.library.compose")
+    id("stint.android.hilt")
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -15,6 +16,7 @@ dependencies {
     add("implementation", libs.findLibrary("androidx-material-icons-extended").get())
     add("implementation", libs.findLibrary("androidx-lifecycle-viewmodel-compose").get())
     add("implementation", libs.findLibrary("androidx-lifecycle-runtime-compose").get())
+    add("implementation", libs.findLibrary("androidx-hilt-lifecycle-viewmodel-compose").get())
 
     add("testImplementation", project(":core:testing"))
 }

@@ -6,6 +6,7 @@ import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
 import com.stint.core.network.repository.F1Repository
 import com.stint.feature.calendar.util.CalendarDateUtils
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -17,9 +18,11 @@ import kotlinx.coroutines.supervisorScope
 import java.time.Duration
 import java.time.Instant
 import java.time.YearMonth
+import javax.inject.Inject
 
-class CalendarViewModel(
-    private val repository: F1Repository = F1Repository.create()
+@HiltViewModel
+class CalendarViewModel @Inject constructor(
+    private val repository: F1Repository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CalendarUiState>(CalendarUiState.Loading)

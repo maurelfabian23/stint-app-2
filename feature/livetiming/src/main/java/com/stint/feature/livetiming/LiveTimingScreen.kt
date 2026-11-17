@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.stint.core.designsystem.component.LiveBadge
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.RealtimeConnectionState
@@ -64,7 +64,7 @@ import com.stint.feature.livetiming.component.TimingTower
 fun LiveTimingScreen(
     modifier: Modifier = Modifier,
     isPageVisible: Boolean = true,
-    viewModel: LiveTimingViewModel = viewModel()
+    viewModel: LiveTimingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current

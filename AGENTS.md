@@ -7,8 +7,9 @@ Este documento proporciona contexto arquitectónico, directrices de diseño, con
 ## 1. Visión General del Proyecto
 
 * **Nombre de la App**: Stint — Formula 1® Hub & Live Tracker
-* **Plataforma**: Android Nativo (minSdk 26, compileSdk/targetSdk 36)
-* **Lenguaje**: Kotlin 2.3.21
+* **Plataforma**: Android Nativo (minSdk 26, compileSdk 37, targetSdk 36; AGP 9.5, Gradle 9.6)
+* **Lenguaje**: Kotlin 2.4.21
+* **Inyección de dependencias**: Hilt (KSP). Un único `F1Repository` y `LiveTimingRepository` singleton (`core:network/.../di/NetworkModule.kt`); los ViewModels son `@HiltViewModel` y las pantallas usan `hiltViewModel()`. No se crean repositorios a mano.
 * **UI**: 100% Jetpack Compose declarativo con Material 3 Expressive
 * **Propósito**: Proporcionar información en tiempo real, cronogramas con cuenta regresiva precisa, clasificaciones completas con estadísticas y telemetría de la Fórmula 1 (temporada 2026).
 

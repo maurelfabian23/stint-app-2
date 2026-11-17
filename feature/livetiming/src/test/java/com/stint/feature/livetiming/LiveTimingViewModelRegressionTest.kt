@@ -111,7 +111,6 @@ class LiveTimingViewModelRegressionTest {
     ) : LiveTimingRepository {
         var started = false
         var stopCalled = false
-        var closeCalled = false
         override val connectionState: Flow<RealtimeConnectionState> =
             MutableStateFlow(RealtimeConnectionState.CONNECTED)
         override val liveSessionDataStream: Flow<LiveSessionData> = MutableSharedFlow()
@@ -122,11 +121,6 @@ class LiveTimingViewModelRegressionTest {
 
         override fun stopRealtimeStreaming() {
             stopCalled = true
-        }
-
-        override fun close() {
-            closeCalled = true
-            stopRealtimeStreaming()
         }
 
         override suspend fun getLiveSessionSnapshot(sessionKey: Long): LiveSessionData = snapshot(finished, withDriver)
@@ -168,7 +162,7 @@ class LiveTimingViewModelRegressionTest {
     }
 
     @Test
-    fun onCleared_stopsStreamAndClosesRepository_evenIfViewModelScopeIsAlreadyCancelled() = runTest {
+    fun onCleared_stopsTheLiveStream_evenIfViewModelScopeIsAlreadyCancelled() = runTest {
         val gp = grandPrix(Session("race", "Carrera", "CARR", ago(ChronoUnit.DAYS, 1)))
         val live = FakeLive(finished = true)
         val scope = viewModelScope()
@@ -179,7 +173,6 @@ class LiveTimingViewModelRegressionTest {
         callOnCleared(vm)
 
         assertTrue("live stream must be stopped", live.stopCalled)
-        assertTrue("repository resources must be released", live.closeCalled)
     }
 
     @Test

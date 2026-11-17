@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming
 
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import javax.inject.Inject
 
 /**
  * ViewModel orchestrating the Live Timing state machine across all phases of an F1 Grand Prix:
@@ -41,11 +43,19 @@ import java.time.Instant
  * - Inter-Session: Transition between sessions, completed session leaderboards & countdown to next session.
  * - Post-Weekend: Concluded Grand Prix podium (P1, P2, P3), full classification, DNFs & fastest lap.
  */
+@HiltViewModel
 class LiveTimingViewModel(
-    private val repository: F1Repository = F1Repository.create(),
-    private val liveTimingRepository: LiveTimingRepository = LiveTimingRepository.create(),
-    coroutineScope: CoroutineScope? = null
+    private val repository: F1Repository,
+    private val liveTimingRepository: LiveTimingRepository,
+    coroutineScope: CoroutineScope?
 ) : ViewModel() {
+
+    /** Hilt entry point. The primary constructor also takes a scope so tests can drive virtual time. */
+    @Inject
+    constructor(
+        repository: F1Repository,
+        liveTimingRepository: LiveTimingRepository
+    ) : this(repository, liveTimingRepository, null)
 
     private val effectiveScope: CoroutineScope = coroutineScope ?: viewModelScope
 
@@ -667,6 +677,6 @@ class LiveTimingViewModel(
         stopRealtimeJobs()
         countdownJob?.cancel()
         loadJob?.cancel()
-        liveTimingRepository.close()
+        // The repository is an app-wide singleton: it is NOT closed here, only its stream is stopped.
     }
 }

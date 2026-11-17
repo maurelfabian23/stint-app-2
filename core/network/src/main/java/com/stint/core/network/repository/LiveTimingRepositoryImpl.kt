@@ -25,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class LiveTimingRepositoryImpl(
     private val client: HttpClient = StintHttpClient.client,
-    private val fallbackRepository: F1Repository = F1Repository.create(),
+    private val fallbackRepository: F1Repository,
     /**
      * Optional production relay (WebSocket). `null` disables it. The previous default host
      * (f1-live-timing.onrender.com) answers 404 on every path, so it is no longer used.
@@ -91,6 +90,7 @@ class LiveTimingRepositoryImpl(
             return
         }
 
+        if (currentSessionKey != sessionKey) _liveSessionData.value = null
         currentSessionKey = sessionKey
 
         // Provide immediate snapshot on startup so UI renders immediately
@@ -205,13 +205,9 @@ class LiveTimingRepositoryImpl(
         _connectionState.value = RealtimeConnectionState.DISCONNECTED
     }
 
-    override fun close() {
-        stopRealtimeStreaming()
-        scope.cancel()
-    }
-
     override suspend fun getLiveSessionSnapshot(sessionKey: Long): LiveSessionData {
-        _liveSessionData.value?.let { return it }
+        // Only reuse the cached snapshot if it belongs to the requested session (the repository is a singleton).
+        _liveSessionData.value?.takeIf { sessionKey <= 0L || it.sessionKey == sessionKey }?.let { return it }
 
         return try {
             val fastSnapshot = fetchFastRestSnapshot(sessionKey)

@@ -6,15 +6,18 @@ import com.stint.core.common.result.Result
 import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.common.timer.CountdownEngine
 import com.stint.core.network.repository.F1Repository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class HomeViewModel(
-    private val repository: F1Repository = F1Repository.create()
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val repository: F1Repository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)

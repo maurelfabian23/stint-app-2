@@ -1,5 +1,6 @@
 plugins {
     id("stint.android.application")
+    id("stint.android.hilt")
 }
 
 android {
