@@ -1,59 +1,23 @@
 package com.stint.core.database.dao
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
 import com.stint.core.database.policy.CachePolicy
+import com.stint.core.database.room.CacheMetadataEntity
+import com.stint.core.database.room.CacheMetadataRoomDao
 
-class CacheMetadataDao(
-    private val dbProvider: () -> SQLiteDatabase
-) {
+/** Tracks when each cached collection was last synchronized and for how long it stays fresh. */
+class CacheMetadataDao internal constructor(private val dao: CacheMetadataRoomDao) {
 
-    /**
-     * Checks whether the cached entry for [cacheKey] is still fresh (current time < last_sync + ttl).
-     * Returns false if no sync record exists or if the TTL has expired.
-     */
+    /** `true` while `now < lastSync + ttl`; a missing record or a clock that went backwards is not fresh. */
     fun isCacheValid(cacheKey: String, nowMillis: Long = System.currentTimeMillis()): Boolean {
-        val db = dbProvider()
-        val query = "SELECT last_sync_timestamp, ttl_millis FROM cache_metadata WHERE cache_key = ?"
-        val cursor = db.rawQuery(query, arrayOf(cacheKey))
-        return cursor.use {
-            if (it.moveToFirst()) {
-                val lastSync = it.getLong(0)
-                val ttl = it.getLong(1)
-                // CachePolicy.isFresh also rejects a negative elapsed time (clock moved backwards).
-                CachePolicy.isFresh(lastSync, ttl, nowMillis)
-            } else {
-                false
-            }
-        }
+        val entry = dao.get(cacheKey) ?: return false
+        return CachePolicy.isFresh(entry.lastSyncTimestamp, entry.ttlMillis, nowMillis)
     }
 
-    /**
-     * Updates or inserts the sync timestamp and TTL for [cacheKey].
-     */
     fun updateSync(cacheKey: String, ttlMillis: Long, nowMillis: Long = System.currentTimeMillis()) {
-        val db = dbProvider()
-        val values = ContentValues().apply {
-            put("cache_key", cacheKey)
-            put("last_sync_timestamp", nowMillis)
-            put("ttl_millis", ttlMillis)
-        }
-        db.insertWithOnConflict("cache_metadata", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        dao.upsert(CacheMetadataEntity(cacheKey, lastSyncTimestamp = nowMillis, ttlMillis = ttlMillis))
     }
 
-    /**
-     * Invalidates the cache for [cacheKey] by removing its metadata record.
-     */
-    fun invalidate(cacheKey: String) {
-        val db = dbProvider()
-        db.delete("cache_metadata", "cache_key = ?", arrayOf(cacheKey))
-    }
+    fun invalidate(cacheKey: String) = dao.delete(cacheKey)
 
-    /**
-     * Clears all cache metadata.
-     */
-    fun clear() {
-        val db = dbProvider()
-        db.delete("cache_metadata", null, null)
-    }
+    fun clear() = dao.clear()
 }

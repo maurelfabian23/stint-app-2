@@ -1,29 +1,33 @@
 package com.stint.core.database
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
 import com.stint.core.database.dao.CacheMetadataDao
 import com.stint.core.database.dao.ConstructorStandingsDao
 import com.stint.core.database.dao.DriverStandingsDao
 import com.stint.core.database.dao.GrandPrixDao
 import com.stint.core.database.dao.LastRaceSummaryDao
 import com.stint.core.database.dao.SessionResultsDao
+import com.stint.core.database.room.StintRoomDatabase
 
+/**
+ * Local cache of API data (Room). Obtained through Hilt (`DatabaseModule`), one instance per app.
+ *
+ * The DAOs return and accept pure domain models; entities never leave this module.
+ */
 class StintDatabase internal constructor(
-    private val helper: StintDatabaseHelper
+    private val room: StintRoomDatabase
 ) {
 
-    private val writableDb: SQLiteDatabase by lazy { helper.writableDatabase }
-
-    val driverStandingsDao: DriverStandingsDao = DriverStandingsDao { writableDb }
-    val constructorStandingsDao: ConstructorStandingsDao = ConstructorStandingsDao { writableDb }
-    val grandPrixDao: GrandPrixDao = GrandPrixDao { writableDb }
-    val lastRaceSummaryDao: LastRaceSummaryDao = LastRaceSummaryDao { writableDb }
-    val sessionResultsDao: SessionResultsDao = SessionResultsDao { writableDb }
-    val cacheMetadataDao: CacheMetadataDao = CacheMetadataDao { writableDb }
+    val driverStandingsDao: DriverStandingsDao = DriverStandingsDao(room.driverStandingsDao())
+    val constructorStandingsDao: ConstructorStandingsDao = ConstructorStandingsDao(room.constructorStandingsDao())
+    val grandPrixDao: GrandPrixDao = GrandPrixDao(room.grandPrixDao())
+    val lastRaceSummaryDao: LastRaceSummaryDao = LastRaceSummaryDao(room.lastRaceDao())
+    val sessionResultsDao: SessionResultsDao = SessionResultsDao(room.sessionResultsDao())
+    val cacheMetadataDao: CacheMetadataDao = CacheMetadataDao(room.cacheMetadataDao())
 
     fun close() {
-        helper.close()
+        room.close()
     }
 
     companion object {
@@ -32,26 +36,36 @@ class StintDatabase internal constructor(
 
         fun initialize(context: Context): StintDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: StintDatabase(
-                    StintDatabaseHelper(context.applicationContext)
-                ).also { INSTANCE = it }
+                INSTANCE ?: build(context.applicationContext).also { INSTANCE = it }
             }
         }
 
+        private fun build(context: Context): StintDatabase {
+            // The previous hand-written SQLite cache lived in another file. It only held re-downloadable
+            // API data (and, until the "honest data" change, possibly generated rows), so it is dropped.
+            context.deleteDatabase(StintRoomDatabase.LEGACY_NAME)
+
+            val room = Room.databaseBuilder(context, StintRoomDatabase::class.java, StintRoomDatabase.NAME)
+                // Pure cache: if a future schema change has no migration, rebuild instead of crashing.
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
+            return StintDatabase(room)
+        }
+
         fun getInstance(): StintDatabase {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: error(
-                    "StintDatabase has not been initialized. Call StintDatabase.initialize(context) in Application.onCreate()."
-                )
-            }
+            return INSTANCE ?: error(
+                "StintDatabase has not been created yet. Inject it with Hilt, or call StintDatabase.initialize(context)."
+            )
         }
 
         fun hasInstance(): Boolean = INSTANCE != null
 
+        /** In-memory database for tests (main-thread queries allowed). Not shared with [initialize]. */
         fun createInMemory(context: Context): StintDatabase {
-            return StintDatabase(
-                StintDatabaseHelper(context, null) // passing null name creates an in-memory SQLite database
-            )
+            val room = Room.inMemoryDatabaseBuilder(context, StintRoomDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+            return StintDatabase(room)
         }
     }
 }
