@@ -67,7 +67,7 @@ class CalendarViewModel @Inject constructor(
             try {
                 supervisorScope {
                     val racesDeferred = async { repository.getSeasonCalendar(forceRefresh = isRefresh) }
-                    val pastRacesDeferred = async { repository.getPastRaces("2026", forceRefresh = isRefresh) }
+                    val pastRacesDeferred = async { repository.getPastRaces(forceRefresh = isRefresh) }
 
                     val races = try { racesDeferred.await() } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
                     val pastRacesList = try { pastRacesDeferred.await() } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
@@ -80,7 +80,7 @@ class CalendarViewModel @Inject constructor(
                         return@supervisorScope
                     }
 
-                    val season = races.firstOrNull()?.season ?: "2026"
+                    val season = races.first().season
                     val availableMonths = races.flatMap { CalendarDateUtils.getGrandPrixYearMonths(it) }
                         .distinct()
                         .sorted()
@@ -98,7 +98,7 @@ class CalendarViewModel @Inject constructor(
                             gpMonths.firstOrNull { it >= YearMonth.now() } ?: gpMonths.firstOrNull()
                         })
                         ?: availableMonths.firstOrNull()
-                        ?: YearMonth.of(2026, 3)
+                        ?: YearMonth.now()
 
                     val effectiveMonth = if (availableMonths.contains(defaultMonth)) {
                         defaultMonth

@@ -66,6 +66,8 @@ class F1RepositoryImpl internal constructor(
 
     private var cachedSeasonCalendar: List<GrandPrix>? = null
     private var cachedHeadshots: Map<String, String>? = null
+    @Volatile
+    private var cachedSeason: String? = null
     private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
 
     private companion object {
@@ -275,7 +277,8 @@ class F1RepositoryImpl internal constructor(
         return try {
             val response: JolpicaResultsResponse = client.get("https://api.jolpi.ca/ergast/f1/current/last/results.json").body()
             val race = response.MRData.RaceTable.Races.firstOrNull()
-            if (race != null && race.season == "2026" && race.Results.isNotEmpty()) {
+            // The most recent finished race, whatever season it belongs to (also right at a season change).
+            if (race != null && race.Results.isNotEmpty()) {
                 val results = race.Results.map { item ->
                     RaceResult(
                         position = item.position.toIntOrNull() ?: 0,
@@ -306,17 +309,30 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
-    override suspend fun getPastRaces(season: String, forceRefresh: Boolean): List<PastRace> {
-        return pastRacesDataSource.getPastRaces(season, forceRefresh = forceRefresh)
+    override suspend fun getCurrentSeason(): String {
+        cachedSeason?.let { return it }
+        // The calendar of the current season states its own season; fall back to the device year.
+        val fromCalendar = suspendRunCatching { getSeasonCalendar() }.getOrNull()?.firstOrNull()?.season
+        return (fromCalendar ?: java.time.Year.now(java.time.ZoneOffset.UTC).toString()).also {
+            if (fromCalendar != null) cachedSeason = it
+        }
     }
 
-    override suspend fun getPastRace(round: Int, season: String, forceRefresh: Boolean): PastRace? {
-        return pastRacesDataSource.getPastRaceByRound(round, season, forceRefresh = forceRefresh)
+    override suspend fun getPastRaces(season: String?, forceRefresh: Boolean): List<PastRace> {
+        return pastRacesDataSource.getPastRaces(season ?: getCurrentSeason(), forceRefresh = forceRefresh)
+    }
+
+    override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
+        return pastRacesDataSource.getPastRaceByRound(round, season ?: getCurrentSeason(), forceRefresh = forceRefresh)
     }
 
     private suspend fun fallbackToFirestoreLastRace(db: StintDatabase?): Pair<String, List<RaceResult>>? {
         return try {
-            val pastRaces = pastRacesDataSource.getPastRaces("2026")
+            // Right after a season change the new season has no races yet: look at the previous one too.
+            val current = getCurrentSeason()
+            val pastRaces = listOfNotNull(current, current.toIntOrNull()?.minus(1)?.toString())
+                .firstNotNullOfOrNull { s -> pastRacesDataSource.getPastRaces(s).takeIf { it.isNotEmpty() } }
+                ?: emptyList()
             val latest = pastRaces.maxByOrNull { it.round }
             if (latest != null && latest.results.isNotEmpty()) {
                 val mappedResults = latest.results.map { it.toRaceResult() }

@@ -29,7 +29,7 @@ suspend fun <T> Task<T>.awaitTask(): T = suspendCancellableCoroutine { cont ->
 
 /**
  * Cloud Firestore implementation to retrieve past completed Grand Prix results
- * for the 2026 season from the 'races_2026' collection.
+ * for a season from the 'races_<season>' collection.
  */
 class FirestorePastRacesDataSource(
     private val firestoreProvider: () -> FirebaseFirestore? = {
@@ -57,7 +57,7 @@ class FirestorePastRacesDataSource(
         return try {
             val querySnapshot = firestore.collection(collectionName).get().awaitTask()
             val races = querySnapshot.documents.mapNotNull { doc ->
-                parseDocument(doc)
+                parseDocument(doc, season)
             }.sortedBy { it.round }
 
             if (races.isNotEmpty()) {
@@ -86,10 +86,10 @@ class FirestorePastRacesDataSource(
             val docName = String.format(Locale.US, "round_%02d", round)
             val doc = firestore.collection("races_$season").document(docName).get().awaitTask()
             if (doc.exists()) {
-                parseDocument(doc)
+                parseDocument(doc, season)
             } else {
                 val fallbackDoc = firestore.collection("races_$season").document("round_$round").get().awaitTask()
-                if (fallbackDoc.exists()) parseDocument(fallbackDoc) else null
+                if (fallbackDoc.exists()) parseDocument(fallbackDoc, season) else null
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -97,9 +97,10 @@ class FirestorePastRacesDataSource(
         }
     }
 
-    internal fun parseDocument(doc: DocumentSnapshot): PastRace? {
+    /** [requestedSeason] is used only when the document does not state its own season. */
+    internal fun parseDocument(doc: DocumentSnapshot, requestedSeason: String): PastRace? {
         if (!doc.exists()) return null
-        val season = doc.getString("season") ?: "2026"
+        val season = doc.getString("season") ?: requestedSeason
         val round = (doc.get("round") as? Number)?.toInt()
             ?: doc.getString("round")?.toIntOrNull()
             ?: doc.id.replace("round_", "").toIntOrNull()

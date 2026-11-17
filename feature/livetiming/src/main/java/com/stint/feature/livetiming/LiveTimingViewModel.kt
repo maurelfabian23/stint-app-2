@@ -280,9 +280,11 @@ class LiveTimingViewModel(
                 }
                 activeSessionKey = openF1Session?.session_key ?: 0L
 
+                // The year comes from the Grand Prix itself (null = no year filter), never a constant.
+                val seasonYear = nextGp.season.toIntOrNull()
                 val openF1Sessions = try {
-                    repository.getOpenF1Sessions(countryName = nextGp.country, year = 2026)
-                        .ifEmpty { repository.getOpenF1Sessions(year = 2026) }
+                    repository.getOpenF1Sessions(countryName = nextGp.country, year = seasonYear)
+                        .ifEmpty { repository.getOpenF1Sessions(year = seasonYear) }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     emptyList()
