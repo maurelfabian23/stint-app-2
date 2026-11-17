@@ -1189,10 +1189,13 @@ class F1RepositoryImpl internal constructor(
                 val cName = item.Constructor?.name.orEmpty()
                 val laps = item.laps?.toIntOrNull() ?: 0
 
+                // Local copies: smart casts on properties of DTOs declared in another module are impossible.
+                val finishTime = item.Time?.time
+                val finishStatus = item.status
                 val displayTime = when {
-                    index == 0 || pos == 1 -> item.Time?.time ?: "FINALIZADO"
-                    item.Time?.time != null -> item.Time.time
-                    !item.status.isNullOrBlank() -> item.status
+                    index == 0 || pos == 1 -> finishTime ?: "FINALIZADO"
+                    finishTime != null -> finishTime
+                    !finishStatus.isNullOrBlank() -> finishStatus
                     else -> NO_VALUE
                 }
 
@@ -1231,10 +1234,13 @@ class F1RepositoryImpl internal constructor(
                 val cName = item.Constructor?.name.orEmpty()
                 val laps = item.laps?.toIntOrNull() ?: 0
 
+                // Local copies: smart casts on properties of DTOs declared in another module are impossible.
+                val finishTime = item.Time?.time
+                val finishStatus = item.status
                 val displayTime = when {
-                    index == 0 || pos == 1 -> item.Time?.time ?: "FINALIZADO"
-                    item.Time?.time != null -> item.Time.time
-                    !item.status.isNullOrBlank() -> item.status
+                    index == 0 || pos == 1 -> finishTime ?: "FINALIZADO"
+                    finishTime != null -> finishTime
+                    !finishStatus.isNullOrBlank() -> finishStatus
                     else -> NO_VALUE
                 }
 
