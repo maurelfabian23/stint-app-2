@@ -27,9 +27,9 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
-:core:database           -> Caché local con Room (StintDatabase y DAOs que exponen modelos de dominio; las entidades son internas). Esquema exportado a core/database/schemas.
-:core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las fuentes remotas con la caché local; único módulo que conoce las dos. Aquí vive la inyección (DataModule).
-:core:network           -> Solo acceso remoto: cliente Ktor, DTOs de Jolpica/OpenF1/relay y la fuente de Firestore. Sin base de datos ni UI.
+:core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las APIs de :core:network con la caché de :core:database, mapean DTO -> dominio y deciden fallbacks. **No usa Ktor.** Inyección en DataModule.
+:core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las APIs de :core:network con la caché de :core:database, mapean DTO -> dominio y deciden fallbacks. **No usa Ktor.** Inyección en DataModule.
+:core:network           -> Solo acceso remoto: cliente Ktor, APIs de transporte (JolpicaApi, OpenF1Api, RelayApi), DTOs y la fuente de Firestore. Devuelven DTOs crudos y lanzan en error; sin caché, sin base de datos ni UI. Inyección en NetworkModule.
 :core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
 :core:testing            -> Utilidades de test compartidas (MainDispatcherRule, coroutines-test, turbine). Solo `testImplementation`.
 build-logic/convention  -> Plugins de convención de Gradle (stint.android.application/library/library.compose/feature, stint.kotlin.serialization, stint.jvm.library). Ahí viven compileSdk/minSdk/JVM 17.

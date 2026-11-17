@@ -1,17 +1,19 @@
 package com.stint.core.data.di
 
-import com.stint.core.database.StintDatabase
-import com.stint.core.network.client.StintHttpClient
 import com.stint.core.data.repository.F1Repository
 import com.stint.core.data.repository.F1RepositoryImpl
 import com.stint.core.data.repository.IoDispatchedF1Repository
 import com.stint.core.data.repository.LiveTimingRepository
 import com.stint.core.data.repository.LiveTimingRepositoryImpl
+import com.stint.core.database.StintDatabase
+import com.stint.core.network.api.JolpicaApi
+import com.stint.core.network.api.OpenF1Api
+import com.stint.core.network.api.RelayApi
+import com.stint.core.network.datasource.PastRacesDataSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import io.ktor.client.HttpClient
 import javax.inject.Singleton
 
 /**
@@ -24,15 +26,17 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideHttpClient(): HttpClient = StintHttpClient.client
+    fun provideF1Repository(
+        jolpica: JolpicaApi,
+        openF1: OpenF1Api,
+        pastRaces: PastRacesDataSource,
+        database: StintDatabase
+    ): F1Repository = IoDispatchedF1Repository(
+        F1RepositoryImpl(jolpica, openF1, databaseProvider = { database }, pastRacesDataSource = pastRaces)
+    )
 
     @Provides
     @Singleton
-    fun provideF1Repository(client: HttpClient, database: StintDatabase): F1Repository =
-        IoDispatchedF1Repository(F1RepositoryImpl(client, databaseProvider = { database }))
-
-    @Provides
-    @Singleton
-    fun provideLiveTimingRepository(client: HttpClient, f1Repository: F1Repository): LiveTimingRepository =
-        LiveTimingRepositoryImpl(client = client, fallbackRepository = f1Repository)
+    fun provideLiveTimingRepository(relayApi: RelayApi, f1Repository: F1Repository): LiveTimingRepository =
+        LiveTimingRepositoryImpl(relayApi = relayApi, fallbackRepository = f1Repository)
 }

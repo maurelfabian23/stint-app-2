@@ -4,6 +4,8 @@ import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
 import com.stint.core.model.Session
 import com.stint.core.network.datasource.PastRacesDataSource
+import com.stint.core.network.api.JolpicaApi
+import com.stint.core.network.api.OpenF1Api
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -44,7 +46,7 @@ class F1RepositoryHonestDataTest {
         val client = HttpClient(engine) {
             install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; isLenient = true }) }
         }
-        return F1RepositoryImpl(client, databaseProvider = { null }, pastRacesDataSource = noPastRaces)
+        return F1RepositoryImpl(JolpicaApi(client), OpenF1Api(client), databaseProvider = { null }, pastRacesDataSource = noPastRaces)
     }
 
     private val rateLimited: (String) -> Pair<HttpStatusCode, String> =
