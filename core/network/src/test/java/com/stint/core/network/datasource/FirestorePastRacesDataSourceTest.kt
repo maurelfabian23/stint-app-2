@@ -151,7 +151,7 @@ class FirestorePastRacesDataSourceTest {
         assertEquals(1, all.size)
         assertTrue(forceRefreshCalled)
         assertEquals("Australian Grand Prix", all.first().raceName)
-        assertEquals(fakeRace, fakeSource.getPastRaceByRound(1))
-        assertNull(fakeSource.getPastRaceByRound(2))
+        assertEquals(fakeRace, fakeSource.getPastRaceByRound(1, "2026"))
+        assertNull(fakeSource.getPastRaceByRound(2, "2026"))
     }
 }
