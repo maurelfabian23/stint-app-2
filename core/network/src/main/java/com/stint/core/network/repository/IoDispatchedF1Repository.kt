@@ -65,10 +65,13 @@ internal class IoDispatchedF1Repository(
     override suspend fun getLastRaceSummary(forceRefresh: Boolean): Pair<String, List<RaceResult>>? =
         withContext(dispatcher) { delegate.getLastRaceSummary(forceRefresh) }
 
-    override suspend fun getPastRaces(season: String, forceRefresh: Boolean): List<PastRace> =
+    override suspend fun getCurrentSeason(): String =
+        withContext(dispatcher) { delegate.getCurrentSeason() }
+
+    override suspend fun getPastRaces(season: String?, forceRefresh: Boolean): List<PastRace> =
         withContext(dispatcher) { delegate.getPastRaces(season, forceRefresh) }
 
-    override suspend fun getPastRace(round: Int, season: String, forceRefresh: Boolean): PastRace? =
+    override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? =
         withContext(dispatcher) { delegate.getPastRace(round, season, forceRefresh) }
 
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData =

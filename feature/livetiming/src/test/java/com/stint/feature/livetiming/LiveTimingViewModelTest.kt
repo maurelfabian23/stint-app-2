@@ -63,6 +63,7 @@ class LiveTimingViewModelTest {
         override suspend fun getNextGrandPrix(forceRefresh: Boolean): GrandPrix = fakeGrandPrix
         override suspend fun getSeasonCalendar(forceRefresh: Boolean): List<GrandPrix> = listOf(fakeGrandPrix)
         override fun getSeasonCalendarStream(): Flow<com.stint.core.common.result.Result<List<GrandPrix>>> = emptyFlow()
+        override suspend fun getCurrentSeason(): String = "2026"
         override suspend fun getDriverLeader(): DriverStanding? = null
         override suspend fun getConstructorLeader(): ConstructorStanding? = null
         override suspend fun getLastRaceSummary(forceRefresh: Boolean): Pair<String, List<RaceResult>>? = null

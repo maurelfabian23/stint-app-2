@@ -91,6 +91,7 @@ class LiveTimingViewModelRegressionTest {
         }
         override suspend fun getSeasonCalendar(forceRefresh: Boolean): List<GrandPrix> = listOf(gp)
         override fun getSeasonCalendarStream(): Flow<Result<List<GrandPrix>>> = emptyFlow()
+        override suspend fun getCurrentSeason(): String = "2026"
         override suspend fun getDriverLeader(): DriverStanding? = null
         override suspend fun getConstructorLeader(): ConstructorStanding? = null
         override suspend fun getLastRaceSummary(forceRefresh: Boolean): Pair<String, List<RaceResult>>? = null

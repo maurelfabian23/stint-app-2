@@ -28,8 +28,12 @@ interface F1Repository {
     suspend fun getDriverLeader(): DriverStanding?
     suspend fun getConstructorLeader(): ConstructorStanding?
     suspend fun getLastRaceSummary(forceRefresh: Boolean = false): Pair<String, List<RaceResult>>?
-    suspend fun getPastRaces(season: String = "2026", forceRefresh: Boolean = false): List<PastRace> = emptyList()
-    suspend fun getPastRace(round: Int, season: String = "2026", forceRefresh: Boolean = false): PastRace? = null
+    /** Season of the current calendar (e.g. "2026"). Derived from the API, never hardcoded. */
+    suspend fun getCurrentSeason(): String
+
+    /** Completed races of [season] (`null` = the current season). */
+    suspend fun getPastRaces(season: String? = null, forceRefresh: Boolean = false): List<PastRace> = emptyList()
+    suspend fun getPastRace(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
 
     suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData
     suspend fun getSessionResults(
