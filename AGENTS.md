@@ -29,7 +29,11 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :core:database           -> Base de datos SQLite local (StintDatabase, LastRaceSummaryDao, SessionResultsDao).
 :core:network            -> Cliente Ktor OkHttp, DTOs de Jolpica y OpenF1, F1Repository y LiveTimingRepository.
 :core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
+:core:testing            -> Utilidades de test compartidas (MainDispatcherRule, coroutines-test, turbine). Solo `testImplementation`.
+build-logic/convention  -> Plugins de convención de Gradle (stint.android.application/library/library.compose/feature, stint.kotlin.serialization, stint.jvm.library). Ahí viven compileSdk/minSdk/JVM 17.
 ```
+
+> Los módulos **no** declaran `compileSdk`, `minSdk`, `compileOptions` ni `jvmTarget`: los aplica el plugin de convención (`id("stint.android.library")`, `id("stint.android.feature")`, ...). Para cambiar un nivel de SDK, edita `build-logic/convention/src/main/kotlin/StintBuild.kt`.
 
 ### Reglas de Dependencias
 1. **Los módulos `:feature:*` nunca deben depender unos de otros**. La navegación entre módulos se coordina en `:app`.
