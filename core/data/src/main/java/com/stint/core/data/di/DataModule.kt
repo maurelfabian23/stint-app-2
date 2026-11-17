@@ -1,12 +1,12 @@
-package com.stint.core.network.di
+package com.stint.core.data.di
 
 import com.stint.core.database.StintDatabase
 import com.stint.core.network.client.StintHttpClient
-import com.stint.core.network.repository.F1Repository
-import com.stint.core.network.repository.F1RepositoryImpl
-import com.stint.core.network.repository.IoDispatchedF1Repository
-import com.stint.core.network.repository.LiveTimingRepository
-import com.stint.core.network.repository.LiveTimingRepositoryImpl
+import com.stint.core.data.repository.F1Repository
+import com.stint.core.data.repository.F1RepositoryImpl
+import com.stint.core.data.repository.IoDispatchedF1Repository
+import com.stint.core.data.repository.LiveTimingRepository
+import com.stint.core.data.repository.LiveTimingRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -20,7 +20,7 @@ import javax.inject.Singleton
  */
 @Module
 @InstallIn(SingletonComponent::class)
-object NetworkModule {
+object DataModule {
 
     @Provides
     @Singleton

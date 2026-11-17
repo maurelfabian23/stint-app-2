@@ -8,15 +8,15 @@ import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
+import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.RaceResult
 import com.stint.core.model.RealtimeConnectionState
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
-import com.stint.core.network.dto.OpenF1SessionDto
-import com.stint.core.network.repository.F1Repository
-import com.stint.core.network.repository.LiveTimingRepository
+import com.stint.core.data.repository.F1Repository
+import com.stint.core.data.repository.LiveTimingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -100,7 +100,7 @@ class LiveTimingViewModelRegressionTest {
         override suspend fun getSessionResults(sessionKey: Long): List<SessionResultRow> = emptyList()
         override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? = null
         override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> = emptyList()
-        override suspend fun getLatestOpenF1Session(): OpenF1SessionDto? = null
+        override suspend fun getLatestSession(): LiveSessionInfo? = null
     }
 
     private inner class FakeLive(

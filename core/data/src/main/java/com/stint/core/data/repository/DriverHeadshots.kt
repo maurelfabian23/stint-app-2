@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 /**
  * Registry of official driver portrait headshot URLs for the Formula 1 championship.

@@ -8,6 +8,7 @@ import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
+import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.RaceResult
 import com.stint.core.model.SectorColor
@@ -16,10 +17,9 @@ import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
-import com.stint.core.network.dto.OpenF1SessionDto
 import com.stint.core.model.RealtimeConnectionState
-import com.stint.core.network.repository.F1Repository
-import com.stint.core.network.repository.LiveTimingRepository
+import com.stint.core.data.repository.F1Repository
+import com.stint.core.data.repository.LiveTimingRepository
 import com.stint.feature.livetiming.component.getCircuitTechnicalSpecs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -140,21 +140,14 @@ class LiveTimingViewModelTest {
             )
         }
 
-        override suspend fun getLatestOpenF1Session(): OpenF1SessionDto {
-            return OpenF1SessionDto(
-                session_key = 9642L,
-                session_name = "Race",
-                session_type = "Race",
-                date_start = "2026-03-29T14:00:00Z",
-                date_end = "2026-03-29T16:00:00Z",
-                meeting_key = 1250L,
-                circuit_key = 10L,
-                circuit_short_name = "Melbourne",
-                country_code = "AUS",
-                country_name = "Australia",
-                location = "Albert Park",
-                year = 2026,
-                is_cancelled = false
+        override suspend fun getLatestSession(): LiveSessionInfo {
+            return LiveSessionInfo(
+                sessionKey = 9642L,
+                name = "Race",
+                type = "Race",
+                dateStart = "2026-03-29T14:00:00Z",
+                dateEnd = "2026-03-29T16:00:00Z",
+                isCancelled = false
             )
         }
     }

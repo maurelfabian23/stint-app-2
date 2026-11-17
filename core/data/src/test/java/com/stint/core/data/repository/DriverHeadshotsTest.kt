@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

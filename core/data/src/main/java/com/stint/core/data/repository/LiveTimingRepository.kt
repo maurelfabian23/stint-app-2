@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 import com.stint.core.model.CarTelemetry
 import com.stint.core.model.GrandPrix

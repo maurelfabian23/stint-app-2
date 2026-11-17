@@ -1,4 +1,4 @@
-package com.stint.core.network.repository
+package com.stint.core.data.repository
 
 import com.stint.core.common.coroutines.suspendRunCatching
 import kotlinx.coroutines.CancellationException
@@ -15,6 +15,7 @@ import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
+import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceControlEvent
@@ -684,13 +685,13 @@ class F1RepositoryImpl internal constructor(
         )
     }
 
-    override suspend fun getLatestOpenF1Session(): OpenF1SessionDto? {
+    override suspend fun getLatestSession(): LiveSessionInfo? {
         // Network errors propagate: callers decide how to present "could not load" (never a made-up session).
         val sessions: List<OpenF1SessionDto> = client.get("https://api.openf1.org/v1/sessions?session_key=latest").body()
-        return sessions.firstOrNull()
+        return sessions.firstOrNull()?.toDomain()
     }
 
-    override suspend fun getOpenF1Sessions(countryName: String?, year: Int?): List<OpenF1SessionDto> {
+    override suspend fun getSessions(countryName: String?, year: Int?): List<LiveSessionInfo> {
         return try {
             val url = buildString {
                 append("https://api.openf1.org/v1/sessions")
@@ -706,21 +707,21 @@ class F1RepositoryImpl internal constructor(
                     append(params.joinToString("&"))
                 }
             }
-            client.get(url).body()
+            client.get(url).body<List<OpenF1SessionDto>>().map { it.toDomain() }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             emptyList()
         }
     }
 
-    override suspend fun getOpenF1Positions(sessionKey: Long): List<OpenF1PositionDto> {
-        return try {
-            client.get("https://api.openf1.org/v1/position?session_key=$sessionKey").body()
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            emptyList()
-        }
-    }
+    private fun OpenF1SessionDto.toDomain() = LiveSessionInfo(
+        sessionKey = session_key,
+        name = session_name,
+        type = session_type,
+        dateStart = date_start,
+        dateEnd = date_end,
+        isCancelled = is_cancelled
+    )
 
     /**
      * Live data for [sessionKey] (or the latest session when `<= 0`).
@@ -730,7 +731,7 @@ class F1RepositoryImpl internal constructor(
      */
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {
         val effectiveKey = if (sessionKey <= 0L) {
-            getLatestOpenF1Session()?.session_key
+            getLatestSession()?.sessionKey
                 ?: throw IllegalStateException("OpenF1 has no session available")
         } else sessionKey
         return fetchLiveSessionDataFromNetwork(effectiveKey)
@@ -829,7 +830,7 @@ class F1RepositoryImpl internal constructor(
 
     /** Latest car telemetry sample, or `null` when OpenF1 has none for this driver/session. */
     override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? {
-        val effectiveKey = if (sessionKey <= 0L) getLatestOpenF1Session()?.session_key ?: return null else sessionKey
+        val effectiveKey = if (sessionKey <= 0L) getLatestSession()?.sessionKey ?: return null else sessionKey
         // Only the most recent samples: the unfiltered endpoint returns the whole session (MBs).
         val carData: List<OpenF1CarDataDto> = client
             .get("https://api.openf1.org/v1/car_data?session_key=$effectiveKey&driver_number=$driverNumber")
@@ -849,7 +850,7 @@ class F1RepositoryImpl internal constructor(
     /** Real team radio clips only; empty when there are none or the API is unavailable. */
     override suspend fun getDriverRadios(sessionKey: Long, driverNumber: Int): List<TeamRadioClip> {
         val effectiveKey = if (sessionKey <= 0L) {
-            suspendRunCatching { getLatestOpenF1Session()?.session_key }.getOrNull() ?: return emptyList()
+            suspendRunCatching { getLatestSession()?.sessionKey }.getOrNull() ?: return emptyList()
         } else sessionKey
         val clips: List<OpenF1TeamRadioDto> = suspendRunCatching {
             client.get("https://api.openf1.org/v1/team_radio?session_key=$effectiveKey&driver_number=$driverNumber").body<List<OpenF1TeamRadioDto>>()

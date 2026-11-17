@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
-import com.stint.core.network.repository.F1Repository
+import com.stint.core.data.repository.F1Repository
 import com.stint.feature.calendar.util.CalendarDateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
