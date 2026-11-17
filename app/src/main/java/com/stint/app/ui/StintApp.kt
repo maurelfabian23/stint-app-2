@@ -98,7 +98,10 @@ fun StintApp(
         ) { page ->
             when (destinations[page]) {
                 StintDestination.HOME -> HomeRoute(modifier = Modifier.fillMaxSize())
-                StintDestination.LIVE -> LiveTimingScreen(modifier = Modifier.fillMaxSize())
+                StintDestination.LIVE -> LiveTimingScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    isPageVisible = pagerState.currentPage == page
+                )
                 StintDestination.CALENDAR -> CalendarScreen(modifier = Modifier.fillMaxSize())
                 StintDestination.STANDINGS -> StandingsScreen(modifier = Modifier.fillMaxSize())
             }

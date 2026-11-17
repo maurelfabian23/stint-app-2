@@ -66,8 +66,8 @@ class CalendarViewModel(
                     val racesDeferred = async { repository.getSeasonCalendar(forceRefresh = isRefresh) }
                     val pastRacesDeferred = async { repository.getPastRaces("2026", forceRefresh = isRefresh) }
 
-                    val races = try { racesDeferred.await() } catch (e: Exception) { emptyList() }
-                    val pastRacesList = try { pastRacesDeferred.await() } catch (e: Exception) { emptyList() }
+                    val races = try { racesDeferred.await() } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+                    val pastRacesList = try { pastRacesDeferred.await() } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
                     val pastRacesMap = pastRacesList.associateBy { it.round }
 
                     allSeasonRaces = races

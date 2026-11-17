@@ -1,5 +1,6 @@
 package com.stint.core.network.datasource
 
+import kotlinx.coroutines.CancellationException
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -64,6 +65,7 @@ class FirestorePastRacesDataSource(
             }
             races
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             cache[season] ?: emptyList()
         }
     }
@@ -90,6 +92,7 @@ class FirestorePastRacesDataSource(
                 if (fallbackDoc.exists()) parseDocument(fallbackDoc) else null
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }
@@ -186,6 +189,7 @@ class FirestorePastRacesDataSource(
                 fastestLapTime = fastestLapTime
             )
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }

@@ -8,6 +8,7 @@ import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
 import com.stint.core.network.client.StintHttpClient
+import com.stint.core.network.client.StintNetworkConfig
 import com.stint.core.network.dto.RelayLiveSessionDto
 import com.stint.core.network.dto.toDomain
 import io.ktor.client.HttpClient
@@ -24,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,9 +44,24 @@ import java.util.concurrent.atomic.AtomicBoolean
 class LiveTimingRepositoryImpl(
     private val client: HttpClient = StintHttpClient.client,
     private val fallbackRepository: F1Repository = F1Repository.create(),
-    private val primaryWsUrl: String = "wss://f1-live-timing.onrender.com/api/live-stream",
-    private val localWsUrl: String = "ws://10.0.2.2:3000/api/live-stream",
-    private val primaryRestUrl: String = "https://f1-live-timing.onrender.com/api/live-timing"
+    /**
+     * Optional production relay (WebSocket). `null` disables it. The previous default host
+     * (f1-live-timing.onrender.com) answers 404 on every path, so it is no longer used.
+     */
+    private val relayWsUrl: String? = StintNetworkConfig.relayWsUrl,
+    /** Optional production relay (REST snapshot). `null` disables it. */
+    private val relayRestUrl: String? = StintNetworkConfig.relayRestUrl,
+    /** Cleartext dev relays (emulator/localhost). Only honoured by debuggable builds. */
+    private val localWsUrls: List<String> = if (StintNetworkConfig.allowLocalRelay) {
+        listOf("ws://10.0.2.2:3000/api/live-stream", "ws://localhost:3000/api/live-stream")
+    } else {
+        emptyList()
+    },
+    private val localRestUrls: List<String> = if (StintNetworkConfig.allowLocalRelay) {
+        listOf("http://10.0.2.2:3000/api/standings", "http://localhost:3000/api/standings")
+    } else {
+        emptyList()
+    }
 ) : LiveTimingRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -84,6 +101,7 @@ class LiveTimingRepositoryImpl(
                     _liveSessionData.value = initialSnapshot
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Handled gracefully by fallback
             }
         }
@@ -92,11 +110,14 @@ class LiveTimingRepositoryImpl(
         streamingJob = scope.launch {
             var backoffDelayMs = 1000L
             val maxBackoffDelayMs = 15000L
-            val wsCandidates = listOfNotNull(
-                primaryWsUrl.takeUnless { it.contains("onrender.com") },
-                localWsUrl,
-                "ws://localhost:3000/api/live-stream"
-            )
+            val wsCandidates = listOfNotNull(relayWsUrl) + localWsUrls
+
+            if (wsCandidates.isEmpty()) {
+                // No relay configured: there is nothing to reconnect to. The initial REST/OpenF1
+                // snapshot (see above) is all this session gets; don't spin a pointless backoff loop.
+                _connectionState.value = RealtimeConnectionState.DISCONNECTED
+                return@launch
+            }
 
             while (isActive && isRunning.get()) {
                 _connectionState.value = if (backoffDelayMs > 1000L) {
@@ -130,6 +151,7 @@ class LiveTimingRepositoryImpl(
                                             _liveSessionData.value = domainData
                                         }
                                     } catch (e: Exception) {
+                                        if (e is CancellationException) throw e
                                         // Ignore partial or unparseable heartbeat frames
                                     }
                                 }
@@ -139,6 +161,7 @@ class LiveTimingRepositoryImpl(
                         // Job was cancelled externally
                         break
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         // Connection failed or disconnected, try next candidate or enter backoff
                     } finally {
                         watchdogJob?.cancel()
@@ -160,6 +183,7 @@ class LiveTimingRepositoryImpl(
                         val fallbackSnapshot = fetchFastRestSnapshot(currentSessionKey)
                         _liveSessionData.value = fallbackSnapshot
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         // Retain existing state
                     }
                 }
@@ -172,13 +196,18 @@ class LiveTimingRepositoryImpl(
         }
     }
 
-    override suspend fun stopRealtimeStreaming() {
+    override fun stopRealtimeStreaming() {
         isRunning.set(false)
         streamingJob?.cancel()
         watchdogJob?.cancel()
         streamingJob = null
         watchdogJob = null
         _connectionState.value = RealtimeConnectionState.DISCONNECTED
+    }
+
+    override fun close() {
+        stopRealtimeStreaming()
+        scope.cancel()
     }
 
     override suspend fun getLiveSessionSnapshot(sessionKey: Long): LiveSessionData {
@@ -189,6 +218,7 @@ class LiveTimingRepositoryImpl(
             _liveSessionData.value = fastSnapshot
             fastSnapshot
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             val fallbackData = fallbackRepository.getLiveSessionData(sessionKey)
             _liveSessionData.value = fallbackData
             fallbackData
@@ -222,11 +252,7 @@ class LiveTimingRepositoryImpl(
     }
 
     private suspend fun fetchFastRestSnapshot(sessionKey: Long): LiveSessionData {
-        val restCandidates = listOfNotNull(
-            primaryRestUrl.takeUnless { it.contains("onrender.com") },
-            "http://10.0.2.2:3000/api/standings",
-            "http://localhost:3000/api/standings"
-        )
+        val restCandidates = listOfNotNull(relayRestUrl) + localRestUrls
 
         for (url in restCandidates) {
             try {
@@ -238,6 +264,7 @@ class LiveTimingRepositoryImpl(
                     return domain
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Try next endpoint
             }
         }
@@ -262,6 +289,7 @@ class LiveTimingRepositoryImpl(
                     try {
                         session.close(CloseReason(CloseReason.Codes.GOING_AWAY, "Watchdog heartbeat timeout"))
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         // Session already closed
                     }
                     break

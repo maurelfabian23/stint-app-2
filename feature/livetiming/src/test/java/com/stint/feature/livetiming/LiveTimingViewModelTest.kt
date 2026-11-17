@@ -277,7 +277,7 @@ class LiveTimingViewModelTest {
             startStreamingCalledWith = sessionKey
         }
 
-        override suspend fun stopRealtimeStreaming() {
+        override fun stopRealtimeStreaming() {
             stopStreamingCalled = true
         }
 

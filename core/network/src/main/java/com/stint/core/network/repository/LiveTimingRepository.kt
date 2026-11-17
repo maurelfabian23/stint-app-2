@@ -33,8 +33,19 @@ interface LiveTimingRepository {
 
     /**
      * Pauses or cancels real-time streaming to conserve battery and bandwidth.
+     *
+     * Deliberately NOT `suspend`: it must be callable from `ViewModel.onCleared()`, where the
+     * ViewModel's own coroutine scope is already cancelled.
      */
-    suspend fun stopRealtimeStreaming()
+    fun stopRealtimeStreaming()
+
+    /**
+     * Stops streaming and releases every resource (coroutine scope, jobs) owned by this repository.
+     * The instance must not be used afterwards.
+     */
+    fun close() {
+        stopRealtimeStreaming()
+    }
 
     /**
      * Fetches an immediate snapshot of the current session data.
