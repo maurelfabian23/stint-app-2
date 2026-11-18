@@ -19,4 +19,8 @@ object StintNetworkConfig {
     /** Production relay REST snapshot URL (`https://…`), or `null` when no relay is available. */
     @Volatile
     var relayRestUrl: String? = null
+
+    /** Directory for the HTTP response cache (set from `Application.onCreate`); `null` disables it. */
+    @Volatile
+    var httpCacheDir: java.io.File? = null
 }

@@ -42,4 +42,23 @@ class TimeUtilsTest {
         val formatted = TimeUtils.formatTime(instant, ZoneId.of("UTC"))
         assertEquals("14:30", formatted)
     }
+
+    @Test
+    fun parseIsoInstant_acceptsZuluAndUtcOffsets_asSentByOpenF1() {
+        val expected = java.time.Instant.parse("2025-04-12T16:00:00Z")
+        assertEquals(expected, TimeUtils.parseIsoInstant("2025-04-12T16:00:00Z"))
+        assertEquals(expected, TimeUtils.parseIsoInstant("2025-04-12T16:00:00+00:00"))
+        assertEquals(expected, TimeUtils.parseIsoInstant("  2025-04-12T18:00:00+02:00 "))
+        assertEquals(
+            java.time.Instant.parse("2025-04-12T16:00:00.123456Z"),
+            TimeUtils.parseIsoInstant("2025-04-12T16:00:00.123456+00:00")
+        )
+    }
+
+    @Test
+    fun parseIsoInstant_rejectsGarbage() {
+        assertNull(TimeUtils.parseIsoInstant(null))
+        assertNull(TimeUtils.parseIsoInstant(""))
+        assertNull(TimeUtils.parseIsoInstant("not a date"))
+    }
 }

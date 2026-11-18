@@ -18,8 +18,21 @@ internal fun parseLapSeconds(time: String?): Double? {
     return total
 }
 
+/** One driver's qualifying outcome, whatever the data source: official position + best lap per session. */
+internal data class QualifyingEntry(
+    val position: Int,
+    val driverNumber: Int,
+    val code: String,
+    val driverName: String,
+    val constructorId: String,
+    val constructorName: String,
+    val q1: String?,
+    val q2: String?,
+    val q3: String?
+)
+
 /**
- * Maps official Jolpica qualifying results to classification rows.
+ * Turns qualifying entries into classification rows (shared by Jolpica and OpenF1).
  *
  * The classification order is the official FIA one (`position`), never recomputed from lap times:
  * Q3 times decide P1-P10, Q2 times P11-P15/16 and Q1 times the rest, so a quick Q2 lap can be
@@ -29,61 +42,75 @@ internal fun parseLapSeconds(time: String?): Double? {
  * measured against the fastest time of that SAME session. Pole shows its lap time. This keeps the
  * column in one format and prevents negative or meaningless gaps (e.g. a Q1 time vs. a Q3 pole).
  */
-internal fun mapJolpicaQualifying(items: List<QualifyingResultItemDto>): List<SessionResultRow> {
-    if (items.isEmpty()) return emptyList()
+internal fun buildQualifyingRows(entries: List<QualifyingEntry>): List<SessionResultRow> {
+    if (entries.isEmpty()) return emptyList()
 
-    fun lastPhase(item: QualifyingResultItemDto): Int = when {
-        !item.Q3.isNullOrBlank() -> 3
-        !item.Q2.isNullOrBlank() -> 2
-        !item.Q1.isNullOrBlank() -> 1
+    fun lastPhase(e: QualifyingEntry): Int = when {
+        !e.q3.isNullOrBlank() -> 3
+        !e.q2.isNullOrBlank() -> 2
+        !e.q1.isNullOrBlank() -> 1
         else -> 0
     }
 
-    fun lastTime(item: QualifyingResultItemDto): String? = when (lastPhase(item)) {
-        3 -> item.Q3
-        2 -> item.Q2
-        1 -> item.Q1
+    fun lastTime(e: QualifyingEntry): String? = when (lastPhase(e)) {
+        3 -> e.q3
+        2 -> e.q2
+        1 -> e.q1
         else -> null
     }?.takeIf { it.isNotBlank() }
 
-    val fastestByPhase: Map<Int, Double> = items
-        .mapNotNull { item ->
-            parseLapSeconds(lastTime(item))?.let { seconds -> lastPhase(item) to seconds }
-        }
+    val fastestByPhase: Map<Int, Double> = entries
+        .mapNotNull { e -> parseLapSeconds(lastTime(e))?.let { seconds -> lastPhase(e) to seconds } }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, times) -> times.min() }
 
-    return items
-        .mapIndexed { index, item -> (item.position?.toIntOrNull() ?: (index + 1)) to item }
-        .sortedBy { it.first }
-        .map { (position, item) ->
-            val phase = lastPhase(item)
-            val bestLap = lastTime(item)
+    return entries
+        .sortedBy { it.position }
+        .map { e ->
+            val phase = lastPhase(e)
+            val bestLap = lastTime(e)
             val seconds = parseLapSeconds(bestLap)
             val fastest = fastestByPhase[phase]
 
             val timeOrGap = when {
                 bestLap == null -> "SIN TIEMPO"
-                position == 1 -> bestLap
+                e.position == 1 -> bestLap
                 seconds != null && fastest != null ->
                     String.format(Locale.US, "+%.3fs", (seconds - fastest).coerceAtLeast(0.0))
                 else -> bestLap
             }
 
             SessionResultRow(
-                position = position,
-                driverNumber = item.number?.toIntOrNull()
-                    ?: item.Driver?.permanentNumber?.toIntOrNull()
-                    ?: position,
-                code = item.Driver?.code ?: item.Driver?.familyName?.take(3)?.uppercase() ?: "DRV",
-                driverName = "${item.Driver?.givenName.orEmpty()} ${item.Driver?.familyName.orEmpty()}".trim(),
-                constructorId = item.Constructor?.constructorId.orEmpty(),
-                constructorName = item.Constructor?.name.orEmpty(),
+                position = e.position,
+                driverNumber = e.driverNumber,
+                code = e.code,
+                driverName = e.driverName,
+                constructorId = e.constructorId,
+                constructorName = e.constructorName,
                 timeOrGap = timeOrGap,
                 bestLapTime = bestLap,
-                // The qualifying API provides neither lap count nor tyres: 0 = unknown, null = unknown.
+                // The qualifying APIs provide neither lap count nor tyres: 0 = unknown, null = unknown.
                 laps = 0,
                 tyreCompound = null
             )
         }
 }
+
+/** Maps official Jolpica qualifying results (Q1/Q2/Q3 strings per driver) to classification rows. */
+internal fun mapJolpicaQualifying(items: List<QualifyingResultItemDto>): List<SessionResultRow> =
+    buildQualifyingRows(
+        items.mapIndexed { index, item ->
+            val position = item.position?.toIntOrNull() ?: (index + 1)
+            QualifyingEntry(
+                position = position,
+                driverNumber = item.number?.toIntOrNull() ?: item.Driver?.permanentNumber?.toIntOrNull() ?: position,
+                code = item.Driver?.code ?: item.Driver?.familyName?.take(3)?.uppercase() ?: "DRV",
+                driverName = "${item.Driver?.givenName.orEmpty()} ${item.Driver?.familyName.orEmpty()}".trim(),
+                constructorId = item.Constructor?.constructorId.orEmpty(),
+                constructorName = item.Constructor?.name.orEmpty(),
+                q1 = item.Q1?.takeIf { it.isNotBlank() },
+                q2 = item.Q2?.takeIf { it.isNotBlank() },
+                q3 = item.Q3?.takeIf { it.isNotBlank() }
+            )
+        }
+    )

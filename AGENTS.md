@@ -28,7 +28,6 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
 :core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las APIs de :core:network con la caché de :core:database, mapean DTO -> dominio y deciden fallbacks. **No usa Ktor.** Inyección en DataModule.
-:core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las APIs de :core:network con la caché de :core:database, mapean DTO -> dominio y deciden fallbacks. **No usa Ktor.** Inyección en DataModule.
 :core:network           -> Solo acceso remoto: cliente Ktor, APIs de transporte (JolpicaApi, OpenF1Api, RelayApi), DTOs y la fuente de Firestore. Devuelven DTOs crudos y lanzan en error; sin caché, sin base de datos ni UI. Inyección en NetworkModule.
 :core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
 :core:testing            -> Utilidades de test compartidas (MainDispatcherRule, coroutines-test, turbine). Solo `testImplementation`.
@@ -102,10 +101,19 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
   * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
 
+### 4.1.1 Límites, reintentos y errores tipados (regla)
+* **Límites reales**: Jolpica permite **4 peticiones/s (ráfaga) y 500/hora** y responde `429`; OpenF1 no documenta límites, pero el histórico (desde 2023) es gratuito y los **datos en tiempo real requieren suscripción de pago**, así que durante una sesión en directo puede responder `401/403`.
+* Toda llamada pasa por `RateLimiter` (Jolpica 300 ms, OpenF1 350 ms entre peticiones): las ráfagas se encolan, no se pierden. No lances peticiones en paralelo "a pelo" desde un repositorio.
+* El cliente (`StintHttpClient.configure`) usa `expectSuccess`: un estado no-2xx lanza `ApiException` (`RateLimited(retryAfterSeconds)`, `AccessDenied`, `NotFound`, `ServerError`, `Unexpected`), que es una `IOException`. Reintenta 429/5xx/errores de E/S con backoff exponencial (2 reintentos) y respeta `Retry-After` **solo si es ≤ 10 s**; uno mayor se muestra como `RateLimited`, no se espera dentro de la petición.
+* Las consultas se construyen con `parameter()` de Ktor, nunca concatenando cadenas. Los filtros de OpenF1 `date>`/`date<` están soportados (probado) y evitan descargar sesiones enteras (p. ej. telemetría: ventana de 10 s ≈ 35 filas frente a ~19.000).
+* Una petición que dos pantallas piden a la vez (poles, headshots) se hace **una sola vez** (`Mutex` + caché).
+* Las fechas de OpenF1 llegan como `+00:00`: usa siempre `TimeUtils.parseIsoInstant` (tolera desfases), nunca `Instant.parse` directo.
+
 ### 4.2 OpenF1 API (sin datos sintéticos)
 * Base URL: `https://api.openf1.org/v1/`
 * Endpoints clave:
   * `/drivers?session_key=...`, `/position?session_key=...` y `/laps?session_key=...`: Datos de pilotos, posiciones oficiales y tiempos de vueltas.
+  * **Clasificación vía OpenF1 (Sprint Shootout o sin datos de Jolpica)**: las ventanas de Q1/Q2/Q3 salen de `race_control` (`qualifying_phase` 1/2/3 con "SESSION STARTED" → "SESSION FINISHED"; una fase con bandera roja abarca varios inicios). Una vuelta pertenece a la parte en la que **empezó**; se descartan vueltas de salida de boxes y las **anuladas** por los comisarios (mensajes `CAR n (XXX) TIME m:ss.mmm DELETED` / `LAP DELETED … LAP k`). El gap se mide contra el mejor tiempo **de la misma parte**.
   * **Reglas de ordenamiento**:
     * En **Prácticas Libres** (FP1, FP2, FP3), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
     * En **Clasificación y Sprint Shootout**, las posiciones se determinan por el **ordenamiento oficial FIA** obtenido de `/position` (o `QualifyingResults` en Jolpica). Esto asegura que los tiempos de Q3 determinen el Top 10, los de Q2 el P11–P16 y los de Q1 el P17–P22 (evitando que una vuelta más rápida en Q2 coloque erróneamente a un piloto por delante de los tiempos de Q3).
