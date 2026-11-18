@@ -1,5 +1,7 @@
 package com.stint.feature.home.component
 
+import com.stint.feature.home.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,7 @@ fun DriverLeaderCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "LÍDER PILOTOS",
+                        text = stringResource(R.string.home_leader_drivers),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
@@ -146,7 +148,7 @@ fun DriverLeaderCard(
                     )
                 )
                 Text(
-                    text = "${leader?.wins ?: 0} vict.",
+                    text = stringResource(R.string.home_wins_short, leader?.wins ?: 0),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -198,7 +200,7 @@ fun ConstructorLeaderCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "CONSTRUCTORES",
+                        text = stringResource(R.string.home_leader_constructors),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
@@ -253,7 +255,7 @@ fun ConstructorLeaderCard(
                     )
                 )
                 Text(
-                    text = "${leader?.wins ?: 0} vict.",
+                    text = stringResource(R.string.home_wins_short, leader?.wins ?: 0),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

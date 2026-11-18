@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_loading">Loading the F1 paddock...</string>
+    <string name="home_championship_overview">CHAMPIONSHIP OVERVIEW</string>
+    <string name="home_on_track">ON TRACK</string>
+    <string name="home_last_gp_winner">LAST GP WINNER</string>
+    <string name="home_last_gp_podium">LAST GP PODIUM</string>
+    <string name="home_leader_drivers">DRIVERS\' LEADER</string>
+    <string name="home_leader_constructors">CONSTRUCTORS</string>
+    <string name="home_wins_short">%1$d wins</string>
+</resources>

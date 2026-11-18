@@ -1,5 +1,7 @@
 package com.stint.feature.home.component
 
+import com.stint.feature.home.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -113,7 +115,7 @@ fun NextGpHeroCard(
                     }
 
                     if (isGpLive) {
-                        LiveBadge(text = "EN PISTA")
+                        LiveBadge(text = stringResource(R.string.home_on_track))
                     } else {
                         SessionBadge(
                             name = grandPrix.season,

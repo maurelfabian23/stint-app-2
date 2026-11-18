@@ -1,5 +1,7 @@
 package com.stint.feature.standings
 
+import com.stint.feature.standings.R
+import androidx.compose.ui.res.stringResource
 import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.component.RefreshErrorSnackbar
 import androidx.compose.runtime.remember
@@ -96,7 +98,7 @@ fun StandingsContent(
             TopAppBar(
                 title = {
                     Text(
-                        text = "CLASIFICACIONES",
+                        text = stringResource(R.string.standings_title),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -107,7 +109,7 @@ fun StandingsContent(
                     IconButton(onClick = onRefresh) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refrescar clasificaciones",
+                            contentDescription = stringResource(R.string.standings_refresh),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -158,7 +160,7 @@ fun StandingsContent(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "Error de conexión",
+                                text = stringResource(R.string.standings_error_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -170,7 +172,7 @@ fun StandingsContent(
                             )
                             Spacer(modifier = Modifier.height(20.dp))
                             Button(onClick = onRefresh) {
-                                Text("Reintentar")
+                                Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
                             }
                         }
                     }
@@ -200,7 +202,7 @@ fun StandingsContent(
                                     onClick = { onTabSelected(tab) },
                                     text = {
                                         Text(
-                                            text = tab.title,
+                                            text = stringResource(tab.titleRes),
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                                 letterSpacing = 0.5.sp
@@ -235,7 +237,7 @@ fun StandingsContent(
                             when (tab) {
                                 StandingsTab.DRIVERS -> {
                                     if (uiState.drivers.isEmpty()) {
-                                        EmptyStandingsMessage(text = "No hay clasificaciones de pilotos disponibles aún.")
+                                        EmptyStandingsMessage(text = stringResource(R.string.standings_empty_drivers))
                                     } else {
                                         LazyColumn(
                                             modifier = Modifier.fillMaxSize(),
@@ -256,7 +258,7 @@ fun StandingsContent(
                                 }
                                 StandingsTab.CONSTRUCTORS -> {
                                     if (uiState.constructors.isEmpty()) {
-                                        EmptyStandingsMessage(text = "No hay clasificaciones de equipos disponibles aún.")
+                                        EmptyStandingsMessage(text = stringResource(R.string.standings_empty_constructors))
                                     } else {
                                         LazyColumn(
                                             modifier = Modifier.fillMaxSize(),

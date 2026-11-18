@@ -1,12 +1,13 @@
 package com.stint.feature.standings
 
+import androidx.annotation.StringRes
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DataError
 import com.stint.core.model.DriverStanding
 
-enum class StandingsTab(val title: String) {
-    DRIVERS("Pilotos"),
-    CONSTRUCTORS("Equipos")
+enum class StandingsTab(@StringRes val titleRes: Int) {
+    DRIVERS(R.string.standings_tab_drivers),
+    CONSTRUCTORS(R.string.standings_tab_constructors)
 }
 
 sealed interface StandingsUiState {

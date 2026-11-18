@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="standings_title">CLASIFICACIONES</string>
+    <string name="standings_refresh">Refrescar clasificaciones</string>
+    <string name="standings_error_title">Error de conexión</string>
+    <string name="standings_tab_drivers">Pilotos</string>
+    <string name="standings_tab_constructors">Equipos</string>
+    <string name="standings_empty_drivers">No hay clasificaciones de pilotos disponibles aún.</string>
+    <string name="standings_empty_constructors">No hay clasificaciones de equipos disponibles aún.</string>
+    <string name="standings_constructor_crest">%1$s — escudo oficial</string>
+    <string name="standings_wins_label">Victorias</string>
+    <string name="standings_poles_label">Pole positions</string>
+    <plurals name="standings_wins_count">
+        <item quantity="one">%1$d victoria</item>
+        <item quantity="other">%1$d victorias</item>
+    </plurals>
+    <plurals name="standings_poles_count">
+        <item quantity="one">%1$d pole position</item>
+        <item quantity="other">%1$d pole positions</item>
+    </plurals>
+</resources>

@@ -1,5 +1,8 @@
 package com.stint.feature.standings.component
 
+import com.stint.feature.standings.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -250,13 +253,13 @@ fun DriverStandingCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = "Victorias",
+                        contentDescription = stringResource(R.string.standings_wins_label),
                         modifier = Modifier.size(13.dp),
                         tint = F1GoldAccent
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${driver.wins} ${if (driver.wins == 1) "victoria" else "victorias"}",
+                        text = pluralStringResource(R.plurals.standings_wins_count, driver.wins, driver.wins),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp
@@ -272,13 +275,13 @@ fun DriverStandingCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Default.Timer,
-                        contentDescription = "Pole positions",
+                        contentDescription = stringResource(R.string.standings_poles_label),
                         modifier = Modifier.size(13.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${driver.poles} ${if (driver.poles == 1) "pole position" else "pole positions"}",
+                        text = pluralStringResource(R.plurals.standings_poles_count, driver.poles, driver.poles),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp
