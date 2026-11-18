@@ -1,5 +1,7 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -368,7 +370,7 @@ fun CircuitMapView(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "RADAR EN VIVO 2D - FORMULA 1",
+                    text = stringResource(R.string.livetiming_map_title),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFlexFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -391,12 +393,12 @@ fun CircuitMapView(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Navigation,
-                        contentDescription = "Sentido de carrera",
+                        contentDescription = stringResource(R.string.livetiming_map_direction),
                         tint = DrsZoneGlow,
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = if (circuitLayout.isClockwise) "SENTIDO HORARIO" else "SENTIDO ANTIHORARIO",
+                        text = stringResource(if (circuitLayout.isClockwise) R.string.livetiming_map_clockwise else R.string.livetiming_map_counterclockwise),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -557,7 +559,7 @@ private fun SelectedDriverHudCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Cerrar",
+                    contentDescription = stringResource(R.string.livetiming_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp)
                 )
