@@ -1,5 +1,7 @@
 package com.stint.app.navigation
 
+import com.stint.app.R
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -12,27 +14,27 @@ import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class StintDestination(
-    val title: String,
+    @StringRes val titleRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
     HOME(
-        title = "Inicio",
+        titleRes = R.string.nav_home,
         selectedIcon = Icons.Filled.Home,
         unselectedIcon = Icons.Outlined.Home
     ),
     LIVE(
-        title = "En vivo",
+        titleRes = R.string.nav_live,
         selectedIcon = Icons.Filled.Radio,
         unselectedIcon = Icons.Outlined.Radio
     ),
     CALENDAR(
-        title = "Calendario",
+        titleRes = R.string.nav_calendar,
         selectedIcon = Icons.Filled.DateRange,
         unselectedIcon = Icons.Outlined.DateRange
     ),
     STANDINGS(
-        title = "Clasificación",
+        titleRes = R.string.nav_standings,
         selectedIcon = Icons.Filled.EmojiEvents,
         unselectedIcon = Icons.Outlined.EmojiEvents
     )

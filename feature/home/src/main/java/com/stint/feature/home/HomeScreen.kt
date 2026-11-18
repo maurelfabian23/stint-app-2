@@ -1,5 +1,7 @@
 package com.stint.feature.home
 
+import com.stint.feature.home.R
+import androidx.compose.ui.res.stringResource
 import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.component.RefreshErrorSnackbar
 import androidx.compose.runtime.remember
@@ -123,7 +125,7 @@ fun HomeScreen(
                     IconButton(onClick = onRefresh) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Actualizar",
+                            contentDescription = stringResource(com.stint.core.designsystem.R.string.action_refresh),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -157,7 +159,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Cargando paddock de F1...",
+                            text = stringResource(R.string.home_loading),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -188,7 +190,7 @@ fun HomeScreen(
                             onClick = onRefresh,
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Reintentar")
+                            Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
                         }
                     }
                 }
@@ -214,7 +216,7 @@ fun HomeScreen(
                         // Sección Encabezado
                         item {
                             Text(
-                                text = "PANORAMA DEL CAMPEONATO",
+                                text = stringResource(R.string.home_championship_overview),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp

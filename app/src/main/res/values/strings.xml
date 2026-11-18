@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Stint</string>
+
+    <!-- Bottom navigation / rail -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_live">En vivo</string>
+    <string name="nav_calendar">Calendario</string>
+    <string name="nav_standings">Clasificación</string>
 </resources>

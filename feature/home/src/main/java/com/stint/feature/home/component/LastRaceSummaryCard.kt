@@ -1,5 +1,7 @@
 package com.stint.feature.home.component
 
+import com.stint.feature.home.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +82,7 @@ fun LastRaceWinnerCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "GANADOR ÚLTIMO GP",
+                        text = stringResource(R.string.home_last_gp_winner),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
@@ -182,7 +184,7 @@ fun LastRacePodiumCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "PODIO ÚLTIMO GP",
+                        text = stringResource(R.string.home_last_gp_podium),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp

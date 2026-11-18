@@ -1,5 +1,6 @@
 package com.stint.app.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,14 +85,14 @@ fun StintApp(
                         )
                         Icon(
                             imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                            contentDescription = destination.title,
+                            contentDescription = stringResource(destination.titleRes),
                             tint = if (isSelected) F1Red else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.scale(iconScale)
                         )
                     },
                     label = {
                         Text(
-                            text = destination.title,
+                            text = stringResource(destination.titleRes),
                             style = MaterialTheme.typography.labelSmall
                         )
                     },

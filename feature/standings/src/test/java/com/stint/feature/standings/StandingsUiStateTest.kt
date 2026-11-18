@@ -11,8 +11,8 @@ class StandingsUiStateTest {
 
     @Test
     fun standingsTab_valuesAndTitles_areCorrect() {
-        assertEquals("Pilotos", StandingsTab.DRIVERS.title)
-        assertEquals("Equipos", StandingsTab.CONSTRUCTORS.title)
+        // Titles are string resources now (localized); the tabs must keep distinct labels.
+        org.junit.Assert.assertNotEquals(StandingsTab.DRIVERS.titleRes, StandingsTab.CONSTRUCTORS.titleRes)
         assertEquals(2, StandingsTab.entries.size)
     }
 
