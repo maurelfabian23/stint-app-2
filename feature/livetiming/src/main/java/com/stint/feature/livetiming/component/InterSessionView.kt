@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
-import com.stint.core.common.timer.CountdownEngine
+import com.stint.core.designsystem.component.rememberCountdown
 import com.stint.core.designsystem.motion.RollingDigitsText
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1CardBorderDark
@@ -79,13 +78,6 @@ fun InterSessionView(
     resultsError: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val countdownFlow = remember(nextSession?.startTime) {
-        CountdownEngine.createCountdownFlow(nextSession?.startTime)
-    }
-    val countdown by countdownFlow.collectAsState(
-        initial = CountdownDisplayData(0, 0, 0, 0, isFinished = false)
-    )
-
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -98,10 +90,7 @@ fun InterSessionView(
 
         // 1. Next Session Countdown Banner
         item {
-            NextSessionBanner(
-                nextSession = nextSession,
-                countdown = countdown
-            )
+            NextSessionBanner(nextSession = nextSession)
         }
 
         // 2. Session Selector Filter Chips
@@ -177,7 +166,7 @@ fun InterSessionView(
             }
 
             // Results Rows
-            items(selectedSessionResults, key = { "${it.position}_${it.driverNumber}" }) { row ->
+            items(selectedSessionResults, key = { "${it.driverNumber}_${it.code}" }) { row ->
                 SessionResultRowItem(row = row)
             }
         }
@@ -194,9 +183,10 @@ fun InterSessionView(
 @Composable
 private fun NextSessionBanner(
     nextSession: Session?,
-    countdown: CountdownDisplayData,
     modifier: Modifier = Modifier
 ) {
+    // Read here, not in InterSessionView: only this banner recomposes every second.
+    val countdown by rememberCountdown(nextSession?.startTime)
     Card(
         modifier = modifier
             .fillMaxWidth()

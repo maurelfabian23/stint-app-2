@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stint.core.common.time.CountdownDisplayData
+import java.time.Instant
 import com.stint.core.designsystem.component.LiveBadge
 import com.stint.core.designsystem.component.SessionBadge
 import com.stint.core.designsystem.motion.expressiveBounceClickable
@@ -44,7 +44,8 @@ import com.stint.core.model.Session
 fun NextGpHeroCard(
     grandPrix: GrandPrix?,
     activeOrNextSession: Session?,
-    countdown: CountdownDisplayData,
+    /** Moment the countdown runs to (next session start, or the end of the live one). */
+    targetTime: Instant?,
     isGpLive: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -199,7 +200,7 @@ fun NextGpHeroCard(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Digital Countdown Blocks
-                        CountdownDisplay(countdown = countdown)
+                        LiveCountdownDisplay(targetTime = targetTime)
                     }
                 }
             }

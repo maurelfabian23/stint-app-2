@@ -17,8 +17,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
 import com.stint.core.common.time.CountdownDisplayData
+import com.stint.core.designsystem.component.rememberCountdown
+import java.time.Instant
 import com.stint.core.designsystem.motion.RollingDigitsText
+
+/**
+ * Countdown blocks that tick on their own. The per-second state is read HERE, so only these four
+ * digit blocks recompose each second, not the card or the list that contains them.
+ */
+@Composable
+fun LiveCountdownDisplay(targetTime: Instant?, modifier: Modifier = Modifier) {
+    val countdown by rememberCountdown(targetTime)
+    CountdownDisplay(countdown = countdown, modifier = modifier)
+}
 
 @Composable
 fun CountdownDisplay(

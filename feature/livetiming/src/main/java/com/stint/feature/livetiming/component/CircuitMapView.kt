@@ -108,9 +108,10 @@ fun CircuitMapView(
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
-    // Pulsing animation for the selected driver ring
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse_transition")
-    val pulseScale by infiniteTransition.animateFloat(
+    // Pulsing ring of the selected driver. It only exists while a driver is selected: an infinite
+    // animation with nothing to pulse would still invalidate (redraw) the whole map every frame.
+    val infiniteTransition = if (selectedDriverNumber != null) rememberInfiniteTransition(label = "pulse_transition") else null
+    val pulseScaleState = infiniteTransition?.animateFloat(
         initialValue = 1.0f,
         targetValue = 1.65f,
         animationSpec = infiniteRepeatable(
@@ -119,7 +120,7 @@ fun CircuitMapView(
         ),
         label = "pulse_scale"
     )
-    val pulseAlpha by infiniteTransition.animateFloat(
+    val pulseAlphaState = infiniteTransition?.animateFloat(
         initialValue = 0.85f,
         targetValue = 0.0f,
         animationSpec = infiniteRepeatable(
@@ -193,7 +194,9 @@ fun CircuitMapView(
             }
 
             // Smooth animated pixel positions for each driver using animateFloatAsState for X and Y
-            val animatedPositionStates = mutableMapOf<Int, Pair<State<Float>, State<Float>>>()
+            // remember: a new map on every recomposition would also restart the tap detector below
+            // (it is keyed on this map) and drop the gesture in progress.
+            val animatedPositionStates = remember { mutableMapOf<Int, Pair<State<Float>, State<Float>>>() }
 
             drivers.forEach { driver ->
                 key(driver.driverNumber) {
@@ -338,8 +341,8 @@ fun CircuitMapView(
                         teamColor = teamColor,
                         isLeader = isLeader,
                         isSelected = isSelected,
-                        pulseScale = pulseScale,
-                        pulseAlpha = pulseAlpha,
+                        pulseScale = pulseScaleState?.value ?: 1f,
+                        pulseAlpha = pulseAlphaState?.value ?: 0f,
                         textMeasurer = textMeasurer
                     )
                 }

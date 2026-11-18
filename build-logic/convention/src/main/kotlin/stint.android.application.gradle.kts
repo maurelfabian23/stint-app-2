@@ -1,10 +1,15 @@
 import com.android.build.api.dsl.ApplicationExtension
+import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 
 // AGP 9 has built-in Kotlin support: the `org.jetbrains.kotlin.android` plugin must NOT be applied.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.gms.google-services")
+}
+
+extensions.configure<ComposeCompilerGradlePluginExtension> {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability.conf"))
 }
 
 extensions.configure<ApplicationExtension> {

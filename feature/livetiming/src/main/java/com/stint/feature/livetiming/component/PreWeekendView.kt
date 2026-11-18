@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,7 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
-import com.stint.core.common.timer.CountdownEngine
+import com.stint.core.designsystem.component.rememberCountdown
 import com.stint.core.designsystem.motion.RollingDigitsText
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1CardBorderDark
@@ -75,13 +74,6 @@ fun PreWeekendView(
     modifier: Modifier = Modifier,
     circuitSpecs: com.stint.core.model.CircuitSpecs? = null
 ) {
-    val countdownFlow = remember(nextSession.startTime) {
-        CountdownEngine.createCountdownFlow(nextSession.startTime)
-    }
-    val countdown by countdownFlow.collectAsState(
-        initial = CountdownDisplayData(0, 0, 0, 0, isFinished = false)
-    )
-
     val specs = remember(grandPrix.circuitId, circuitSpecs) {
         circuitSpecs ?: getCircuitTechnicalSpecs(grandPrix.circuitId)
     }
@@ -106,10 +98,7 @@ fun PreWeekendView(
 
         // 2. Countdown to Opening Session
         item {
-            OpeningSessionCountdownCard(
-                nextSession = nextSession,
-                countdown = countdown
-            )
+            OpeningSessionCountdownCard(nextSession = nextSession)
         }
 
         // 3. Weekend Sessions Schedule Header
@@ -325,9 +314,10 @@ private fun SpecItem(
 @Composable
 private fun OpeningSessionCountdownCard(
     nextSession: Session,
-    countdown: CountdownDisplayData,
     modifier: Modifier = Modifier
 ) {
+    // Read here, not in PreWeekendView: only this card recomposes every second.
+    val countdown by rememberCountdown(nextSession.startTime)
     Card(
         modifier = modifier
             .fillMaxWidth()

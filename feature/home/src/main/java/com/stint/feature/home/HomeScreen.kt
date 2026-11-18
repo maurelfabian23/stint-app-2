@@ -27,7 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,12 +47,10 @@ fun HomeRoute(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val countdown by viewModel.countdownState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     HomeScreen(
         uiState = uiState,
-        countdown = countdown,
         onRefresh = viewModel::refresh,
         modifier = modifier
     )
@@ -62,7 +60,6 @@ fun HomeRoute(
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
-    countdown: com.stint.core.common.time.CountdownDisplayData,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -180,7 +177,7 @@ fun HomeScreen(
                             NextGpHeroCard(
                                 grandPrix = data.nextGp,
                                 activeOrNextSession = data.activeOrNextSession,
-                                countdown = countdown,
+                                targetTime = data.targetSessionTime,
                                 isGpLive = data.isGpLive
                             )
                         }
