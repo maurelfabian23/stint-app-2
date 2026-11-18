@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Stint</string>
+    <string name="app_name" translatable="false">Stint</string>
 
     <!-- Bottom navigation / rail -->
     <string name="nav_home">Inicio</string>
