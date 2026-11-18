@@ -1,6 +1,5 @@
 package com.stint.feature.livetiming
 
-import com.stint.feature.livetiming.R
 import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.R
 import androidx.compose.ui.res.stringResource
@@ -99,7 +98,7 @@ fun LiveTimingScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.livetiming_title),
+                        text = stringResource(com.stint.feature.livetiming.R.string.livetiming_title),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -121,7 +120,7 @@ fun LiveTimingScreen(
                         IconButton(onClick = viewModel::refresh) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.livetiming_refresh),
+                                contentDescription = stringResource(com.stint.feature.livetiming.R.string.livetiming_refresh),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -159,7 +158,7 @@ fun LiveTimingScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = stringResource(R.string.livetiming_syncing),
+                                text = stringResource(com.stint.feature.livetiming.R.string.livetiming_syncing),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -288,7 +287,7 @@ fun LiveTimingScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = stringResource(R.string.livetiming_error_title),
+                                text = stringResource(com.stint.feature.livetiming.R.string.livetiming_error_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
