@@ -1,6 +1,7 @@
 package com.stint.feature.standings
 
 import com.stint.core.model.ConstructorStanding
+import com.stint.core.model.DataError
 import com.stint.core.model.DriverStanding
 
 enum class StandingsTab(val title: String) {
@@ -15,8 +16,8 @@ sealed interface StandingsUiState {
         val constructors: List<ConstructorStanding>,
         val selectedTab: StandingsTab = StandingsTab.DRIVERS,
         val isRefreshing: Boolean = false,
-        /** Set when the last refresh failed but previous data is still shown (surfaced in phase 6). */
-        val refreshError: String? = null
+        /** Set when the last refresh failed but previous data is still shown (shown as a snackbar). */
+        val refreshError: DataError? = null
     ) : StandingsUiState
-    data class Error(val message: String) : StandingsUiState
+    data class Error(val message: String, val error: DataError? = null) : StandingsUiState
 }

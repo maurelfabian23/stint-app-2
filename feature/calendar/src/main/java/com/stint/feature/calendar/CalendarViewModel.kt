@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
+import com.stint.core.data.error.toDataError
 import com.stint.core.data.repository.F1Repository
 import com.stint.feature.calendar.util.CalendarDateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,6 +53,11 @@ class CalendarViewModel @Inject constructor(
 
     fun refresh() {
         loadCalendar(isRefresh = true)
+    }
+
+    /** The snackbar for a failed refresh was shown: don't show it again on recomposition. */
+    fun onRefreshErrorShown() {
+        (_uiState.value as? CalendarUiState.Success)?.let { _uiState.value = it.copy(refreshError = null) }
     }
 
     private fun loadCalendar(isRefresh: Boolean = false) {
@@ -119,14 +125,22 @@ class CalendarViewModel @Inject constructor(
                         availableMonths = availableMonths,
                         selectedMonth = effectiveMonth,
                         pastRaces = pastRacesMap,
-                        isRefreshing = false
+                        isRefreshing = false,
+                        refreshError = null
                     )
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _uiState.value = CalendarUiState.Error(
-                    e.localizedMessage ?: "No se pudo cargar el calendario de la temporada."
-                )
+                val latest = _uiState.value
+                _uiState.value = if (latest is CalendarUiState.Success) {
+                    // A failed refresh keeps the calendar already on screen (and reports the failure).
+                    latest.copy(isRefreshing = false, refreshError = e.toDataError())
+                } else {
+                    CalendarUiState.Error(
+                        e.localizedMessage ?: "No se pudo cargar el calendario de la temporada.",
+                        e.toDataError()
+                    )
+                }
             }
         }
     }

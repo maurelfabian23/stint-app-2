@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming
 
+import com.stint.core.designsystem.component.userMessage
+import com.stint.core.designsystem.R
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
@@ -106,6 +109,12 @@ fun LiveTimingScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val isLive = (uiState as? LiveTimingUiState.LiveSession)?.isLive == true
                         if (isLive) {
+                            // Say so when the live stream is not actually connected: the numbers on
+                            // screen are then a snapshot, not a moving feed.
+                            val connection = (uiState as? LiveTimingUiState.LiveSession)?.connectionState
+                            if (connection != null && connection != RealtimeConnectionState.CONNECTED) {
+                                ConnectionChip(connection)
+                            }
                             LiveBadge()
                         }
                         IconButton(onClick = viewModel::refresh) {
@@ -284,7 +293,7 @@ fun LiveTimingScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = state.message,
+                                text = state.error?.userMessage() ?: state.message,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -301,4 +310,21 @@ fun LiveTimingScreen(
             }
         }
     }
+}
+
+/** Why the "LIVE" data may not be moving: connecting, reconnecting or no stream at all. */
+@Composable
+private fun ConnectionChip(state: RealtimeConnectionState, modifier: Modifier = Modifier) {
+    val label = when (state) {
+        RealtimeConnectionState.CONNECTING -> stringResource(R.string.connection_connecting)
+        RealtimeConnectionState.RECONNECTING -> stringResource(R.string.connection_reconnecting)
+        RealtimeConnectionState.DISCONNECTED -> stringResource(R.string.connection_disconnected)
+        RealtimeConnectionState.CONNECTED -> return
+    }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(end = 8.dp)
+    )
 }

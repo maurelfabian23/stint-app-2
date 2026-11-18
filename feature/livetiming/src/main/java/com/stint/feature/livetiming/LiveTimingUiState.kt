@@ -2,6 +2,7 @@ package com.stint.feature.livetiming
 
 import com.stint.core.model.CarTelemetry
 import com.stint.core.model.CircuitSpecs
+import com.stint.core.model.DataError
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.LiveSessionData
@@ -81,7 +82,9 @@ sealed interface LiveTimingUiState {
      */
     data class Error(
         val message: String,
-        val canRetry: Boolean = true
+        val canRetry: Boolean = true,
+        /** Why it failed, when known: lets the UI say "needs a subscription" or "rate limited". */
+        val error: DataError? = null
     ) : LiveTimingUiState
 }
 

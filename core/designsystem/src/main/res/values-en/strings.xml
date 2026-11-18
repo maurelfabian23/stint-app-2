@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_rate_limited">Too many requests. Please try again in a moment.</string>
+    <string name="error_rate_limited_seconds">Too many requests. Please try again in %1$d s.</string>
+    <string name="error_access_denied">This data is not available with free access. Live data requires a subscription from the data provider.</string>
+    <string name="error_not_found">No data is available yet.</string>
+    <string name="error_server">The data server is having problems. Please try again later.</string>
+    <string name="error_network">No connection. Check your network and try again.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Retry</string>
+
+    <string name="connection_connecting">Connecting…</string>
+    <string name="connection_reconnecting">Reconnecting…</string>
+    <string name="connection_disconnected">No live connection</string>
+</resources>

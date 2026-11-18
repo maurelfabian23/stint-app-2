@@ -1,5 +1,10 @@
 package com.stint.feature.calendar
 
+import com.stint.core.designsystem.component.userMessage
+import com.stint.core.designsystem.component.RefreshErrorSnackbar
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import android.annotation.SuppressLint
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -68,6 +73,7 @@ fun CalendarScreen(
         uiState = uiState,
         onMonthSelected = viewModel::selectMonth,
         onRefresh = viewModel::refresh,
+        onRefreshErrorShown = viewModel::onRefreshErrorShown,
         modifier = modifier
     )
 }
@@ -81,8 +87,16 @@ fun CalendarContent(
     uiState: CalendarUiState,
     onMonthSelected: (YearMonth) -> Unit,
     onRefresh: () -> Unit,
+    onRefreshErrorShown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    RefreshErrorSnackbar(
+        error = (uiState as? CalendarUiState.Success)?.refreshError,
+        snackbarHostState = snackbarHostState,
+        onShown = onRefreshErrorShown
+    )
+
     var selectedGpForModal by remember { mutableStateOf<Pair<GrandPrix, LocalDate?>?>(null) }
     var selectedPastRaceForModal by remember { mutableStateOf<PastRace?>(null) }
 
@@ -122,213 +136,213 @@ fun CalendarContent(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
         // Key the crossfade by the *kind* of state (Loading/Success/Error...), not by the whole object:
         // keying by value would replay a full-screen crossfade on every live update / month change.
-        Crossfade(
-            targetState = uiState::class,
-            label = "CalendarContentCrossfade",
+        PullToRefreshBox(
+            isRefreshing = (uiState as? CalendarUiState.Success)?.isRefreshing == true,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        ) { _ ->
-            val state = uiState
-            when (state) {
-                CalendarUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = F1Red)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = "Cargando calendario de Fórmula 1...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                is CalendarUiState.Error -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+        ) {
+            Crossfade(
+                targetState = uiState::class,
+                label = "CalendarContentCrossfade",
+                modifier = Modifier.fillMaxSize()
+            ) { _ ->
+                val state = uiState
+                when (state) {
+                    CalendarUiState.Loading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                modifier = Modifier.size(56.dp),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = "Error al cargar el calendario",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = state.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Button(onClick = onRefresh) {
-                                Text("Reintentar")
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(color = F1Red)
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text = "Cargando calendario de Fórmula 1...",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
-                }
 
-                is CalendarUiState.Success -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        if (state.isRefreshing) {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = F1Red
+                    is CalendarUiState.Error -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(56.dp),
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text = "Error al cargar el calendario",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = state.error?.userMessage() ?: state.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Button(onClick = onRefresh) {
+                                    Text("Reintentar")
+                                }
+                            }
+                        }
+                    }
+
+                    is CalendarUiState.Success -> {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // Month Selector Bar (Horizontal chips)
+                            MonthSelectorBar(
+                                availableMonths = state.availableMonths,
+                                selectedMonth = state.selectedMonth,
+                                allRaces = state.allRaces,
+                                onMonthSelected = onMonthSelected
                             )
+
+                            // Main Scrollable Content: Calendar Grid + Grand Prix Cards
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                // Monthly Grid View
+                                item(key = "calendar_grid_${state.selectedMonth}") {
+                                    MonthCalendarGrid(
+                                        selectedMonth = state.selectedMonth,
+                                        monthRaces = state.racesForSelectedMonth,
+                                        onDayClicked = { gp, date ->
+                                            selectedGpForModal = Pair(gp, date)
+                                        }
+                                    )
+                                }
+
+                                // Header for GP cards in this month
+                                item(key = "section_header_${state.selectedMonth}") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp, bottom = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "FINES DE SEMANA DE GP",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 1.sp,
+                                                fontSize = 12.sp
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+
+                                        Text(
+                                            text = "${state.racesForSelectedMonth.size} ${if (state.racesForSelectedMonth.size == 1) "carrera" else "carreras"}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                        )
+                                    }
+                                }
+
+                                if (state.racesForSelectedMonth.isEmpty()) {
+                                    item(key = "empty_month_${state.selectedMonth}") {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 32.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Info,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(36.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = "No hay Grandes Premios en ${CalendarDateUtils.getMonthName(state.selectedMonth)}",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    items(
+                                        items = state.racesForSelectedMonth,
+                                        key = { it.round + it.raceName }
+                                    ) { gp ->
+                                        val pastRace = state.pastRaces[gp.round.toIntOrNull()]
+                                        GrandPrixWeekendCard(
+                                            grandPrix = gp,
+                                            onDayClicked = { clickedGp, date ->
+                                                selectedGpForModal = Pair(clickedGp, date)
+                                            },
+                                            pastRace = pastRace,
+                                            onViewResults = { race ->
+                                                selectedPastRaceForModal = race
+                                            },
+                                            modifier = Modifier.animateItem()
+                                        )
+                                    }
+                                }
+
+                                item {
+                                    Spacer(modifier = Modifier.height(24.dp))
+                                }
+                            }
                         }
 
-                        // Month Selector Bar (Horizontal chips)
-                        MonthSelectorBar(
-                            availableMonths = state.availableMonths,
-                            selectedMonth = state.selectedMonth,
-                            allRaces = state.allRaces,
-                            onMonthSelected = onMonthSelected
-                        )
-
-                        // Main Scrollable Content: Calendar Grid + Grand Prix Cards
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            // Monthly Grid View
-                            item(key = "calendar_grid_${state.selectedMonth}") {
-                                MonthCalendarGrid(
-                                    selectedMonth = state.selectedMonth,
-                                    monthRaces = state.racesForSelectedMonth,
-                                    onDayClicked = { gp, date ->
-                                        selectedGpForModal = Pair(gp, date)
+                        // Modal Bottom Sheet when a day/GP is selected
+                        selectedGpForModal?.let { (gp, date) ->
+                            key(gp.round) {
+                                val pastRace = state.pastRaces[gp.round.toIntOrNull()]
+                                SessionDetailBottomSheet(
+                                    grandPrix = gp,
+                                    initialDate = date,
+                                    pastRace = pastRace,
+                                    onViewResults = { race ->
+                                        selectedGpForModal = null
+                                        selectedPastRaceForModal = race
+                                    },
+                                    onDismissRequest = {
+                                        selectedGpForModal = null
                                     }
                                 )
                             }
+                        }
 
-                            // Header for GP cards in this month
-                            item(key = "section_header_${state.selectedMonth}") {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp, bottom = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "FINES DE SEMANA DE GP",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 1.sp,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-
-                                    Text(
-                                        text = "${state.racesForSelectedMonth.size} ${if (state.racesForSelectedMonth.size == 1) "carrera" else "carreras"}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                    )
-                                }
-                            }
-
-                            if (state.racesForSelectedMonth.isEmpty()) {
-                                item(key = "empty_month_${state.selectedMonth}") {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 32.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Icon(
-                                                imageVector = Icons.Default.Info,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(36.dp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                            )
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
-                                                text = "No hay Grandes Premios en ${CalendarDateUtils.getMonthName(state.selectedMonth)}",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                        // Modal Bottom Sheet when past race results are selected
+                        selectedPastRaceForModal?.let { pastRace ->
+                            key(pastRace.round) {
+                                PastRaceResultsBottomSheet(
+                                    pastRace = pastRace,
+                                    onDismissRequest = {
+                                        selectedPastRaceForModal = null
                                     }
-                                }
-                            } else {
-                                items(
-                                    items = state.racesForSelectedMonth,
-                                    key = { it.round + it.raceName }
-                                ) { gp ->
-                                    val pastRace = state.pastRaces[gp.round.toIntOrNull()]
-                                    GrandPrixWeekendCard(
-                                        grandPrix = gp,
-                                        onDayClicked = { clickedGp, date ->
-                                            selectedGpForModal = Pair(clickedGp, date)
-                                        },
-                                        pastRace = pastRace,
-                                        onViewResults = { race ->
-                                            selectedPastRaceForModal = race
-                                        },
-                                        modifier = Modifier.animateItem()
-                                    )
-                                }
+                                )
                             }
-
-                            item {
-                                Spacer(modifier = Modifier.height(24.dp))
-                            }
-                        }
-                    }
-
-                    // Modal Bottom Sheet when a day/GP is selected
-                    selectedGpForModal?.let { (gp, date) ->
-                        key(gp.round) {
-                            val pastRace = state.pastRaces[gp.round.toIntOrNull()]
-                            SessionDetailBottomSheet(
-                                grandPrix = gp,
-                                initialDate = date,
-                                pastRace = pastRace,
-                                onViewResults = { race ->
-                                    selectedGpForModal = null
-                                    selectedPastRaceForModal = race
-                                },
-                                onDismissRequest = {
-                                    selectedGpForModal = null
-                                }
-                            )
-                        }
-                    }
-
-                    // Modal Bottom Sheet when past race results are selected
-                    selectedPastRaceForModal?.let { pastRace ->
-                        key(pastRace.round) {
-                            PastRaceResultsBottomSheet(
-                                pastRace = pastRace,
-                                onDismissRequest = {
-                                    selectedPastRaceForModal = null
-                                }
-                            )
                         }
                     }
                 }

@@ -1,5 +1,11 @@
 package com.stint.feature.standings
 
+import com.stint.core.designsystem.component.userMessage
+import com.stint.core.designsystem.component.RefreshErrorSnackbar
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,6 +70,7 @@ fun StandingsScreen(
         uiState = uiState,
         onTabSelected = viewModel::selectTab,
         onRefresh = viewModel::refresh,
+        onRefreshErrorShown = viewModel::onRefreshErrorShown,
         modifier = modifier
     )
 }
@@ -74,8 +81,16 @@ fun StandingsContent(
     uiState: StandingsUiState,
     onTabSelected: (StandingsTab) -> Unit,
     onRefresh: () -> Unit,
+    onRefreshErrorShown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    RefreshErrorSnackbar(
+        error = (uiState as? StandingsUiState.Success)?.refreshError,
+        snackbarHostState = snackbarHostState,
+        onShown = onRefreshErrorShown
+    )
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -102,10 +117,13 @@ fun StandingsContent(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = (uiState as? StandingsUiState.Success)?.isRefreshing == true,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -146,7 +164,7 @@ fun StandingsContent(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = uiState.message,
+                                text = uiState.error?.userMessage() ?: uiState.message,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -192,13 +210,6 @@ fun StandingsContent(
                                     }
                                 )
                             }
-                        }
-
-                        if (uiState.isRefreshing) {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = F1Red
-                            )
                         }
 
                         // Lists with Expressive animated transition

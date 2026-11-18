@@ -1,5 +1,11 @@
 package com.stint.feature.home
 
+import com.stint.core.designsystem.component.userMessage
+import com.stint.core.designsystem.component.RefreshErrorSnackbar
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +58,7 @@ fun HomeRoute(
     HomeScreen(
         uiState = uiState,
         onRefresh = viewModel::refresh,
+        onRefreshErrorShown = viewModel::onRefreshErrorShown,
         modifier = modifier
     )
 }
@@ -61,8 +68,16 @@ fun HomeRoute(
 fun HomeScreen(
     uiState: HomeUiState,
     onRefresh: () -> Unit,
+    onRefreshErrorShown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    RefreshErrorSnackbar(
+        error = (uiState as? HomeUiState.Success)?.refreshError,
+        snackbarHostState = snackbarHostState,
+        onShown = onRefreshErrorShown
+    )
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -109,10 +124,13 @@ fun HomeScreen(
                 )
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = (uiState as? HomeUiState.Success)?.isRefreshing == true,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -152,7 +170,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = uiState.message,
+                            text = uiState.error?.userMessage() ?: uiState.message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
