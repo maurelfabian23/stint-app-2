@@ -20,6 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,15 +49,15 @@ fun MonthCalendarGrid(
     // In java.time DayOfWeek: Monday is 1, Sunday is 7.
     val startDayOffset = firstDayOfMonth.dayOfWeek.value - 1 // 0 for Monday, 6 for Sunday
 
-    val today = LocalDate.now()
+    val today = remember { LocalDate.now() }
 
-    // Map each day with F1 activity to its corresponding GrandPrix
-    val f1DaysMap = mutableMapOf<LocalDate, GrandPrix>()
-    for (gp in monthRaces) {
-        val dates = CalendarDateUtils.getGrandPrixDates(gp)
-        for (date in dates) {
-            if (YearMonth.from(date) == selectedMonth) {
-                f1DaysMap[date] = gp
+    // Map each day with F1 activity to its corresponding GrandPrix (recomputed only when inputs change)
+    val f1DaysMap = remember(monthRaces, selectedMonth) {
+        buildMap<LocalDate, GrandPrix> {
+            for (gp in monthRaces) {
+                for (date in CalendarDateUtils.getGrandPrixDates(gp)) {
+                    if (YearMonth.from(date) == selectedMonth) put(date, gp)
+                }
             }
         }
     }

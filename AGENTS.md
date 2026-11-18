@@ -87,6 +87,13 @@ Ubicado en `com.stint.core.designsystem.motion`:
 * **Reordenamiento Dinámico de Listas**:
   * Emplea `Modifier.animateItem()` en los elementos de `LazyColumn` (por ejemplo, filas del `TimingTower`, tarjetas de `Standings` y tarjetas del `Calendar`) para que las posiciones y filtros se reorganicen fluidamente.
 
+### 3.6 Rendimiento en Compose (reglas)
+* **Recolección con ciclo de vida**: usa `collectAsStateWithLifecycle()` (nunca `collectAsState()`) para los `StateFlow` de los ViewModels: dejan de recolectar con la app en segundo plano.
+* **Cuentas atrás**: usa `rememberCountdown(target)` (`core:designsystem`) y **lee el `State` en el composable más pequeño que lo muestra** (`LiveCountdownDisplay`, `OpeningSessionCountdownCard`…). Leerlo arriba recompone toda la lista cada segundo. Los ViewModels no mantienen cuentas atrás para la UI (seguían contando en segundo plano).
+* **Claves de `LazyColumn`/`LazyRow`**: identidad del dato (`driverId`, `constructorId`, `driverNumber`), **nunca la posición**: si la clave incluye la posición, un reordenamiento es "borrar + insertar" y `animateItem()` no anima.
+* **Trabajo en composición**: lo que se calcula a partir de listas (agrupar, contar, mapear) va dentro de `remember(clave) { … }`. Las animaciones infinitas solo existen mientras hay algo que animar.
+* **Estabilidad**: los modelos de `:core:model` se declaran estables en `compose_stability.conf` (módulo JVM sin runtime de Compose); añade ahí cualquier modelo nuevo inmutable.
+
 ---
 
 ## 4. Fuentes de Datos y Arquitectura de Extracción

@@ -132,7 +132,7 @@ fun PostWeekendView(
         }
 
         // Results Rows
-        items(fullResults, key = { it.driverId + it.positionText }) { result ->
+        items(fullResults, key = { it.driverId.ifBlank { "pos_${it.position}" } }) { result ->
             val isFastestLapDriver = fastestLap != null && result.driverId == fastestLap.driverId
             PostWeekendResultRowItem(
                 result = result,

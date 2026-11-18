@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -56,6 +57,11 @@ fun MonthSelectorBar(
         }
     }
 
+    // One pass over the calendar instead of one per visible chip on every recomposition.
+    val gpCounts = remember(allRaces, availableMonths) {
+        availableMonths.associateWith { month -> allRaces.count { CalendarDateUtils.isGrandPrixInMonth(it, month) } }
+    }
+
     LazyRow(
         state = listState,
         modifier = modifier.fillMaxWidth(),
@@ -64,7 +70,7 @@ fun MonthSelectorBar(
     ) {
         items(availableMonths, key = { it.toString() }) { month ->
             val isSelected = month == selectedMonth
-            val gpCount = allRaces.count { CalendarDateUtils.isGrandPrixInMonth(it, month) }
+            val gpCount = gpCounts[month] ?: 0
 
             val bgColor by animateColorAsState(
                 targetValue = if (isSelected) F1Red else MaterialTheme.colorScheme.surface,

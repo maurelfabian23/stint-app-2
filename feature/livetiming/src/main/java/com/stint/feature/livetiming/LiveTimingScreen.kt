@@ -29,8 +29,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +67,7 @@ fun LiveTimingScreen(
     isPageVisible: Boolean = true,
     viewModel: LiveTimingViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val radioPlayer = rememberRadioPlayer()
 
@@ -157,10 +158,12 @@ fun LiveTimingScreen(
                 }
 
                 is LiveTimingUiState.UpcomingSession -> {
+                    val nextSession = remember(state.nextSession) { state.nextSession.toSession() }
+                    val schedule = remember(state.sessionsSchedule) { state.sessionsSchedule.map { it.toSession() } }
                     PreWeekendView(
                         grandPrix = state.grandPrix,
-                        nextSession = state.nextSession.toSession(),
-                        sessionsSchedule = state.sessionsSchedule.map { it.toSession() },
+                        nextSession = nextSession,
+                        sessionsSchedule = schedule,
                         circuitSpecs = state.circuitSpecs,
                         modifier = Modifier.fillMaxSize()
                     )

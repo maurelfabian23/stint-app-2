@@ -39,7 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +58,7 @@ fun StandingsScreen(
     modifier: Modifier = Modifier,
     viewModel: StandingsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     StandingsContent(
         uiState = uiState,
@@ -233,7 +233,7 @@ fun StandingsContent(
                                         ) {
                                             items(
                                                 items = uiState.drivers,
-                                                key = { "${it.position}_${it.driverId}" }
+                                                key = { it.driverId }
                                             ) { driver ->
                                                 DriverStandingCard(
                                                     driver = driver,
@@ -254,7 +254,7 @@ fun StandingsContent(
                                         ) {
                                             items(
                                                 items = uiState.constructors,
-                                                key = { "${it.position}_${it.constructorId}" }
+                                                key = { it.constructorId }
                                             ) { constructor ->
                                                 ConstructorStandingCard(
                                                     constructor = constructor,

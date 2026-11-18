@@ -3,8 +3,6 @@ package com.stint.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.common.result.Result
-import com.stint.core.common.time.CountdownDisplayData
-import com.stint.core.common.timer.CountdownEngine
 import com.stint.core.data.repository.F1Repository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -23,10 +21,6 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val _countdownState = MutableStateFlow(CountdownDisplayData(0, 0, 0, 0, isFinished = false))
-    val countdownState: StateFlow<CountdownDisplayData> = _countdownState.asStateFlow()
-
-    private var countdownJob: Job? = null
     private var loadJob: Job? = null
 
     init {
@@ -52,7 +46,6 @@ class HomeViewModel @Inject constructor(
                     }
                     is Result.Success -> {
                         _uiState.value = HomeUiState.Success(result.data)
-                        startCountdown(result.data.targetSessionTime)
                     }
                     is Result.Error -> {
                         // A failed refresh must not wipe out valid data that is already displayed.
@@ -67,18 +60,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun startCountdown(targetTime: java.time.Instant?) {
-        countdownJob?.cancel()
-        countdownJob = viewModelScope.launch {
-            CountdownEngine.createCountdownFlow(targetTime).collectLatest { displayData ->
-                _countdownState.value = displayData
-            }
-        }
-    }
-
     override fun onCleared() {
         super.onCleared()
         loadJob?.cancel()
-        countdownJob?.cancel()
     }
 }
