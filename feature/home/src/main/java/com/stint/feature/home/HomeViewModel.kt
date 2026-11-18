@@ -3,6 +3,7 @@ package com.stint.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.common.result.Result
+import com.stint.core.data.error.toDataError
 import com.stint.core.data.repository.F1Repository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -28,7 +29,14 @@ class HomeViewModel @Inject constructor(
     }
 
     fun refresh() {
+        // Show the "refreshing" indicator over the content that is already there.
+        (_uiState.value as? HomeUiState.Success)?.let { _uiState.value = it.copy(isRefreshing = true, refreshError = null) }
         loadDashboardData()
+    }
+
+    /** The snackbar for a failed refresh was shown: don't show it again on recomposition. */
+    fun onRefreshErrorShown() {
+        (_uiState.value as? HomeUiState.Success)?.let { _uiState.value = it.copy(refreshError = null) }
     }
 
     private fun loadDashboardData() {
@@ -48,10 +56,15 @@ class HomeViewModel @Inject constructor(
                         _uiState.value = HomeUiState.Success(result.data)
                     }
                     is Result.Error -> {
-                        // A failed refresh must not wipe out valid data that is already displayed.
-                        if (_uiState.value !is HomeUiState.Success) {
-                            _uiState.value = HomeUiState.Error(
-                                result.exception.localizedMessage ?: "No se pudo cargar la información de la F1."
+                        val error = result.exception.toDataError()
+                        val current = _uiState.value
+                        _uiState.value = if (current is HomeUiState.Success) {
+                            // A failed refresh must not wipe out valid data that is already displayed.
+                            current.copy(isRefreshing = false, refreshError = error)
+                        } else {
+                            HomeUiState.Error(
+                                result.exception.localizedMessage ?: "No se pudo cargar la información de la F1.",
+                                error
                             )
                         }
                     }

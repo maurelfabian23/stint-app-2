@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared UI strings. Spanish is the default language; English lives in values-en. -->
+<resources>
+    <!-- Why loading failed (DataError) -->
+    <string name="error_rate_limited">Demasiadas solicitudes. Inténtalo de nuevo en un momento.</string>
+    <string name="error_rate_limited_seconds">Demasiadas solicitudes. Inténtalo de nuevo en %1$d s.</string>
+    <string name="error_access_denied">Estos datos no están disponibles con el acceso gratuito. Los datos en directo requieren una suscripción del proveedor.</string>
+    <string name="error_not_found">Todavía no hay datos disponibles.</string>
+    <string name="error_server">El servidor de datos tiene problemas. Inténtalo más tarde.</string>
+    <string name="error_network">Sin conexión. Comprueba tu red e inténtalo de nuevo.</string>
+    <string name="error_unknown">Algo salió mal. Inténtalo de nuevo.</string>
+
+    <!-- Common actions -->
+    <string name="action_refresh">Actualizar</string>
+    <string name="action_retry">Reintentar</string>
+
+    <!-- Live connection indicator -->
+    <string name="connection_connecting">Conectando…</string>
+    <string name="connection_reconnecting">Reconectando…</string>
+    <string name="connection_disconnected">Sin conexión en directo</string>
+</resources>

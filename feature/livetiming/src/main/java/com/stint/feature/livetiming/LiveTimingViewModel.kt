@@ -21,6 +21,7 @@ import com.stint.core.model.SessionResultRow
 import com.stint.core.model.SessionSchedule
 import com.stint.core.model.SessionType
 import com.stint.core.model.TeamRadioClip
+import com.stint.core.data.error.toDataError
 import com.stint.core.data.repository.F1Repository
 import com.stint.core.data.repository.LiveTimingRepository
 import com.stint.feature.livetiming.component.getCircuitTechnicalSpecs
@@ -464,7 +465,8 @@ class LiveTimingViewModel(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _uiState.value = LiveTimingUiState.Error(
-                    e.localizedMessage ?: "Error al sincronizar datos de Live Timing."
+                    message = e.localizedMessage ?: "Error al sincronizar datos de Live Timing.",
+                    error = e.toDataError()
                 )
             }
         }

@@ -2,11 +2,13 @@ package com.stint.feature.standings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stint.core.data.error.toDataError
 import com.stint.core.data.repository.F1Repository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +42,11 @@ class StandingsViewModel @Inject constructor(
         loadStandings(isRefresh = true)
     }
 
+    /** The snackbar for a failed refresh was shown: don't show it again on recomposition. */
+    fun onRefreshErrorShown() {
+        (_uiState.value as? StandingsUiState.Success)?.let { _uiState.value = it.copy(refreshError = null) }
+    }
+
     private fun loadStandings(isRefresh: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -51,11 +58,14 @@ class StandingsViewModel @Inject constructor(
             }
 
             try {
-                val driversDeferred = async { repository.getDriverStandings() }
-                val constructorsDeferred = async { repository.getConstructorStandings() }
-
-                val drivers = driversDeferred.await()
-                val constructors = constructorsDeferred.await()
+                // coroutineScope, not a bare async: a failing async cancels its PARENT even if the failure is
+                // caught at await(), which would send the exception to the uncaught-exception handler (a
+                // crash on Android). Inside coroutineScope the failure is rethrown to this try/catch.
+                val (drivers, constructors) = coroutineScope {
+                    val driversDeferred = async { repository.getDriverStandings() }
+                    val constructorsDeferred = async { repository.getConstructorStandings() }
+                    driversDeferred.await() to constructorsDeferred.await()
+                }
 
                 _uiState.value = StandingsUiState.Success(
                     drivers = drivers,
@@ -71,11 +81,12 @@ class StandingsViewModel @Inject constructor(
                     // A failed refresh keeps the data already on screen (and reports the failure).
                     latest.copy(
                         isRefreshing = false,
-                        refreshError = e.localizedMessage ?: "No se pudieron actualizar las clasificaciones."
+                        refreshError = e.toDataError()
                     )
                 } else {
                     StandingsUiState.Error(
-                        e.localizedMessage ?: "No se pudieron cargar las clasificaciones de la F1."
+                        e.localizedMessage ?: "No se pudieron cargar las clasificaciones de la F1.",
+                        e.toDataError()
                     )
                 }
             }
