@@ -47,6 +47,7 @@ fun NextGpHeroCard(
     /** Moment the countdown runs to (next session start, or the end of the live one). */
     targetTime: Instant?,
     isGpLive: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (grandPrix == null) return
@@ -61,7 +62,7 @@ fun NextGpHeroCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .expressiveBounceClickable { }
+            .expressiveBounceClickable(onClick = onClick)
             .clip(RoundedCornerShape(28.dp))
             .border(
                 width = 1.dp,

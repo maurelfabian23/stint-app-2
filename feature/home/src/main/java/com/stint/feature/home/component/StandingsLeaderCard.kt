@@ -42,6 +42,7 @@ import com.stint.core.designsystem.motion.expressiveBounceClickable
 @Composable
 fun DriverLeaderCard(
     leader: DriverStanding?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val teamColor = TeamColors.forConstructor(leader?.constructorId)
@@ -50,7 +51,7 @@ fun DriverLeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
-            .expressiveBounceClickable(rippleColor = teamColor) { }
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,
@@ -157,6 +158,7 @@ fun DriverLeaderCard(
 @Composable
 fun ConstructorLeaderCard(
     leader: ConstructorStanding?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val teamColor = TeamColors.forConstructor(leader?.constructorId)
@@ -165,7 +167,7 @@ fun ConstructorLeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
-            .expressiveBounceClickable(rippleColor = teamColor) { }
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,
