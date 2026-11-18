@@ -40,6 +40,7 @@ import com.stint.core.designsystem.motion.expressiveBounceClickable
 fun LastRaceWinnerCard(
     raceName: String?,
     winner: RaceResult?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val teamColor = TeamColors.forConstructor(winner?.constructorId)
@@ -48,7 +49,7 @@ fun LastRaceWinnerCard(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
-            .expressiveBounceClickable(rippleColor = teamColor) { }
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,
@@ -143,13 +144,14 @@ fun LastRaceWinnerCard(
 @Composable
 fun LastRacePodiumCard(
     podium: List<RaceResult>,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
-            .expressiveBounceClickable { }
+            .expressiveBounceClickable(onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .border(
                 width = 1.dp,

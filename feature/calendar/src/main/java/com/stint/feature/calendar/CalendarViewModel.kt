@@ -7,6 +7,7 @@ import com.stint.core.model.PastRace
 import com.stint.core.data.error.toDataError
 import com.stint.core.data.repository.F1Repository
 import com.stint.feature.calendar.util.CalendarDateUtils
+import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -23,13 +24,19 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
-    private val repository: F1Repository
+    private val repository: F1Repository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CalendarUiState>(CalendarUiState.Loading)
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
-    private var currentSelectedMonth: YearMonth? = null
+    // Survives process death: the user comes back to the month they were looking at.
+    private var currentSelectedMonth: YearMonth?
+        get() = savedStateHandle.get<String>(KEY_SELECTED_MONTH)?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+        set(value) {
+            savedStateHandle[KEY_SELECTED_MONTH] = value?.toString()
+        }
     private var allSeasonRaces: List<GrandPrix> = emptyList()
     private var loadJob: Job? = null
 
@@ -148,5 +155,9 @@ class CalendarViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         loadJob?.cancel()
+    }
+
+    private companion object {
+        const val KEY_SELECTED_MONTH = "selected_month"
     }
 }

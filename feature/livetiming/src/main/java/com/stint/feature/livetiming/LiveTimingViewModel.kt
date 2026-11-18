@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming
 
+import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
@@ -48,15 +49,17 @@ import javax.inject.Inject
 class LiveTimingViewModel(
     private val repository: F1Repository,
     private val liveTimingRepository: LiveTimingRepository,
-    coroutineScope: CoroutineScope?
+    coroutineScope: CoroutineScope?,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
     /** Hilt entry point. The primary constructor also takes a scope so tests can drive virtual time. */
     @Inject
     constructor(
         repository: F1Repository,
-        liveTimingRepository: LiveTimingRepository
-    ) : this(repository, liveTimingRepository, null)
+        liveTimingRepository: LiveTimingRepository,
+        savedStateHandle: SavedStateHandle
+    ) : this(repository, liveTimingRepository, null, savedStateHandle)
 
     private val effectiveScope: CoroutineScope = coroutineScope ?: viewModelScope
 
@@ -76,7 +79,12 @@ class LiveTimingViewModel(
     private var activeSessionKey: Long = 0L
     private val sessionKeysBySessionId = mutableMapOf<String, Long>()
     private val sessionResultsCache = mutableMapOf<String, List<SessionResultRow>>()
-    private var currentSelectedSessionId: String? = null
+    // Survives process death: the user comes back to the session they were looking at.
+    private var currentSelectedSessionId: String?
+        get() = savedStateHandle.get<String>(KEY_SELECTED_SESSION)
+        set(value) {
+            savedStateHandle[KEY_SELECTED_SESSION] = value
+        }
 
     init {
         loadLiveTimingData()
@@ -674,6 +682,10 @@ class LiveTimingViewModel(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val KEY_SELECTED_SESSION = "selected_session"
     }
 
     override fun onCleared() {

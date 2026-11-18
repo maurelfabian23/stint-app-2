@@ -50,6 +50,9 @@ import com.stint.feature.home.component.NextGpHeroCard
 
 @Composable
 fun HomeRoute(
+    onOpenLive: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenStandings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -59,6 +62,9 @@ fun HomeRoute(
         uiState = uiState,
         onRefresh = viewModel::refresh,
         onRefreshErrorShown = viewModel::onRefreshErrorShown,
+        onOpenLive = onOpenLive,
+        onOpenCalendar = onOpenCalendar,
+        onOpenStandings = onOpenStandings,
         modifier = modifier
     )
 }
@@ -69,6 +75,9 @@ fun HomeScreen(
     uiState: HomeUiState,
     onRefresh: () -> Unit,
     onRefreshErrorShown: () -> Unit,
+    onOpenLive: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenStandings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -196,7 +205,9 @@ fun HomeScreen(
                                 grandPrix = data.nextGp,
                                 activeOrNextSession = data.activeOrNextSession,
                                 targetTime = data.targetSessionTime,
-                                isGpLive = data.isGpLive
+                                isGpLive = data.isGpLive,
+                                // During the weekend the hero card opens Live Timing, otherwise the calendar.
+                                onClick = if (data.isGpLive) onOpenLive else onOpenCalendar
                             )
                         }
 
@@ -220,10 +231,10 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Box(modifier = Modifier.weight(1f)) {
-                                    DriverLeaderCard(leader = data.driverLeader)
+                                    DriverLeaderCard(leader = data.driverLeader, onClick = onOpenStandings)
                                 }
                                 Box(modifier = Modifier.weight(1f)) {
-                                    ConstructorLeaderCard(leader = data.constructorLeader)
+                                    ConstructorLeaderCard(leader = data.constructorLeader, onClick = onOpenStandings)
                                 }
                             }
                         }
@@ -237,11 +248,12 @@ fun HomeScreen(
                                 Box(modifier = Modifier.weight(1f)) {
                                     LastRaceWinnerCard(
                                         raceName = data.lastRaceName,
-                                        winner = data.lastRaceWinner
+                                        winner = data.lastRaceWinner,
+                                        onClick = onOpenCalendar
                                     )
                                 }
                                 Box(modifier = Modifier.weight(1f)) {
-                                    LastRacePodiumCard(podium = data.lastRacePodium)
+                                    LastRacePodiumCard(podium = data.lastRacePodium, onClick = onOpenCalendar)
                                 }
                             }
                         }

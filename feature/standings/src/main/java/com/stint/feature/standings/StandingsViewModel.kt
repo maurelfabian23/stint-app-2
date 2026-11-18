@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.data.error.toDataError
 import com.stint.core.data.repository.F1Repository
+import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -17,13 +18,20 @@ import javax.inject.Inject
 
 @HiltViewModel
 class StandingsViewModel @Inject constructor(
-    private val repository: F1Repository
+    private val repository: F1Repository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<StandingsUiState>(StandingsUiState.Loading)
     val uiState: StateFlow<StandingsUiState> = _uiState.asStateFlow()
 
-    private var currentTab = StandingsTab.DRIVERS
+    // Survives process death: the user comes back to the drivers/constructors tab they were on.
+    private var currentTab: StandingsTab
+        get() = savedStateHandle.get<String>(KEY_TAB)?.let { name -> StandingsTab.entries.firstOrNull { it.name == name } }
+            ?: StandingsTab.DRIVERS
+        set(value) {
+            savedStateHandle[KEY_TAB] = value.name
+        }
     private var loadJob: Job? = null
 
     init {
@@ -96,5 +104,9 @@ class StandingsViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         loadJob?.cancel()
+    }
+
+    private companion object {
+        const val KEY_TAB = "selected_tab"
     }
 }

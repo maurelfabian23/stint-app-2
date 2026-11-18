@@ -131,4 +131,15 @@ class StandingsViewModelTest {
 
         assertEquals(StandingsTab.CONSTRUCTORS, (vm.uiState.value as StandingsUiState.Success).selectedTab)
     }
+
+    @Test
+    fun selectedTab_survivesProcessDeath_viaSavedStateHandle() = runTest {
+        // The system recreates the ViewModel with the state it saved: same handle, new instance.
+        val handle = androidx.lifecycle.SavedStateHandle()
+        StandingsViewModel(repo({ listOf(driver("max")) }), handle).selectTab(StandingsTab.CONSTRUCTORS)
+
+        val restored = StandingsViewModel(repo({ listOf(driver("max")) }), handle)
+
+        assertEquals(StandingsTab.CONSTRUCTORS, (restored.uiState.value as StandingsUiState.Success).selectedTab)
+    }
 }

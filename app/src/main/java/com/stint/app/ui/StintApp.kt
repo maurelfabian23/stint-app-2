@@ -1,5 +1,6 @@
 package com.stint.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -34,6 +35,15 @@ fun StintApp(
     val destinations = remember { StintDestination.entries }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { destinations.size })
     val coroutineScope = rememberCoroutineScope()
+
+    val goTo: (StintDestination) -> Unit = { destination ->
+        coroutineScope.launch { pagerState.animateScrollToPage(destinations.indexOf(destination)) }
+    }
+
+    // Back from any other tab returns to Home first; only from Home does it leave the app.
+    BackHandler(enabled = pagerState.currentPage != destinations.indexOf(StintDestination.HOME)) {
+        goTo(StintDestination.HOME)
+    }
 
     val navSuiteItemColors = NavigationSuiteDefaults.itemColors(
         navigationBarItemColors = NavigationBarItemDefaults.colors(
@@ -97,7 +107,12 @@ fun StintApp(
             beyondViewportPageCount = 1
         ) { page ->
             when (destinations[page]) {
-                StintDestination.HOME -> HomeRoute(modifier = Modifier.fillMaxSize())
+                StintDestination.HOME -> HomeRoute(
+                    onOpenLive = { goTo(StintDestination.LIVE) },
+                    onOpenCalendar = { goTo(StintDestination.CALENDAR) },
+                    onOpenStandings = { goTo(StintDestination.STANDINGS) },
+                    modifier = Modifier.fillMaxSize()
+                )
                 StintDestination.LIVE -> LiveTimingScreen(
                     modifier = Modifier.fillMaxSize(),
                     isPageVisible = pagerState.currentPage == page
