@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">CALENDARIO</string>
+    <string name="calendar_refresh">Refrescar calendario</string>
+    <string name="calendar_loading">Cargando calendario de Fórmula 1...</string>
+    <string name="calendar_error_title">Error al cargar el calendario</string>
+    <string name="calendar_gp_weekends">FINES DE SEMANA DE GP</string>
+    <string name="calendar_empty_month">No hay Grandes Premios en %1$s</string>
+    <string name="calendar_gp_days">Días de GP</string>
+    <plurals name="calendar_races_count">
+        <item quantity="one">%1$d carrera</item>
+        <item quantity="other">%1$d carreras</item>
+    </plurals>
+
+    <!-- Grand Prix weekend card -->
+    <string name="calendar_finished_badge">FINALIZADO</string>
+    <string name="calendar_results_available">Resultados Disponibles</string>
+    <string name="calendar_view_results">Ver resultados</string>
+    <string name="calendar_weekend_sessions">SESIONES DEL FIN DE SEMANA</string>
+    <string name="calendar_view_details">Ver detalles</string>
+    <string name="calendar_grand_prix_date">Gran Premio: %1$s</string>
+
+    <!-- Shared by both bottom sheets -->
+    <string name="calendar_round">RONDA %1$s</string>
+    <string name="calendar_close_modal">Cerrar modal</string>
+
+    <!-- Past race results sheet -->
+    <string name="calendar_official_results">RESULTADOS OFICIALES</string>
+    <string name="calendar_podium">PODIO</string>
+    <string name="calendar_race_classification">CLASIFICACIÓN DE CARRERA (%1$d)</string>
+    <string name="calendar_no_detailed_results">No se encontraron resultados detallados para esta carrera.</string>
+    <string name="calendar_fastest_lap">Vuelta rápida</string>
+    <string name="calendar_fastest_lap_caps">VUELTA RÁPIDA</string>
+    <string name="calendar_positions_gained">Posiciones ganadas</string>
+    <string name="calendar_positions_lost">Posiciones perdidas</string>
+    <string name="calendar_no_change">Sin cambios</string>
+
+    <!-- Session detail sheet -->
+    <string name="calendar_season">TEMPORADA %1$s</string>
+    <string name="calendar_available_results">RESULTADOS DISPONIBLES</string>
+    <string name="calendar_view">Ver</string>
+    <string name="calendar_no_sessions_day">No hay sesiones programadas para este día.</string>
+    <string name="calendar_circuit_info">FICHA DEL CIRCUITO</string>
+    <string name="calendar_location">Ubicación: %1$s, %2$s</string>
+    <string name="calendar_live_badge">EN VIVO</string>
+    <string name="calendar_session_finished">Finalizada</string>
+    <string name="calendar_session_upcoming">Próxima</string>
+    <string name="calendar_session_scheduled">Programada</string>
+    <string name="calendar_local_time">Hora local de tu dispositivo</string>
+    <string name="calendar_universal_time">Tiempo Universal</string>
+</resources>

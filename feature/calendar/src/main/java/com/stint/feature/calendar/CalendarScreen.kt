@@ -1,5 +1,8 @@
 package com.stint.feature.calendar
 
+import com.stint.feature.calendar.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.component.RefreshErrorSnackbar
 import androidx.compose.material3.SnackbarHostState
@@ -106,7 +109,7 @@ fun CalendarContent(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "CALENDARIO",
+                            text = stringResource(R.string.calendar_title),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -126,7 +129,7 @@ fun CalendarContent(
                     IconButton(onClick = onRefresh) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refrescar calendario",
+                            contentDescription = stringResource(R.string.calendar_refresh),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -165,7 +168,7 @@ fun CalendarContent(
                                 CircularProgressIndicator(color = F1Red)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Cargando calendario de Fórmula 1...",
+                                    text = stringResource(R.string.calendar_loading),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -192,7 +195,7 @@ fun CalendarContent(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
-                                    text = "Error al cargar el calendario",
+                                    text = stringResource(R.string.calendar_error_title),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -204,7 +207,7 @@ fun CalendarContent(
                                 )
                                 Spacer(modifier = Modifier.height(20.dp))
                                 Button(onClick = onRefresh) {
-                                    Text("Reintentar")
+                                    Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
                                 }
                             }
                         }
@@ -247,7 +250,7 @@ fun CalendarContent(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "FINES DE SEMANA DE GP",
+                                            text = stringResource(R.string.calendar_gp_weekends),
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 letterSpacing = 1.sp,
@@ -257,7 +260,7 @@ fun CalendarContent(
                                         )
 
                                         Text(
-                                            text = "${state.racesForSelectedMonth.size} ${if (state.racesForSelectedMonth.size == 1) "carrera" else "carreras"}",
+                                            text = pluralStringResource(R.plurals.calendar_races_count, state.racesForSelectedMonth.size, state.racesForSelectedMonth.size),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                         )
@@ -281,7 +284,7 @@ fun CalendarContent(
                                                 )
                                                 Spacer(modifier = Modifier.height(8.dp))
                                                 Text(
-                                                    text = "No hay Grandes Premios en ${CalendarDateUtils.getMonthName(state.selectedMonth)}",
+                                                    text = stringResource(R.string.calendar_empty_month, CalendarDateUtils.getMonthName(state.selectedMonth)),
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )

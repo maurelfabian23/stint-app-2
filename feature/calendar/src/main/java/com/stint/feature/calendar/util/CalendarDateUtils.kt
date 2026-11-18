@@ -8,29 +8,23 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 object CalendarDateUtils {
 
-    private val SPANISH_MONTHS = listOf(
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-    )
+    // Month/day names come from java.time for the requested locale (the device language by default):
+    // no hardcoded Spanish tables.
 
-    private val SPANISH_MONTH_SHORT = listOf(
-        "ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
-        "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"
-    )
+    private fun String.capitalized(locale: Locale): String =
+        replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 
-    fun getMonthName(yearMonth: YearMonth): String {
-        val index = yearMonth.monthValue - 1
-        return SPANISH_MONTHS.getOrElse(index) { yearMonth.month.name }
-    }
+    fun getMonthName(yearMonth: YearMonth, locale: Locale = Locale.getDefault()): String =
+        yearMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).capitalized(locale)
 
-    fun getShortMonthName(yearMonth: YearMonth): String {
-        val index = yearMonth.monthValue - 1
-        return SPANISH_MONTH_SHORT.getOrElse(index) { yearMonth.month.name.take(3) }
-    }
+    /** Upper-case abbreviation without a trailing period, e.g. "MAR" / "SEPT". */
+    fun getShortMonthName(yearMonth: YearMonth, locale: Locale = Locale.getDefault()): String =
+        yearMonth.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale).trimEnd('.').uppercase(locale)
 
     /**
      * Returns all distinct local dates on which this Grand Prix takes place.
@@ -120,37 +114,23 @@ object CalendarDateUtils {
     }
 
     /**
-     * Formats a local date in Spanish, e.g. "Viernes 20 de Marzo"
+     * Formats a local date for the locale, e.g. "Viernes 20 de Marzo" (es) / "Friday, March 20" (en).
      */
-    fun formatFullDate(date: LocalDate): String {
-        val dayName = when (date.dayOfWeek.value) {
-            1 -> "Lunes"
-            2 -> "Martes"
-            3 -> "Miércoles"
-            4 -> "Jueves"
-            5 -> "Viernes"
-            6 -> "Sábado"
-            7 -> "Domingo"
-            else -> ""
+    fun formatFullDate(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+        val dayName = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).capitalized(locale)
+        val monthName = getMonthName(YearMonth.from(date), locale)
+        return if (locale.language == "es") {
+            "$dayName ${date.dayOfMonth} de $monthName"
+        } else {
+            "$dayName, $monthName ${date.dayOfMonth}"
         }
-        val monthName = getMonthName(YearMonth.from(date))
-        return "$dayName ${date.dayOfMonth} de $monthName"
     }
 
     /**
-     * Formats a short day label, e.g. "VIE 20"
+     * Formats a short day label, e.g. "VIE 20" (es) / "FRI 20" (en)
      */
-    fun formatShortDay(date: LocalDate): String {
-        val dayAbbr = when (date.dayOfWeek.value) {
-            1 -> "LUN"
-            2 -> "MAR"
-            3 -> "MIÉ"
-            4 -> "JUE"
-            5 -> "VIE"
-            6 -> "SÁB"
-            7 -> "DOM"
-            else -> ""
-        }
+    fun formatShortDay(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+        val dayAbbr = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).trimEnd('.').uppercase(locale)
         return "$dayAbbr ${date.dayOfMonth}"
     }
 
@@ -159,7 +139,7 @@ object CalendarDateUtils {
      * e.g. "12:30" or "12:30 - 13:30"
      */
     fun formatLocalTime(instant: Instant?, durationHours: Long = 1): String {
-        if (instant == null) return "Horario TBD"
+        if (instant == null) return "TBD"
         val zonedDateTime = instant.atZone(ZoneId.systemDefault())
         val startTime = zonedDateTime.format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
         val endTime = zonedDateTime.plusHours(durationHours).format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))

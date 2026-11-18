@@ -1,5 +1,7 @@
 package com.stint.feature.calendar.component
 
+import com.stint.feature.calendar.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,7 +106,7 @@ fun MonthCalendarGrid(
                         )
                         Spacer(modifier = Modifier.padding(2.dp))
                         Text(
-                            text = "Días de GP",
+                            text = stringResource(R.string.calendar_gp_days),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Medium

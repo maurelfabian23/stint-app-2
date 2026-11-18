@@ -1,5 +1,7 @@
 package com.stint.feature.calendar.component
 
+import com.stint.feature.calendar.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -124,7 +126,7 @@ fun GrandPrixWeekendCard(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "FINALIZADO",
+                                text = stringResource(R.string.calendar_finished_badge),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.sp
@@ -256,7 +258,7 @@ fun GrandPrixWeekendCard(
                                 )
                             } else {
                                 Text(
-                                    text = "Resultados Disponibles",
+                                    text = stringResource(R.string.calendar_results_available),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -265,7 +267,7 @@ fun GrandPrixWeekendCard(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Ver resultados",
+                                text = stringResource(R.string.calendar_view_results),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -274,7 +276,7 @@ fun GrandPrixWeekendCard(
                             )
                             Icon(
                                 imageVector = Icons.Default.ChevronRight,
-                                contentDescription = "Ver resultados",
+                                contentDescription = stringResource(R.string.calendar_view_results),
                                 modifier = Modifier.size(13.dp),
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -292,7 +294,7 @@ fun GrandPrixWeekendCard(
 
             // Sessions / Days section
             Text(
-                text = "SESIONES DEL FIN DE SEMANA",
+                text = stringResource(R.string.calendar_weekend_sessions),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
@@ -340,7 +342,7 @@ fun GrandPrixWeekendCard(
                                     )
                                     Icon(
                                         imageVector = Icons.Default.ChevronRight,
-                                        contentDescription = "Ver detalles",
+                                        contentDescription = stringResource(R.string.calendar_view_details),
                                         modifier = Modifier.size(14.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -385,7 +387,7 @@ fun GrandPrixWeekendCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Gran Premio: ${grandPrix.raceDate}",
+                            text = stringResource(R.string.calendar_grand_prix_date, grandPrix.raceDate),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )

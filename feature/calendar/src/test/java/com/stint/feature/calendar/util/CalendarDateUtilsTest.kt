@@ -5,12 +5,42 @@ import com.stint.core.model.Session
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 
 class CalendarDateUtilsTest {
+
+    private val spanish = Locale.forLanguageTag("es-ES")
+    private val english = Locale.US
+    private lateinit var previousDefault: Locale
+
+    // Month/day names follow the device language: pin it so the Spanish expectations are deterministic.
+    @Before
+    fun setSpanishAsDefault() {
+        previousDefault = Locale.getDefault()
+        Locale.setDefault(spanish)
+    }
+
+    @After
+    fun restoreDefaultLocale() = Locale.setDefault(previousDefault)
+
+    @Test
+    fun monthAndDayNames_followTheRequestedLocale() {
+        assertEquals("March", CalendarDateUtils.getMonthName(YearMonth.of(2026, 3), english))
+        assertEquals("Marzo", CalendarDateUtils.getMonthName(YearMonth.of(2026, 3), spanish))
+        assertEquals("MAR", CalendarDateUtils.getShortMonthName(YearMonth.of(2026, 3), english))
+        assertEquals("APR", CalendarDateUtils.getShortMonthName(YearMonth.of(2026, 4), english))
+        val friday = LocalDate.of(2026, 3, 20)
+        assertEquals("Viernes 20 de Marzo", CalendarDateUtils.formatFullDate(friday, spanish))
+        assertEquals("Friday, March 20", CalendarDateUtils.formatFullDate(friday, english))
+        assertEquals("VIE 20", CalendarDateUtils.formatShortDay(friday, spanish))
+        assertEquals("FRI 20", CalendarDateUtils.formatShortDay(friday, english))
+    }
 
     @Test
     fun getMonthName_returnsCorrectSpanishMonth() {
