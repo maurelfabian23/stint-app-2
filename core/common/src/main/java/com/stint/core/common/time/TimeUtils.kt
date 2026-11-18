@@ -1,6 +1,7 @@
 package com.stint.core.common.time
 
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -27,10 +28,17 @@ object TimeUtils {
 
     fun parseIsoInstant(isoStr: String?): Instant? {
         if (isoStr.isNullOrBlank()) return null
+        val text = isoStr.trim()
         return try {
-            Instant.parse(isoStr.trim())
+            Instant.parse(text)
         } catch (e: Exception) {
-            null
+            // OpenF1 sends UTC offsets ("2025-04-12T16:00:00+00:00"); Instant.parse only accepts them
+            // on newer runtimes, so fall back to an offset-aware parser (also valid on Android API 26+).
+            try {
+                OffsetDateTime.parse(text).toInstant()
+            } catch (e2: Exception) {
+                null
+            }
         }
     }
 

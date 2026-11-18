@@ -51,6 +51,8 @@ import com.stint.core.network.dto.RaceDto
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.flow
 import java.time.Duration
 import java.time.Instant
@@ -74,6 +76,9 @@ class F1RepositoryImpl internal constructor(
     private companion object {
         /** Shown when the API gave no value; never replaced by an invented one. */
         const val NO_VALUE = "—"
+
+        /** Width of the car-data window requested for "the latest telemetry sample". */
+        const val TELEMETRY_WINDOW_SECONDS = 10L
     }
 
     override fun getHomeDashboardStream(): Flow<Result<HomeDashboardData>> = flow {
@@ -531,7 +536,18 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
-    private suspend fun fetchPolePositions(forceRefresh: Boolean = false): Pair<Map<String, Int>, Map<String, Int>> {
+    // Driver and constructor standings are loaded in parallel and both need the same data: one request,
+    // not two (Jolpica allows 500 requests/hour). The lock makes the second caller wait for the cache.
+    private val polesLock = Mutex()
+    private val headshotsLock = Mutex()
+
+    private suspend fun fetchPolePositions(forceRefresh: Boolean = false): Pair<Map<String, Int>, Map<String, Int>> =
+        polesLock.withLock { loadPolePositions(forceRefresh) }
+
+    private suspend fun fetchDriverHeadshots(forceRefresh: Boolean = false): Map<String, String> =
+        headshotsLock.withLock { loadDriverHeadshots(forceRefresh) }
+
+    private suspend fun loadPolePositions(forceRefresh: Boolean): Pair<Map<String, Int>, Map<String, Int>> {
         if (!forceRefresh) {
             cachedPolePositions?.let { return it }
         }
@@ -565,7 +581,7 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
-    private suspend fun fetchDriverHeadshots(forceRefresh: Boolean = false): Map<String, String> {
+    private suspend fun loadDriverHeadshots(forceRefresh: Boolean): Map<String, String> {
         if (!forceRefresh) {
             cachedHeadshots?.let { return it }
         }
@@ -816,7 +832,8 @@ class F1RepositoryImpl internal constructor(
     override suspend fun getDriverTelemetry(sessionKey: Long, driverNumber: Int): CarTelemetry? {
         val effectiveKey = if (sessionKey <= 0L) getLatestSession()?.sessionKey ?: return null else sessionKey
         // Only the most recent samples: the unfiltered endpoint returns the whole session (MBs).
-        val carData: List<OpenF1CarDataDto> = openF1.carData(effectiveKey, driverNumber)
+        val window = telemetryWindow(effectiveKey)
+        val carData: List<OpenF1CarDataDto> = openF1.carData(effectiveKey, driverNumber, window?.first, window?.second)
         val latest = carData.lastOrNull() ?: return null
         if (latest.speed == null && latest.rpm == null) return null
         return CarTelemetry(
@@ -827,6 +844,22 @@ class F1RepositoryImpl internal constructor(
             brake = ((latest.brake ?: 0).toFloat() / 100f).coerceIn(0f, 1f),
             drs = (latest.drs ?: 0) in listOf(10, 12, 14)
         )
+    }
+
+    /**
+     * The last [TELEMETRY_WINDOW_SECONDS] of the session as an ISO `since`/`until` pair: up to "now"
+     * while it is live, up to its end once finished. `null` (= unbounded request) if the session
+     * cannot be looked up: slower, but still correct.
+     */
+    private suspend fun telemetryWindow(sessionKey: Long): Pair<String, String?>? {
+        val session = suspendRunCatching { openF1.session(sessionKey).firstOrNull() }.getOrNull() ?: return null
+        val end = session.date_end?.let { TimeUtils.parseIsoInstant(it) }
+        val now = Instant.now()
+        return if (end == null || end.isAfter(now)) {
+            now.minusSeconds(TELEMETRY_WINDOW_SECONDS).toString() to null
+        } else {
+            end.minusSeconds(TELEMETRY_WINDOW_SECONDS).toString() to end.toString()
+        }
     }
 
     /** Real team radio clips only; empty when there are none or the API is unavailable. */
@@ -1238,8 +1271,12 @@ class F1RepositoryImpl internal constructor(
     }
 
     private suspend fun fetchPracticeResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> {
-        val laps: List<OpenF1LapDto> = openF1.laps(sessionKey)
-        val rawDrivers: List<OpenF1DriverDto> = openF1.drivers(sessionKey)
+        // Independent requests: ask for both at once (the API classes space them out if needed).
+        val (laps: List<OpenF1LapDto>, rawDrivers: List<OpenF1DriverDto>) = coroutineScope {
+            val lapsDeferred = async { openF1.laps(sessionKey) }
+            val driversDeferred = async { openF1.drivers(sessionKey) }
+            lapsDeferred.await() to driversDeferred.await()
+        }
         if (rawDrivers.isEmpty()) return emptyList()
 
         val lapsByDriver = laps.filter { it.driver_number != null }.groupBy { it.driver_number!! }
@@ -1295,157 +1332,31 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
-    private suspend fun fetchQualifyingResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> {
-        val rawDrivers: List<OpenF1DriverDto> = try {
-            openF1.drivers(sessionKey)
-        } catch (_: Exception) {
-            emptyList()
-        }
-        if (rawDrivers.isEmpty()) return emptyList()
+    /**
+     * Classification of a qualifying-type session from OpenF1 (Sprint Shootout, or when Jolpica has no
+     * data): official final positions plus the best valid lap of each part, using the Q1/Q2/Q3 windows
+     * announced by race control. Empty when OpenF1 has no drivers for the session.
+     */
+    private suspend fun fetchQualifyingResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> = coroutineScope {
+        val driversDeferred = async { suspendRunCatching { openF1.drivers(sessionKey) }.getOrDefault(emptyList()) }
+        val positionsDeferred = async { suspendRunCatching { openF1.positions(sessionKey) }.getOrDefault(emptyList()) }
+        val lapsDeferred = async { suspendRunCatching { openF1.laps(sessionKey) }.getOrDefault(emptyList()) }
+        val raceControlDeferred = async { suspendRunCatching { openF1.raceControl(sessionKey) }.getOrDefault(emptyList()) }
 
-        val positions: List<OpenF1PositionDto> = try {
-            openF1.positions(sessionKey)
-        } catch (_: Exception) {
-            emptyList()
-        }
+        val drivers = driversDeferred.await()
+        if (drivers.isEmpty()) return@coroutineScope emptyList()
 
-        val laps: List<OpenF1LapDto> = try {
-            openF1.laps(sessionKey)
-        } catch (_: Exception) {
-            emptyList()
-        }
-
-        val latestPositionMap = positions
-            .filter { it.driver_number != null && it.position != null }
-            .groupBy { it.driver_number!! }
-            .mapValues { (_, list) -> list.last().position!! }
-
-        val lapsByDriver = laps
-            .filter { it.driver_number != null }
-            .groupBy { it.driver_number!! }
-
-        val q1EliminatedCutoffPos = if (rawDrivers.size >= 22) 17 else 16
-        val q2EliminatedCutoffPos = 11
-
-        val q1EliminatedDates = positions
-            .filter { it.driver_number != null && (latestPositionMap[it.driver_number!!] ?: 99) >= q1EliminatedCutoffPos }
-            .mapNotNull { it.date }
-        val q1CutoffDate = q1EliminatedDates.maxOrNull()
-
-        val q2EliminatedDates = positions
-            .filter {
-                val pos = latestPositionMap[it.driver_number] ?: 99
-                pos in q2EliminatedCutoffPos until q1EliminatedCutoffPos
-            }
-            .mapNotNull { it.date }
-        val q2CutoffDate = q2EliminatedDates.maxOrNull()
-
-        val sortedDrivers = if (latestPositionMap.isNotEmpty()) {
-            rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
-                val posA = a.driver_number?.let { latestPositionMap[it] } ?: 99
-                val posB = b.driver_number?.let { latestPositionMap[it] } ?: 99
-                posA.compareTo(posB)
-            }
-        } else {
-            val driverAllBestLaps = rawDrivers.associate { d ->
-                val num = d.driver_number ?: -1
-                val dLaps = lapsByDriver[num]?.filter { (it.lap_duration ?: 0f) > 40f && it.is_pit_out_lap != true } ?: emptyList()
-                num to dLaps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-            }
-            rawDrivers.distinctBy { it.driver_number }.sortedWith { a, b ->
-                val lapA = a.driver_number?.let { driverAllBestLaps[it]?.lap_duration } ?: Float.MAX_VALUE
-                val lapB = b.driver_number?.let { driverAllBestLaps[it]?.lap_duration } ?: Float.MAX_VALUE
-                lapA.compareTo(lapB)
-            }
-        }
-
-        val officialLapsByDriver = rawDrivers.associate { d ->
-            val num = d.driver_number ?: -1
-            val pos = latestPositionMap[num] ?: 99
-            val cleanLaps = lapsByDriver[num]?.filter { (it.lap_duration ?: 0f) > 40f && it.is_pit_out_lap != true && !it.date_start.isNullOrBlank() } ?: emptyList()
-
-            val lap = when {
-                pos < q2EliminatedCutoffPos -> {
-                    val q3Laps = if (q2CutoffDate != null) {
-                        cleanLaps.filter { (it.date_start ?: "") > q2CutoffDate }
-                    } else emptyList()
-                    q3Laps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                        ?: cleanLaps.filter { q1CutoffDate == null || (it.date_start ?: "") > q1CutoffDate }.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                        ?: cleanLaps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                }
-                pos < q1EliminatedCutoffPos -> {
-                    val q2Laps = cleanLaps.filter {
-                        (q1CutoffDate == null || (it.date_start ?: "") > q1CutoffDate) &&
-                            (q2CutoffDate == null || (it.date_start ?: "") <= q2CutoffDate)
-                    }
-                    q2Laps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                        ?: cleanLaps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                }
-                else -> {
-                    val q1Laps = cleanLaps.filter { q1CutoffDate == null || (it.date_start ?: "") <= q1CutoffDate }
-                    q1Laps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                        ?: cleanLaps.minByOrNull { it.lap_duration ?: Float.MAX_VALUE }
-                }
-            }
-            num to lap
-        }
-
-        val p1Driver = sortedDrivers.firstOrNull()
-        val p1LapDur = p1Driver?.driver_number?.let { officialLapsByDriver[it]?.lap_duration }
-
-        return sortedDrivers.mapIndexed { index, d ->
-            val num = d.driver_number ?: (index + 1)
-            val pos = latestPositionMap[num] ?: (index + 1)
-            val code = d.name_acronym ?: d.last_name?.take(3)?.uppercase() ?: "DRV"
-            val name = "${d.first_name.orEmpty()} ${d.last_name.orEmpty()}".trim()
-            val cId = resolveConstructorId(d.team_name)
-            val cName = d.team_name ?: ""
-            val driverLaps = lapsByDriver[num] ?: emptyList()
-            val qualLap = officialLapsByDriver[num]
-            val lapDur = qualLap?.lap_duration
-
-            val timeOrGap = when {
-                lapDur == null -> "SIN TIEMPO"
-                index == 0 || pos == 1 -> formatLapDuration(lapDur)
-                p1LapDur != null && lapDur >= p1LapDur -> {
-                    String.format(Locale.US, "+%.3fs", lapDur - p1LapDur)
-                }
-                else -> formatLapDuration(lapDur)
-            }
-
-            val lapsCount = driverLaps.mapNotNull { it.lap_number }.maxOrNull() ?: driverLaps.size
-
-            SessionResultRow(
-                position = pos,
-                driverNumber = num,
-                code = code,
-                driverName = name,
-                constructorId = cId,
-                constructorName = cName,
-                timeOrGap = timeOrGap,
-                bestLapTime = lapDur?.let { formatLapDuration(it) },
-                laps = lapsCount,
-                tyreCompound = null
+        buildQualifyingRows(
+            openF1QualifyingEntries(
+                drivers = drivers,
+                positions = positionsDeferred.await(),
+                laps = lapsDeferred.await(),
+                raceControl = raceControlDeferred.await(),
+                constructorIdOf = ::resolveConstructorId
             )
-        }
+        )
     }
-    private fun parseLapTimeToSeconds(timeStr: String?): Float? {
-        if (timeStr.isNullOrBlank()) return null
-        val clean = timeStr.trim()
-        return try {
-            if (clean.contains(":")) {
-                val parts = clean.split(":")
-                val mins = parts[0].toFloat()
-                val secs = parts[1].toFloat()
-                mins * 60f + secs
-            } else {
-                clean.toFloatOrNull()
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            null
-        }
-    }
+
     private fun resolveConstructorId(teamName: String?): String {
         val name = teamName?.lowercase()?.trim() ?: ""
         return when {

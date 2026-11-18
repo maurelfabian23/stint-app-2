@@ -4,6 +4,8 @@ import com.stint.core.model.PastRace
 import com.stint.core.network.datasource.PastRacesDataSource
 import com.stint.core.network.api.JolpicaApi
 import com.stint.core.network.api.OpenF1Api
+import com.stint.core.network.client.RetryPolicy
+import com.stint.core.network.client.StintHttpClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -40,7 +42,7 @@ class CurrentSeasonTest {
             val (status, body) = handler(request.url.toString())
             respond(body, status, headersOf(HttpHeaders.ContentType, if (status == HttpStatusCode.OK) "application/json" else "text/plain"))
         }
-        val client = HttpClient(engine) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; isLenient = true }) } }
+        val client = HttpClient(engine) { StintHttpClient.configure(this, RetryPolicy(maxRetries = 0)) }
         return F1RepositoryImpl(JolpicaApi(client), OpenF1Api(client), databaseProvider = { null }, pastRacesDataSource = pastRaces)
     }
 

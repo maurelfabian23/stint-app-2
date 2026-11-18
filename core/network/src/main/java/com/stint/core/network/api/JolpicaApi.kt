@@ -15,34 +15,43 @@ import io.ktor.client.request.parameter
  * Jolpica F1 API (Ergast v1 compatible). Pure transport: every call returns the raw DTO and throws
  * on network/parse errors. Caching, fallbacks and mapping to the domain live in `:core:data`.
  */
-class JolpicaApi(private val client: HttpClient) {
+class JolpicaApi(
+    private val client: HttpClient,
+    private val limiter: RateLimiter = RateLimiter(RateLimiter.JOLPICA_INTERVAL_MS)
+) {
 
     /** Calendar of the current season. */
-    suspend fun calendar(): JolpicaRaceResponse =
+    suspend fun calendar(): JolpicaRaceResponse = limiter.limited {
         client.get("$BASE/current.json") { parameter("limit", 100) }.body()
+    }
 
-    suspend fun driverStandings(limit: Int): JolpicaDriverStandingsResponse =
+    suspend fun driverStandings(limit: Int): JolpicaDriverStandingsResponse = limiter.limited {
         client.get("$BASE/current/driverStandings.json") { parameter("limit", limit) }.body()
+    }
 
-    suspend fun constructorStandings(limit: Int): JolpicaConstructorStandingsResponse =
+    suspend fun constructorStandings(limit: Int): JolpicaConstructorStandingsResponse = limiter.limited {
         client.get("$BASE/current/constructorStandings.json") { parameter("limit", limit) }.body()
+    }
 
     /** Results of the most recent finished race. */
-    suspend fun lastRaceResults(): JolpicaResultsResponse =
-        client.get("$BASE/current/last/results.json").body()
+    suspend fun lastRaceResults(): JolpicaResultsResponse = limiter.limited { client.get("$BASE/current/last/results.json").body() }
 
     /** Pole position (P1 of qualifying) of every round of the current season. */
-    suspend fun polePositions(): JolpicaQualifyingResponse =
+    suspend fun polePositions(): JolpicaQualifyingResponse = limiter.limited {
         client.get("$BASE/current/qualifying/1.json") { parameter("limit", 100) }.body()
+    }
 
-    suspend fun qualifying(season: String, round: String): JolpicaQualifyingResponse =
+    suspend fun qualifying(season: String, round: String): JolpicaQualifyingResponse = limiter.limited {
         client.get("$BASE/$season/$round/qualifying.json") { parameter("limit", 50) }.body()
+    }
 
-    suspend fun raceResults(season: String, round: String): JolpicaResultsResponse =
+    suspend fun raceResults(season: String, round: String): JolpicaResultsResponse = limiter.limited {
         client.get("$BASE/$season/$round/results.json") { parameter("limit", 50) }.body()
+    }
 
-    suspend fun sprintResults(season: String, round: String): JolpicaSprintResponse =
+    suspend fun sprintResults(season: String, round: String): JolpicaSprintResponse = limiter.limited {
         client.get("$BASE/$season/$round/sprint.json") { parameter("limit", 50) }.body()
+    }
 
     private companion object {
         const val BASE = "https://api.jolpi.ca/ergast/f1"
