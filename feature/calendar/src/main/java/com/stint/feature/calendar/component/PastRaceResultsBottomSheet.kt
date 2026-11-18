@@ -1,5 +1,7 @@
 package com.stint.feature.calendar.component
 
+import com.stint.feature.calendar.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -117,7 +119,7 @@ fun PastRaceResultsBottomSheet(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "RONDA ${pastRace.round}",
+                                    text = stringResource(R.string.calendar_round, pastRace.round),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 10.sp,
@@ -128,7 +130,7 @@ fun PastRaceResultsBottomSheet(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "RESULTADOS OFICIALES",
+                                text = stringResource(R.string.calendar_official_results),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,
@@ -162,7 +164,7 @@ fun PastRaceResultsBottomSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Cerrar modal",
+                        contentDescription = stringResource(R.string.calendar_close_modal),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -192,7 +194,7 @@ fun PastRaceResultsBottomSheet(
             // Podium Highlight Cards (P1, P2, P3)
             if (podium.isNotEmpty()) {
                 Text(
-                    text = "PODIO",
+                    text = stringResource(R.string.calendar_podium),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -232,7 +234,7 @@ fun PastRaceResultsBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "CLASIFICACIÓN DE CARRERA (${pastRace.results.size})",
+                    text = stringResource(R.string.calendar_race_classification, pastRace.results.size),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -272,7 +274,7 @@ fun PastRaceResultsBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No se encontraron resultados detallados para esta carrera.",
+                        text = stringResource(R.string.calendar_no_detailed_results),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -415,7 +417,7 @@ private fun FastestLapBanner(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Timer,
-                        contentDescription = "Vuelta rápida",
+                        contentDescription = stringResource(R.string.calendar_fastest_lap),
                         modifier = Modifier.size(16.dp),
                         tint = purpleColor
                     )
@@ -425,7 +427,7 @@ private fun FastestLapBanner(
 
                 Column {
                     Text(
-                        text = "VUELTA RÁPIDA",
+                        text = stringResource(R.string.calendar_fastest_lap_caps),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
@@ -546,7 +548,7 @@ private fun RaceResultRow(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Default.Speed,
-                                contentDescription = "Vuelta rápida",
+                                contentDescription = stringResource(R.string.calendar_fastest_lap),
                                 modifier = Modifier.size(12.dp),
                                 tint = Color(0xFFBA68C8)
                             )
@@ -619,7 +621,7 @@ private fun DeltaIndicator(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.ArrowDropUp,
-                        contentDescription = "Posiciones ganadas",
+                        contentDescription = stringResource(R.string.calendar_positions_gained),
                         modifier = Modifier.size(14.dp),
                         tint = F1GreenLive
                     )
@@ -637,7 +639,7 @@ private fun DeltaIndicator(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Posiciones perdidas",
+                        contentDescription = stringResource(R.string.calendar_positions_lost),
                         modifier = Modifier.size(14.dp),
                         tint = F1Red
                     )
@@ -655,7 +657,7 @@ private fun DeltaIndicator(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Remove,
-                        contentDescription = "Sin cambios",
+                        contentDescription = stringResource(R.string.calendar_no_change),
                         modifier = Modifier.size(12.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )

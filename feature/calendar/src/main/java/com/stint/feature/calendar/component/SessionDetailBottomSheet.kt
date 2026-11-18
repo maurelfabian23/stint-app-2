@@ -1,5 +1,7 @@
 package com.stint.feature.calendar.component
 
+import com.stint.feature.calendar.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -133,7 +135,7 @@ fun SessionDetailBottomSheet(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "RONDA ${grandPrix.round}",
+                                    text = stringResource(R.string.calendar_round, grandPrix.round),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 10.sp,
@@ -144,7 +146,7 @@ fun SessionDetailBottomSheet(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "TEMPORADA ${grandPrix.season}",
+                                text = stringResource(R.string.calendar_season, grandPrix.season),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
@@ -172,7 +174,7 @@ fun SessionDetailBottomSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Cerrar modal",
+                        contentDescription = stringResource(R.string.calendar_close_modal),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -229,7 +231,7 @@ fun SessionDetailBottomSheet(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "RESULTADOS DISPONIBLES",
+                                    text = stringResource(R.string.calendar_available_results),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
@@ -252,7 +254,7 @@ fun SessionDetailBottomSheet(
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Ver",
+                                text = stringResource(R.string.calendar_view),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -340,7 +342,7 @@ fun SessionDetailBottomSheet(
                 }
             } else {
                 Text(
-                    text = "No hay sesiones programadas para este día.",
+                    text = stringResource(R.string.calendar_no_sessions_day),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -371,7 +373,7 @@ fun SessionDetailBottomSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "FICHA DEL CIRCUITO",
+                            text = stringResource(R.string.calendar_circuit_info),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp
@@ -386,7 +388,7 @@ fun SessionDetailBottomSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Ubicación: ${grandPrix.locality}, ${grandPrix.country}",
+                        text = stringResource(R.string.calendar_location, grandPrix.locality, grandPrix.country),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -502,7 +504,7 @@ private fun SessionCard(
 
                 when (status) {
                     CalendarDateUtils.SessionStatus.LIVE -> {
-                        LiveBadge(text = "EN VIVO")
+                        LiveBadge(text = stringResource(R.string.calendar_live_badge))
                     }
                     CalendarDateUtils.SessionStatus.COMPLETED -> {
                         if (onViewResults != null) {
@@ -514,7 +516,7 @@ private fun SessionCard(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = "Ver Resultados",
+                                        text = stringResource(R.string.calendar_view_results),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
@@ -546,7 +548,7 @@ private fun SessionCard(
                                     )
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(
-                                        text = "Finalizada",
+                                        text = stringResource(R.string.calendar_session_finished),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Medium
@@ -565,7 +567,7 @@ private fun SessionCard(
                                 .padding(horizontal = 7.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "Próxima",
+                                text = stringResource(R.string.calendar_session_upcoming),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
@@ -582,7 +584,7 @@ private fun SessionCard(
                                 .padding(horizontal = 7.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "Programada",
+                                text = stringResource(R.string.calendar_session_scheduled),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Medium
@@ -617,7 +619,7 @@ private fun SessionCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Hora local de tu dispositivo",
+                        text = stringResource(R.string.calendar_local_time),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -633,7 +635,7 @@ private fun SessionCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Tiempo Universal",
+                        text = stringResource(R.string.calendar_universal_time),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )

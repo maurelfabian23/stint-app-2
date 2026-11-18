@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">CALENDAR</string>
+    <string name="calendar_refresh">Refresh calendar</string>
+    <string name="calendar_loading">Loading the Formula 1 calendar...</string>
+    <string name="calendar_error_title">Could not load the calendar</string>
+    <string name="calendar_gp_weekends">GRAND PRIX WEEKENDS</string>
+    <string name="calendar_empty_month">No Grands Prix in %1$s</string>
+    <string name="calendar_gp_days">GP days</string>
+    <plurals name="calendar_races_count">
+        <item quantity="one">%1$d race</item>
+        <item quantity="other">%1$d races</item>
+    </plurals>
+
+    <string name="calendar_finished_badge">FINISHED</string>
+    <string name="calendar_results_available">Results available</string>
+    <string name="calendar_view_results">View results</string>
+    <string name="calendar_weekend_sessions">WEEKEND SESSIONS</string>
+    <string name="calendar_view_details">View details</string>
+    <string name="calendar_grand_prix_date">Grand Prix: %1$s</string>
+
+    <string name="calendar_round">ROUND %1$s</string>
+    <string name="calendar_close_modal">Close</string>
+
+    <string name="calendar_official_results">OFFICIAL RESULTS</string>
+    <string name="calendar_podium">PODIUM</string>
+    <string name="calendar_race_classification">RACE CLASSIFICATION (%1$d)</string>
+    <string name="calendar_no_detailed_results">No detailed results found for this race.</string>
+    <string name="calendar_fastest_lap">Fastest lap</string>
+    <string name="calendar_fastest_lap_caps">FASTEST LAP</string>
+    <string name="calendar_positions_gained">Positions gained</string>
+    <string name="calendar_positions_lost">Positions lost</string>
+    <string name="calendar_no_change">No change</string>
+
+    <string name="calendar_season">SEASON %1$s</string>
+    <string name="calendar_available_results">AVAILABLE RESULTS</string>
+    <string name="calendar_view">View</string>
+    <string name="calendar_no_sessions_day">No sessions scheduled for this day.</string>
+    <string name="calendar_circuit_info">CIRCUIT INFO</string>
+    <string name="calendar_location">Location: %1$s, %2$s</string>
+    <string name="calendar_live_badge">LIVE</string>
+    <string name="calendar_session_finished">Finished</string>
+    <string name="calendar_session_upcoming">Upcoming</string>
+    <string name="calendar_session_scheduled">Scheduled</string>
+    <string name="calendar_local_time">Your device\'s local time</string>
+    <string name="calendar_universal_time">Universal Time</string>
+</resources>
