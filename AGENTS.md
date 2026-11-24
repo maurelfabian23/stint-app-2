@@ -146,7 +146,7 @@ Ubicado en `com.stint.core.designsystem.motion`:
 4. **Hardening de Componentes**: Todas las actividades, servicios y receptores que no sean puntos de entrada externos deben tener `android:exported="false"`.
 5. **Copias de seguridad**: `android:allowBackup="false"`; la app solo guarda caché reconstruible y no debe salir del dispositivo.
 6. **Reglas de Firestore**: `firestore.rules` (versionado, con `firebase.json`) permite solo lectura pública de `races_<año>` y deniega toda escritura de clientes. El script `scripts/seed_races.mjs` escribe con el Admin SDK y toma las credenciales únicamente de `GOOGLE_APPLICATION_CREDENTIALS` (el JSON vive fuera del repositorio). Restringe además la API key en GCP (paquete + SHA-1) y valora App Check.
-7. **R8**: las builds de release usan `isMinifyEnabled` + `isShrinkResources`. Las reglas están en `app/proguard-rules.pro` y se añaden solo ante un fallo real de R8 o un crash. `PR Checks` ejecuta `:app:minifyReleaseWithR8 :app:shrinkReleaseRes` (no necesitan clave de firma) para detectar errores antes del merge.
+7. **R8**: las builds de release usan `isMinifyEnabled` + `isShrinkResources`. Las reglas están en `app/proguard-rules.pro` y se añaden solo ante un fallo real de R8 o un crash. `PR Checks` ejecuta `:app:minifyReleaseWithR8` (en AGP 9 R8 también reduce recursos; no necesita clave de firma) para detectar errores antes del merge.
 8. **Versionado**: `versionCode` = `GITHUB_RUN_NUMBER` y `versionName` = `1.0.<run>` en CI; en local `1` y `1.0.0`.
 
 ---

@@ -34,10 +34,10 @@ jobs:
       - name: Run unit tests, lint and assemble debug
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
 
-      # R8 and resource shrinking need no signing key, so they run here: a missing keep rule or an
+      # R8 (which also shrinks resources on AGP 9) needs no signing key, so they run here: a missing keep rule or an
       # R8 error shows up in the PR instead of only after the merge to main.
       - name: Check release shrinking (R8 + unused resources)
-        run: ./gradlew :app:minifyReleaseWithR8 :app:shrinkReleaseRes --stacktrace
+        run: ./gradlew :app:minifyReleaseWithR8 --stacktrace
 
       - name: Upload test and lint reports
         if: always()
