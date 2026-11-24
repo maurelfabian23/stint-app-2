@@ -106,4 +106,9 @@
         <item quantity="one">Live map of %1$s, %2$d driver on track</item>
         <item quantity="other">Live map of %1$s, %2$d drivers on track</item>
     </plurals>
+    <string name="livetiming_progress_chequered">CHEQUERED FLAG</string>
+    <string name="livetiming_progress_lap_of">LAP %1$d / %2$d</string>
+    <string name="livetiming_progress_lap">LAP %1$d</string>
+    <string name="livetiming_progress_practice">PRACTICE LIVE</string>
+    <string name="livetiming_progress_qualifying">QUALIFYING LIVE</string>
 </resources>

@@ -158,6 +158,7 @@ data class LiveSessionData(
     val sessionKey: Long,
     val sessionName: String,
     val raceStatus: LiveTimingStatus,
+    /** Pre-formatted progress text from the source (legacy, not localized). The UI builds its own from [currentLap]. */
     val lapOrTimeString: String,
     val weather: TrackWeather?,
     val drivers: List<DriverLiveTiming>,
@@ -166,7 +167,9 @@ data class LiveSessionData(
     val sessionType: SessionType = SessionType.RACE,
     val totalLaps: Int? = null,
     val isSessionFinished: Boolean = (raceStatus == LiveTimingStatus.CHEQUERED),
-    val remainingTimeSeconds: Long? = null
+    val remainingTimeSeconds: Long? = null,
+    /** Leader's current lap in races/sprints; `null` when not applicable or unknown. */
+    val currentLap: Int? = null
 )
 
 /**

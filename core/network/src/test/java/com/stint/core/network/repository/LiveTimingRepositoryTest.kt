@@ -14,6 +14,31 @@ import org.junit.Test
 class LiveTimingRepositoryTest {
 
     @Test
+    fun relayDto_withoutTotalLaps_neverInventsATotal() {
+        val domain = com.stint.core.network.dto.RelayLiveSessionDto(
+            sessionType = "RACE",
+            currentLap = 12
+        ).toDomain()
+
+        // Honest data: no "/ 58" when the relay did not send the total.
+        assertEquals("VUELTA 12", domain.lapOrTimeString)
+        assertEquals(12, domain.currentLap)
+        assertEquals(null, domain.totalLaps)
+    }
+
+    @Test
+    fun relayDto_exposesStructuredLapProgress() {
+        val domain = com.stint.core.network.dto.RelayLiveSessionDto(
+            sessionType = "RACE",
+            currentLap = 22,
+            totalLaps = 58
+        ).toDomain()
+
+        assertEquals(22, domain.currentLap)
+        assertEquals(58, domain.totalLaps)
+    }
+
+    @Test
     fun relayDto_toDomain_mappingIntegrity() {
         val relayDto = com.stint.core.network.dto.RelayLiveSessionDto(
             sessionKey = 9999L,

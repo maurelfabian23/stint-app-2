@@ -1163,7 +1163,8 @@ class F1RepositoryImpl internal constructor(
             raceControl = raceControlEvents,
             sessionType = sessionType,
             totalLaps = null,
-            isSessionFinished = isChequered
+            isSessionFinished = isChequered,
+            currentLap = if (sessionType == SessionType.SPRINT || sessionType == SessionType.RACE) maxLap else null
         )
     }
     private suspend fun fetchQualifyingResultsFromJolpica(season: String, round: String): List<SessionResultRow> {

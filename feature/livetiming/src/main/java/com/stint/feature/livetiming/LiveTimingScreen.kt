@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming
 
+import com.stint.feature.livetiming.component.progressLabel
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -205,7 +206,7 @@ fun LiveTimingScreen(
                         // Race Control: flags, session progress, weather
                         RaceControlBanner(
                             status = state.sessionData.raceStatus,
-                            lapOrTimeString = state.sessionData.lapOrTimeString,
+                            lapOrTimeString = state.sessionData.progressLabel(),
                             weather = state.sessionData.weather,
                             recentEvent = latestEvent,
                             modifier = bannerModifier
