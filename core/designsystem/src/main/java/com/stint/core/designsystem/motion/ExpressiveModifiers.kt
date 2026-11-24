@@ -1,5 +1,6 @@
 package com.stint.core.designsystem.motion
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,6 +55,7 @@ fun Modifier.expressiveBounceClickable(
             interactionSource = interactionSource,
             indication = ripple(color = rippleColor),
             enabled = enabled,
+            role = Role.Button,
             onClick = onClick
         )
 }

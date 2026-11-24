@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.foundation.layout.defaultMinSize
+import com.stint.core.designsystem.component.countdownSemantics
+import com.stint.core.designsystem.component.spokenDescription
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
@@ -282,7 +285,7 @@ private fun SpecItem(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
                 ),
@@ -302,7 +305,7 @@ private fun SpecItem(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp
+                    fontSize = 11.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -367,8 +370,11 @@ private fun OpeningSessionCountdownCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Countdown digits row
+            val spokenCountdown = countdown.spokenDescription()
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .countdownSemantics(spokenCountdown),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -396,7 +402,8 @@ private fun CountdownTimeBlock(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 62.dp, height = 52.dp)
+                .defaultMinSize(minWidth = 62.dp, minHeight = 52.dp)
+                .padding(horizontal = 4.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(F1DarkAsphalt)
                 .border(1.dp, F1CardBorderDark, RoundedCornerShape(10.dp)),
@@ -416,7 +423,7 @@ private fun CountdownTimeBlock(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.5.sp
             ),
@@ -521,7 +528,7 @@ private fun WeekendSessionScheduleRow(
                     text = stringResource(if (isNext) R.string.livetiming_session_next else R.string.livetiming_session_upcoming),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     ),
                     color = if (isNext) F1Red else MaterialTheme.colorScheme.onSurfaceVariant
                 )

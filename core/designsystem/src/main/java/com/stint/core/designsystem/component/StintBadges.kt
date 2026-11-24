@@ -134,7 +134,7 @@ fun PositionBadge(
             text = "P$position",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 10.sp
+                fontSize = 11.sp
             ),
             color = textColor,
             maxLines = 1

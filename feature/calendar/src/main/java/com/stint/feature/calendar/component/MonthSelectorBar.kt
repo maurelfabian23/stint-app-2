@@ -133,7 +133,7 @@ fun MonthSelectorBar(
                                 text = "$gpCount ${if (gpCount == 1) "GP" else "GPs"}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = badgeTextColor
                             )

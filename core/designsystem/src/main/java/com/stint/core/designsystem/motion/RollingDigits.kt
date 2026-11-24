@@ -1,5 +1,7 @@
 package com.stint.core.designsystem.motion
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,7 +32,8 @@ fun RollingDigitsText(
     textAlign: TextAlign? = null
 ) {
     Row(
-        modifier = modifier,
+        // One announcement with the whole value instead of one per animated digit.
+        modifier = modifier.clearAndSetSemantics { contentDescription = text },
         verticalAlignment = Alignment.CenterVertically
     ) {
         text.forEachIndexed { index, char ->

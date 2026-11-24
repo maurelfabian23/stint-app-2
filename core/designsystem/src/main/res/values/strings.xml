@@ -18,4 +18,21 @@
     <string name="connection_connecting">Conectando…</string>
     <string name="connection_reconnecting">Reconectando…</string>
     <string name="connection_disconnected">Sin conexión en directo</string>
+    <string name="countdown_spoken">%1$s, %2$s, %3$s y %4$s</string>
+    <plurals name="countdown_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="countdown_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="countdown_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="countdown_seconds">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
 </resources>

@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -226,9 +229,14 @@ fun CircuitMapView(
             }
 
             // Canvas drawing layer
+            val mapDescription = pluralStringResource(
+                R.plurals.livetiming_map_description, drivers.size, circuitLayout.name, drivers.size
+            )
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
+                    // The canvas is a drawing: describe it once; the timing tower lists every driver.
+                    .semantics { contentDescription = mapDescription }
                     .pointerInput(drivers, animatedPositionStates) {
                         detectTapGestures { tapOffset ->
                             val hitRadius = 26.dp.toPx()
@@ -553,9 +561,10 @@ private fun SelectedDriverHudCard(
                 )
             }
 
+            // 48dp touch target (the glyph itself stays small).
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,

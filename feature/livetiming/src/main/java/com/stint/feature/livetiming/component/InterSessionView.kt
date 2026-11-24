@@ -1,5 +1,7 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.core.designsystem.component.countdownSemantics
+import com.stint.core.designsystem.component.spokenDescription
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
 import androidx.compose.foundation.background
@@ -234,8 +236,11 @@ private fun NextSessionBanner(
                     color = F1DarkAsphalt,
                     border = androidx.compose.foundation.BorderStroke(1.dp, F1CardBorderDark)
                 ) {
+                    val spokenCountdown = countdown.spokenDescription()
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .countdownSemantics(spokenCountdown),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -530,13 +535,13 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "#${row.driverNumber}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
                     text = row.constructorName,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     color = teamColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -561,7 +566,7 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     Text(
                         text = bestLap,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant

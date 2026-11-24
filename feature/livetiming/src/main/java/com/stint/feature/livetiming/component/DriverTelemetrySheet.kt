@@ -253,19 +253,25 @@ private fun DriverTelemetryHeader(
         }
 
         // Close button
+        // 48dp touch target around the 32dp visual button.
         IconButton(
             onClick = onClose,
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(F1DarkAsphalt)
+            modifier = Modifier.size(48.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.livetiming_close),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(F1DarkAsphalt),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.livetiming_close),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -370,7 +376,7 @@ private fun RpmLedBar(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
-                        fontSize = 9.sp
+                        fontSize = 11.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -481,7 +487,7 @@ private fun SpeedAndGearDisplay(
                             text = stringResource(R.string.livetiming_gear),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 letterSpacing = 0.5.sp
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -539,7 +545,7 @@ private fun SpeedAndGearDisplay(
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace,
                             letterSpacing = 0.8.sp,
-                            fontSize = 10.sp
+                            fontSize = 11.sp
                         ),
                         color = drsColor
                     )
@@ -632,7 +638,7 @@ private fun PedalInputsSection(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -688,7 +694,7 @@ private fun PedalBar(
             Text(
                 text = fullName,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 8.sp,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             )
@@ -769,7 +775,7 @@ private fun TeamRadioSection(
                 text = pluralStringResource(R.plurals.livetiming_radio_clips, radioClips.size, radioClips.size),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -843,19 +849,25 @@ private fun TeamRadioClipItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Play / Stop button
+                // 48dp touch target around the 34dp visual button.
                 IconButton(
                     onClick = onTogglePlay,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(if (isPlaying) teamColor else MaterialTheme.colorScheme.surfaceVariant)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = stringResource(if (isPlaying) R.string.livetiming_radio_stop else R.string.livetiming_radio_play),
-                        tint = if (isPlaying) Color.Black else Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(if (isPlaying) teamColor else MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                            contentDescription = stringResource(if (isPlaying) R.string.livetiming_radio_stop else R.string.livetiming_radio_play),
+                            tint = if (isPlaying) Color.Black else Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(10.dp))
@@ -874,7 +886,7 @@ private fun TeamRadioClipItem(
                     Text(
                         text = clip.date.ifEmpty { stringResource(R.string.livetiming_radio_in_session) },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant

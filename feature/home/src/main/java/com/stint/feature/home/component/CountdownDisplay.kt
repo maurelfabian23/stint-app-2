@@ -1,5 +1,9 @@
 package com.stint.feature.home.component
 
+import com.stint.core.designsystem.component.countdownSemantics
+import com.stint.core.designsystem.component.spokenDescription
+import com.stint.feature.home.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,32 +42,35 @@ fun CountdownDisplay(
     countdown: CountdownDisplayData,
     modifier: Modifier = Modifier
 ) {
+    val spoken = countdown.spokenDescription()
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .countdownSemantics(spoken),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         TimeUnitBox(
             value = countdown.formattedDays,
-            label = "DÍAS",
+            label = stringResource(R.string.home_unit_days),
             modifier = Modifier.weight(1f)
         )
         CountdownColon()
         TimeUnitBox(
             value = countdown.formattedHours,
-            label = "HRS",
+            label = stringResource(R.string.home_unit_hours),
             modifier = Modifier.weight(1f)
         )
         CountdownColon()
         TimeUnitBox(
             value = countdown.formattedMinutes,
-            label = "MIN",
+            label = stringResource(R.string.home_unit_minutes),
             modifier = Modifier.weight(1f)
         )
         CountdownColon()
         TimeUnitBox(
             value = countdown.formattedSeconds,
-            label = "SEG",
+            label = stringResource(R.string.home_unit_seconds),
             modifier = Modifier.weight(1f)
         )
     }
@@ -100,7 +107,7 @@ private fun TimeUnitBox(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 letterSpacing = 0.5.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant

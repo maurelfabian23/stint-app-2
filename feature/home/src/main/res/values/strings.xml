@@ -8,4 +8,8 @@
     <string name="home_leader_drivers">LÍDER PILOTOS</string>
     <string name="home_leader_constructors">CONSTRUCTORES</string>
     <string name="home_wins_short">%1$d vict.</string>
+    <string name="home_unit_days">DÍAS</string>
+    <string name="home_unit_hours">HRS</string>
+    <string name="home_unit_minutes">MIN</string>
+    <string name="home_unit_seconds">SEG</string>
 </resources>

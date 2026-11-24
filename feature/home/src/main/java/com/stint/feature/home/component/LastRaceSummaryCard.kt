@@ -4,6 +4,7 @@ import com.stint.feature.home.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,7 @@ fun LastRaceWinnerCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .height(165.dp)
+            .heightIn(min = 165.dp)
             .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .border(
@@ -152,7 +153,7 @@ fun LastRacePodiumCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .height(165.dp)
+            .heightIn(min = 165.dp)
             .expressiveBounceClickable(onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
             .border(
@@ -197,7 +198,7 @@ fun LastRacePodiumCard(
                     text = "TOP 3",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     ),
                     color = MaterialTheme.colorScheme.primary
                 )

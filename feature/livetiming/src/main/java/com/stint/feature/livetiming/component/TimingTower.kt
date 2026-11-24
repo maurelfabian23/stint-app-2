@@ -1,5 +1,13 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
@@ -108,6 +116,15 @@ fun SectorBadge(
     }
 }
 
+private const val TOWER_BASE_WIDTH_DP = 380
+private const val MAX_TOWER_FONT_SCALE = 1.6f
+
+/** Font scale applied to the tower's fixed column widths (1f at the default text size). */
+private val LocalTowerScale = compositionLocalOf { 1f }
+
+@Composable
+private fun towerDp(base: Int): Dp = (base * LocalTowerScale.current).dp
+
 /**
  * TimingTower is the live split-view leaderboard component for all drivers on the grid.
  *
@@ -135,9 +152,18 @@ fun TimingTower(
         color = F1Carbon,
         tonalElevation = 3.dp
     ) {
+        // The columns have fixed widths that grow with the system font scale; when the screen is
+        // narrower than that (small phone, large text) the whole table scrolls horizontally
+        // instead of clipping its labels.
+        val fontScale = LocalDensity.current.fontScale.coerceIn(1f, MAX_TOWER_FONT_SCALE)
+        CompositionLocalProvider(LocalTowerScale provides fontScale) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val contentWidth = maxOf(maxWidth, (TOWER_BASE_WIDTH_DP * fontScale).dp)
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .horizontalScroll(rememberScrollState())
+                .width(contentWidth)
+                .fillMaxHeight()
                 .padding(vertical = 4.dp)
         ) {
             // Header Row
@@ -179,6 +205,8 @@ fun TimingTower(
                 }
             }
         }
+        }
+        }
     }
 }
 
@@ -202,11 +230,11 @@ private fun TimingTowerHeader(
                 letterSpacing = 0.5.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(42.dp),
+            modifier = Modifier.width(towerDp(42)),
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(towerDp(4)))
 
         // PILOTO
         Text(
@@ -217,7 +245,7 @@ private fun TimingTowerHeader(
                 letterSpacing = 0.5.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(62.dp),
+            modifier = Modifier.width(towerDp(62)),
             textAlign = TextAlign.Start
         )
 
@@ -233,11 +261,11 @@ private fun TimingTowerHeader(
                     letterSpacing = 0.5.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(56.dp),
+                modifier = Modifier.width(towerDp(56)),
                 textAlign = TextAlign.End
             )
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(towerDp(4)))
 
             // GAP
             Text(
@@ -248,7 +276,7 @@ private fun TimingTowerHeader(
                     letterSpacing = 0.5.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(48.dp),
+                modifier = Modifier.width(towerDp(48)),
                 textAlign = TextAlign.End
             )
         } else {
@@ -261,11 +289,11 @@ private fun TimingTowerHeader(
                     letterSpacing = 0.5.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(52.dp),
+                modifier = Modifier.width(towerDp(52)),
                 textAlign = TextAlign.End
             )
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(towerDp(6)))
 
             // INT
             Text(
@@ -276,16 +304,16 @@ private fun TimingTowerHeader(
                     letterSpacing = 0.5.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(48.dp),
+                modifier = Modifier.width(towerDp(48)),
                 textAlign = TextAlign.End
             )
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(towerDp(8)))
 
         // S1, S2, S3
         Row(
-            modifier = Modifier.width(78.dp),
+            modifier = Modifier.width(towerDp(78)),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
@@ -295,7 +323,7 @@ private fun TimingTowerHeader(
                     fontSize = 10.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(24.dp),
+                modifier = Modifier.width(towerDp(24)),
                 textAlign = TextAlign.Center
             )
             Text(
@@ -305,7 +333,7 @@ private fun TimingTowerHeader(
                     fontSize = 10.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(24.dp),
+                modifier = Modifier.width(towerDp(24)),
                 textAlign = TextAlign.Center
             )
             Text(
@@ -315,12 +343,12 @@ private fun TimingTowerHeader(
                     fontSize = 10.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(24.dp),
+                modifier = Modifier.width(towerDp(24)),
                 textAlign = TextAlign.Center
             )
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(towerDp(8)))
 
         // NEUMÁTICO
         Text(
@@ -331,7 +359,7 @@ private fun TimingTowerHeader(
                 letterSpacing = 0.5.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(52.dp),
+            modifier = Modifier.width(towerDp(52)),
             textAlign = TextAlign.Center
         )
     }
@@ -364,7 +392,7 @@ private fun DriverLeaderboardRow(
     ) {
         // Col 1: Position & Delta
         Row(
-            modifier = Modifier.width(42.dp),
+            modifier = Modifier.width(towerDp(42)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -376,24 +404,24 @@ private fun DriverLeaderboardRow(
                     fontFamily = FontFamily.Monospace
                 ),
                 color = if (driver.position <= 3) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.width(18.dp),
+                modifier = Modifier.width(towerDp(18)),
                 textAlign = TextAlign.End
             )
 
-            Spacer(modifier = Modifier.width(2.dp))
+            Spacer(modifier = Modifier.width(towerDp(2)))
 
             // Delta Icon & Number
             PositionDeltaIndicator(
                 diff = driver.positionDiff,
-                modifier = Modifier.width(20.dp)
+                modifier = Modifier.width(towerDp(20))
             )
         }
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(towerDp(4)))
 
         // Col 2: Team Strip + Driver Code + Driver Number
         Row(
-            modifier = Modifier.width(62.dp),
+            modifier = Modifier.width(towerDp(62)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 3dp Team Color Vertical Strip
@@ -405,7 +433,7 @@ private fun DriverLeaderboardRow(
                     .background(teamColor)
             )
 
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(towerDp(5)))
 
             Column {
                 Text(
@@ -438,7 +466,7 @@ private fun DriverLeaderboardRow(
         if (driver.isDnf || driver.isOut) {
             // DNF / OUT Status Badge
             Row(
-                modifier = Modifier.width(108.dp),
+                modifier = Modifier.width(towerDp(108)),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -450,7 +478,7 @@ private fun DriverLeaderboardRow(
 
             // TIEMPO (Mejor vuelta)
             Row(
-                modifier = Modifier.width(56.dp),
+                modifier = Modifier.width(towerDp(56)),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -460,7 +488,7 @@ private fun DriverLeaderboardRow(
                             .size(5.dp)
                             .background(Color(0xFFF59E0B), CircleShape)
                     )
-                    Spacer(modifier = Modifier.width(3.dp))
+                    Spacer(modifier = Modifier.width(towerDp(3)))
                 }
                 Text(
                     text = timeDisplay,
@@ -475,7 +503,7 @@ private fun DriverLeaderboardRow(
                 )
             }
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(towerDp(4)))
 
             // GAP
             Text(
@@ -486,7 +514,7 @@ private fun DriverLeaderboardRow(
                     fontSize = 10.sp
                 ),
                 color = if (driver.position == 1) F1GreenLive else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(48.dp),
+                modifier = Modifier.width(towerDp(48)),
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -503,7 +531,7 @@ private fun DriverLeaderboardRow(
 
             if (driver.inPit) {
                 Row(
-                    modifier = Modifier.width(106.dp),
+                    modifier = Modifier.width(towerDp(106)),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -518,13 +546,13 @@ private fun DriverLeaderboardRow(
                         fontSize = 11.sp
                     ),
                     color = if (driver.position == 1) F1GreenLive else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(52.dp),
+                    modifier = Modifier.width(towerDp(52)),
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(towerDp(6)))
 
                 // Interval to Ahead
                 val interval = driver.intervalToAhead
@@ -542,7 +570,7 @@ private fun DriverLeaderboardRow(
                         fontSize = 10.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(48.dp),
+                    modifier = Modifier.width(towerDp(48)),
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -550,11 +578,11 @@ private fun DriverLeaderboardRow(
             }
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(towerDp(8)))
 
         // Sector Badges: S1, S2, S3
         Row(
-            modifier = Modifier.width(78.dp),
+            modifier = Modifier.width(towerDp(78)),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -563,11 +591,11 @@ private fun DriverLeaderboardRow(
             SectorBadge(sectorNumber = 3, color = driver.s3Color)
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(towerDp(8)))
 
         // Tyre Badge
         Box(
-            modifier = Modifier.width(52.dp),
+            modifier = Modifier.width(towerDp(52)),
             contentAlignment = Alignment.Center
         ) {
             TyreBadge(

@@ -129,7 +129,7 @@ fun GrandPrixWeekendCard(
                                 text = stringResource(R.string.calendar_finished_badge),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = Color(0xFF81C784)
                             )
@@ -156,7 +156,7 @@ fun GrandPrixWeekendCard(
                                     text = "SPRINT",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp
+                                        fontSize = 11.sp
                                     ),
                                     color = Color(0xFFD1C4E9)
                                 )
@@ -271,7 +271,7 @@ fun GrandPrixWeekendCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 )
                             )
                             Icon(
@@ -297,7 +297,7 @@ fun GrandPrixWeekendCard(
                 text = stringResource(R.string.calendar_weekend_sessions),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     letterSpacing = 1.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -358,7 +358,7 @@ fun GrandPrixWeekendCard(
                                     Text(
                                         text = "• ${session.shortName} ($localTimeStr)",
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = if (session.id == "race") FontWeight.Bold else FontWeight.Normal
                                         ),
                                         color = if (session.id == "race") F1Red else MaterialTheme.colorScheme.onSurface,

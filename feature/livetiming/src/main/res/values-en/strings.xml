@@ -90,4 +90,20 @@
         <item quantity="one">Lost %1$d position</item>
         <item quantity="other">Lost %1$d positions</item>
     </plurals>
+    <string name="livetiming_tyre_soft">Soft</string>
+    <string name="livetiming_tyre_medium">Medium</string>
+    <string name="livetiming_tyre_hard">Hard</string>
+    <string name="livetiming_tyre_intermediate">Intermediate</string>
+    <string name="livetiming_tyre_wet">Wet</string>
+    <string name="livetiming_tyre_unknown">Unknown</string>
+    <string name="livetiming_tyre_description">%1$s tyre</string>
+    <string name="livetiming_tyre_description_new">%1$s tyre, new</string>
+    <plurals name="livetiming_tyre_description_laps">
+        <item quantity="one">%1$s tyre, %2$d lap</item>
+        <item quantity="other">%1$s tyre, %2$d laps</item>
+    </plurals>
+    <plurals name="livetiming_map_description">
+        <item quantity="one">Live map of %1$s, %2$d driver on track</item>
+        <item quantity="other">Live map of %1$s, %2$d drivers on track</item>
+    </plurals>
 </resources>

@@ -108,7 +108,7 @@ fun MonthCalendarGrid(
                         Text(
                             text = stringResource(R.string.calendar_gp_days),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
