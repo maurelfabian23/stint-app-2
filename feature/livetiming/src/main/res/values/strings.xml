@@ -90,4 +90,20 @@
         <item quantity="one">Perdió %1$d posición</item>
         <item quantity="other">Perdió %1$d posiciones</item>
     </plurals>
+    <string name="livetiming_tyre_soft">Blando</string>
+    <string name="livetiming_tyre_medium">Medio</string>
+    <string name="livetiming_tyre_hard">Duro</string>
+    <string name="livetiming_tyre_intermediate">Intermedio</string>
+    <string name="livetiming_tyre_wet">Lluvia</string>
+    <string name="livetiming_tyre_unknown">Desconocido</string>
+    <string name="livetiming_tyre_description">Neumático %1$s</string>
+    <string name="livetiming_tyre_description_new">Neumático %1$s, nuevo</string>
+    <plurals name="livetiming_tyre_description_laps">
+        <item quantity="one">Neumático %1$s, %2$d vuelta</item>
+        <item quantity="other">Neumático %1$s, %2$d vueltas</item>
+    </plurals>
+    <plurals name="livetiming_map_description">
+        <item quantity="one">Mapa en vivo de %1$s, %2$d piloto en pista</item>
+        <item quantity="other">Mapa en vivo de %1$s, %2$d pilotos en pista</item>
+    </plurals>
 </resources>

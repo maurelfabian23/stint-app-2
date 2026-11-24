@@ -182,7 +182,7 @@ fun ConstructorStandingCard(
                         text = "PTS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
+                            fontSize = 11.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -252,7 +252,7 @@ fun ConstructorStandingCard(
                         text = "F1",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                            fontSize = 11.sp
                         ),
                         color = teamColor
                     )

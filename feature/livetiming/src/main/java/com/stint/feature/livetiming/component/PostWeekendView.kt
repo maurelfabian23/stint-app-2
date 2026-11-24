@@ -335,7 +335,7 @@ private fun PodiumStep(
             text = result.familyName,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Medium,
-                fontSize = 10.sp
+                fontSize = 11.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -345,7 +345,7 @@ private fun PodiumStep(
             text = result.constructorName,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 9.sp
+                fontSize = 11.sp
             ),
             color = teamColor,
             maxLines = 1,
@@ -388,7 +388,7 @@ private fun PodiumStep(
                     text = stringResource(R.string.livetiming_points_gained, result.points.toInt()),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     ),
                     color = Color.White
                 )
@@ -608,7 +608,7 @@ private fun PostWeekendResultRowItem(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "#${result.number}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (isFastestLapDriver) {
@@ -623,7 +623,7 @@ private fun PostWeekendResultRowItem(
                 }
                 Text(
                     text = result.constructorName,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     color = teamColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

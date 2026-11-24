@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.component.PositionBadge
-import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1GreenLive
 import com.stint.core.designsystem.theme.F1Red
@@ -122,7 +121,7 @@ fun PastRaceResultsBottomSheet(
                                     text = stringResource(R.string.calendar_round, pastRace.round),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         letterSpacing = 0.5.sp
                                     ),
                                     color = Color.White
@@ -133,7 +132,7 @@ fun PastRaceResultsBottomSheet(
                                 text = stringResource(R.string.calendar_official_results),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     letterSpacing = 0.5.sp
                                 ),
                                 color = MaterialTheme.colorScheme.primary
@@ -157,17 +156,23 @@ fun PastRaceResultsBottomSheet(
                             onDismissRequest()
                         }
                     },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                    // 48dp touch target around the 32dp visual button.
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.calendar_close_modal),
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.calendar_close_modal),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -303,7 +308,6 @@ private fun PodiumCard(
 
     Box(
         modifier = modifier
-            .expressiveBounceClickable { }
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .border(
@@ -328,7 +332,7 @@ private fun PodiumCard(
                     text = posLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     ),
                     color = posTextColor
                 )
@@ -376,7 +380,7 @@ private fun PodiumCard(
             Text(
                 text = result.time ?: (if (result.position == 1) "Ganador" else "+--"),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 ),
                 color = teamColor,
@@ -430,7 +434,7 @@ private fun FastestLapBanner(
                         text = stringResource(R.string.calendar_fastest_lap_caps),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             letterSpacing = 0.5.sp
                         ),
                         color = purpleColor
@@ -471,7 +475,6 @@ private fun RaceResultRow(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .expressiveBounceClickable { }
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
             .border(
@@ -539,7 +542,7 @@ private fun RaceResultRow(
                         Text(
                             text = "#${result.permanentNumber}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Normal
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -557,7 +560,7 @@ private fun RaceResultRow(
 
                     Text(
                         text = result.fullName,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -596,7 +599,7 @@ private fun RaceResultRow(
                             text = "+${result.points.toInt()} pts",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.sp
+                                fontSize = 11.sp
                             ),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -629,7 +632,7 @@ private fun DeltaIndicator(
                         text = "$positionsGained",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                            fontSize = 11.sp
                         ),
                         color = F1GreenLive
                     )
@@ -647,7 +650,7 @@ private fun DeltaIndicator(
                         text = "${kotlin.math.abs(positionsGained)}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                            fontSize = 11.sp
                         ),
                         color = F1Red
                     )

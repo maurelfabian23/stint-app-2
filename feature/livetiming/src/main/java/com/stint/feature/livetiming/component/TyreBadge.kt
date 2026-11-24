@@ -1,5 +1,11 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.feature.livetiming.R
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -31,7 +37,7 @@ data class TyreCompoundStyle(
     val letter: String,
     val color: Color,
     val textColorOnColor: Color,
-    val displayName: String
+    @StringRes val nameRes: Int
 )
 
 /**
@@ -42,37 +48,37 @@ fun TyreCompound.toStyle(): TyreCompoundStyle = when (this) {
         letter = "S",
         color = Color(0xFFEF4444),
         textColorOnColor = Color.White,
-        displayName = "Soft"
+        nameRes = R.string.livetiming_tyre_soft
     )
     TyreCompound.MEDIUM -> TyreCompoundStyle(
         letter = "M",
         color = Color(0xFFFACC15),
         textColorOnColor = Color.Black,
-        displayName = "Medium"
+        nameRes = R.string.livetiming_tyre_medium
     )
     TyreCompound.HARD -> TyreCompoundStyle(
         letter = "H",
         color = Color(0xFFFFFFFF),
         textColorOnColor = Color.Black,
-        displayName = "Hard"
+        nameRes = R.string.livetiming_tyre_hard
     )
     TyreCompound.INTERMEDIATE -> TyreCompoundStyle(
         letter = "I",
         color = Color(0xFF22C55E),
         textColorOnColor = Color.White,
-        displayName = "Intermediate"
+        nameRes = R.string.livetiming_tyre_intermediate
     )
     TyreCompound.WET -> TyreCompoundStyle(
         letter = "W",
         color = Color(0xFF3B82F6),
         textColorOnColor = Color.White,
-        displayName = "Wet"
+        nameRes = R.string.livetiming_tyre_wet
     )
     TyreCompound.UNKNOWN -> TyreCompoundStyle(
         letter = "?",
         color = Color(0xFF9CA3AF),
         textColorOnColor = Color.White,
-        displayName = "Desconocido"
+        nameRes = R.string.livetiming_tyre_unknown
     )
 }
 
@@ -121,9 +127,16 @@ fun TyreBadge(
 ) {
     val style = compound.toStyle()
     val lapText = if (laps > 0) "${laps}L" else if (laps == 0) "NEW" else "-"
+    val compoundName = stringResource(style.nameRes)
+    val spoken = when {
+        !showLaps || laps < 0 -> stringResource(R.string.livetiming_tyre_description, compoundName)
+        laps == 0 -> stringResource(R.string.livetiming_tyre_description_new, compoundName)
+        else -> pluralStringResource(R.plurals.livetiming_tyre_description_laps, laps, compoundName, laps)
+    }
 
     Row(
         modifier = modifier
+            .clearAndSetSemantics { contentDescription = spoken }
             .clip(RoundedCornerShape(6.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 2.dp else 3.dp),

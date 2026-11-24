@@ -125,7 +125,8 @@ fun DriverStandingCard(
                         .data(driver.headshotUrl)
                         .crossfade(true)
                         .build(),
-                    contentDescription = driver.fullName,
+                    // Decorative: the driver's name is read from the card text next to it.
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(52.dp)
@@ -178,7 +179,7 @@ fun DriverStandingCard(
                                 text = "#${driver.permanentNumber}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -230,7 +231,7 @@ fun DriverStandingCard(
                         text = "PTS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
+                            fontSize = 11.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -294,7 +295,7 @@ fun DriverStandingCard(
                     Text(
                         text = NationalityTranslator.toSpanish(driver.nationality),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp
+                            fontSize = 11.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )

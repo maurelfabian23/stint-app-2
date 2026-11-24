@@ -138,7 +138,7 @@ fun SessionDetailBottomSheet(
                                     text = stringResource(R.string.calendar_round, grandPrix.round),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         letterSpacing = 0.5.sp
                                     ),
                                     color = Color.White
@@ -149,7 +149,7 @@ fun SessionDetailBottomSheet(
                                 text = stringResource(R.string.calendar_season, grandPrix.season),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -165,19 +165,25 @@ fun SessionDetailBottomSheet(
                     }
                 }
 
+                // 48dp touch target around the 32dp visual button.
                 IconButton(
                     onClick = onDismissRequest,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.calendar_close_modal),
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.calendar_close_modal),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -234,7 +240,7 @@ fun SessionDetailBottomSheet(
                                     text = stringResource(R.string.calendar_available_results),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         letterSpacing = 0.5.sp
                                     ),
                                     color = F1GoldAccent
@@ -494,7 +500,7 @@ private fun SessionCard(
                         Text(
                             text = session.shortName,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -518,7 +524,7 @@ private fun SessionCard(
                                     Text(
                                         text = stringResource(R.string.calendar_view_results),
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
@@ -550,7 +556,7 @@ private fun SessionCard(
                                     Text(
                                         text = stringResource(R.string.calendar_session_finished),
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium
                                         ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -569,7 +575,7 @@ private fun SessionCard(
                             Text(
                                 text = stringResource(R.string.calendar_session_upcoming),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -586,7 +592,7 @@ private fun SessionCard(
                             Text(
                                 text = stringResource(R.string.calendar_session_scheduled),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -620,7 +626,7 @@ private fun SessionCard(
                     )
                     Text(
                         text = stringResource(R.string.calendar_local_time),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -636,7 +642,7 @@ private fun SessionCard(
                     )
                     Text(
                         text = stringResource(R.string.calendar_universal_time),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
                 }
