@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.core.designsystem.component.displayName
 import androidx.compose.foundation.layout.defaultMinSize
 import com.stint.core.designsystem.component.countdownSemantics
 import com.stint.core.designsystem.component.spokenDescription
@@ -363,7 +364,7 @@ private fun OpeningSessionCountdownCard(
                 }
 
                 Text(
-                    text = nextSession.name,
+                    text = nextSession.displayName(),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -490,7 +491,7 @@ private fun WeekendSessionScheduleRow(
         ) {
             Column {
                 Text(
-                    text = session.name,
+                    text = session.displayName(),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium
                     ),

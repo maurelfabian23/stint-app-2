@@ -1,5 +1,6 @@
 package com.stint.feature.livetiming
 
+import com.stint.core.model.DataError
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -275,7 +276,7 @@ class LiveTimingViewModel(
                     ?: repository.getSeasonCalendar(forceRefresh).firstOrNull()
 
                 if (nextGp == null) {
-                    _uiState.value = LiveTimingUiState.Error("No se pudo obtener la programación del Gran Premio.")
+                    _uiState.value = LiveTimingUiState.Error("No se pudo obtener la programación del Gran Premio.", error = DataError.NotFound)
                     return@launch
                 }
 
@@ -303,7 +304,8 @@ class LiveTimingViewModel(
                 if (nextGp.sessions.isEmpty()) {
                     // The official schedule is not published yet: say so rather than inventing one.
                     _uiState.value = LiveTimingUiState.Error(
-                        "Todavía no hay horario oficial de sesiones para ${nextGp.raceName}."
+                        "Todavía no hay horario oficial de sesiones para ${nextGp.raceName}.",
+                        error = DataError.NotFound
                     )
                     return@launch
                 }

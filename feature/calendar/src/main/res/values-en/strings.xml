@@ -44,4 +44,7 @@
     <string name="calendar_session_scheduled">Scheduled</string>
     <string name="calendar_local_time">Your device\'s local time</string>
     <string name="calendar_universal_time">Universal Time</string>
+    <string name="calendar_winner_named">Winner: %1$s</string>
+    <string name="calendar_race_finished">Race finished</string>
+    <string name="calendar_winner">Winner</string>
 </resources>

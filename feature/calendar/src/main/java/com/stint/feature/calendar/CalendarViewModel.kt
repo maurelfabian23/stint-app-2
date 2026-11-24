@@ -1,5 +1,6 @@
 package com.stint.feature.calendar
 
+import com.stint.core.model.DataError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stint.core.model.GrandPrix
@@ -89,7 +90,7 @@ class CalendarViewModel @Inject constructor(
                     allSeasonRaces = races
 
                     if (races.isEmpty()) {
-                        _uiState.value = CalendarUiState.Error("No se encontraron Grandes Premios para esta temporada.")
+                        _uiState.value = CalendarUiState.Error("No se encontraron Grandes Premios para esta temporada.", DataError.NotFound)
                         return@supervisorScope
                     }
 

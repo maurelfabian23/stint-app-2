@@ -48,4 +48,7 @@
     <string name="calendar_session_scheduled">Programada</string>
     <string name="calendar_local_time">Hora local de tu dispositivo</string>
     <string name="calendar_universal_time">Tiempo Universal</string>
+    <string name="calendar_winner_named">Ganador: %1$s</string>
+    <string name="calendar_race_finished">Carrera finalizada</string>
+    <string name="calendar_winner">Ganador</string>
 </resources>

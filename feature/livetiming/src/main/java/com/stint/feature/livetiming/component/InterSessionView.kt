@@ -1,5 +1,7 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.core.designsystem.component.displayShortName
+import com.stint.core.designsystem.component.displayName
 import com.stint.core.designsystem.component.countdownSemantics
 import com.stint.core.designsystem.component.spokenDescription
 import com.stint.core.designsystem.theme.StatusColors
@@ -120,7 +122,7 @@ fun InterSessionView(
 
         // 4. Session Results Classification Table
         item {
-            ClassificationHeader(sessionName = completedSessions.find { it.id == selectedSessionId }?.name ?: stringResource(R.string.livetiming_results_fallback))
+            ClassificationHeader(sessionName = completedSessions.find { it.id == selectedSessionId }?.displayName() ?: stringResource(R.string.livetiming_results_fallback))
         }
 
         if (isLoadingResults) {
@@ -226,7 +228,7 @@ private fun NextSessionBanner(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = nextSession?.name ?: stringResource(R.string.livetiming_grand_prix_over),
+                    text = nextSession?.displayName() ?: stringResource(R.string.livetiming_grand_prix_over),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -305,7 +307,7 @@ private fun CompletedSessionsSelectorRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = session.shortName.ifBlank { session.name },
+                    text = session.displayShortName(),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
                     ),

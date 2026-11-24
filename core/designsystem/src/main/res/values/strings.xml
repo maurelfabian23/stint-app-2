@@ -36,4 +36,18 @@
         <item quantity="other">%1$d segundos</item>
     </plurals>
     <string name="badge_live">EN VIVO</string>
+    <string name="session_fp1">Práctica Libre 1 (FP1)</string>
+    <string name="session_fp2">Práctica Libre 2 (FP2)</string>
+    <string name="session_fp3">Práctica Libre 3 (FP3)</string>
+    <string name="session_sprint_qualifying">Clasificación Sprint</string>
+    <string name="session_sprint">Carrera Sprint</string>
+    <string name="session_qualifying">Clasificación</string>
+    <string name="session_race">Gran Premio (Carrera)</string>
+    <string name="session_fp1_short">FP1</string>
+    <string name="session_fp2_short">FP2</string>
+    <string name="session_fp3_short">FP3</string>
+    <string name="session_sprint_qualifying_short">Sprint Shootout</string>
+    <string name="session_sprint_short">Sprint</string>
+    <string name="session_qualifying_short">Qualy</string>
+    <string name="session_race_short">Carrera</string>
 </resources>
