@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.R
 import androidx.compose.ui.res.stringResource
@@ -55,10 +58,14 @@ import com.stint.feature.livetiming.component.PreWeekendView
 import com.stint.feature.livetiming.component.RaceControlBanner
 import com.stint.feature.livetiming.component.TimingTower
 
+/** Width from which map and timing tower are shown side by side. */
+private val SIDE_BY_SIDE_MIN_WIDTH: Dp = 600.dp
+
 /**
  * Main Live Timing screen composable supporting all 4 Grand Prix lifecycle phases:
  * - Pre-Weekend: Track hero card, technical specs, countdown timer & weekend schedule.
- * - Live Session: Real-time split-view with RaceControlBanner, CircuitMapView (42%) and TimingTower (58%).
+ * - Live Session: Real-time split-view with RaceControlBanner, CircuitMapView and TimingTower
+ *   (stacked 42% / 58% on narrow screens, side by side from [SIDE_BY_SIDE_MIN_WIDTH]).
  * - Inter-Session: Next session countdown and completed session classifications.
  * - Post-Weekend: Official podium celebration and race classification.
  */
@@ -193,24 +200,24 @@ fun LiveTimingScreen(
                 }
 
                 is LiveTimingUiState.LiveSession -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        // 1. Race Control Top Banner (Flags, Session Progress, Weather)
-                        val latestEvent = state.sessionData.raceControl.lastOrNull()
+                    val latestEvent = state.sessionData.raceControl.lastOrNull()
+                    val banner: @Composable (Modifier) -> Unit = { bannerModifier ->
+                        // Race Control: flags, session progress, weather
                         RaceControlBanner(
                             status = state.sessionData.raceStatus,
                             lapOrTimeString = state.sessionData.lapOrTimeString,
                             weather = state.sessionData.weather,
                             recentEvent = latestEvent,
-                            modifier = Modifier
+                            modifier = bannerModifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
                         )
-
-                        // 2. Circuit 2D Telemetry Map View (Weight 0.42f)
+                    }
+                    val circuitMap: @Composable (Modifier) -> Unit = { mapModifier ->
+                        // Circuit 2D telemetry map
                         Box(
-                            modifier = Modifier
+                            modifier = mapModifier
                                 .fillMaxWidth()
-                                .weight(0.42f)
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             CircuitMapView(
@@ -224,14 +231,10 @@ fun LiveTimingScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
-
-                        // 3. 22-Driver Timing Tower (Weight 0.58f)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(0.58f)
-                                .padding(top = 4.dp)
-                        ) {
+                    }
+                    val timingTower: @Composable (Modifier) -> Unit = { towerModifier ->
+                        // 22-driver timing tower
+                        Box(modifier = towerModifier.fillMaxWidth()) {
                             TimingTower(
                                 drivers = state.sessionData.drivers,
                                 onDriverClicked = viewModel::selectDriver,
@@ -239,6 +242,26 @@ fun LiveTimingScreen(
                                 sessionType = state.sessionData.sessionType,
                                 modifier = Modifier.fillMaxSize()
                             )
+                        }
+                    }
+
+                    // Landscape phones and tablets: map and tower side by side. Stacked, a landscape
+                    // phone has barely ~150dp of height left for both after the banner.
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        if (maxWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                Column(modifier = Modifier.weight(0.45f).fillMaxHeight()) {
+                                    banner(Modifier)
+                                    circuitMap(Modifier.weight(1f))
+                                }
+                                timingTower(Modifier.weight(0.55f).fillMaxHeight().padding(top = 4.dp))
+                            }
+                        } else {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                banner(Modifier)
+                                circuitMap(Modifier.weight(0.42f))
+                                timingTower(Modifier.weight(0.58f).padding(top = 4.dp))
+                            }
                         }
                     }
 
