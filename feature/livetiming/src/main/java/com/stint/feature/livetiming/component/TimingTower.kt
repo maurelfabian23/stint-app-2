@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -192,7 +195,7 @@ private fun TimingTowerHeader(
     ) {
         // POS
         Text(
-            text = "POS",
+            text = stringResource(R.string.livetiming_col_pos),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
@@ -207,7 +210,7 @@ private fun TimingTowerHeader(
 
         // PILOTO
         Text(
-            text = "PILOTO",
+            text = stringResource(R.string.livetiming_col_driver),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
@@ -223,7 +226,7 @@ private fun TimingTowerHeader(
         if (isTimedSession) {
             // TIEMPO (Mejor vuelta)
             Text(
-                text = "TIEMPO",
+                text = stringResource(R.string.livetiming_col_time),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
@@ -321,7 +324,7 @@ private fun TimingTowerHeader(
 
         // NEUMÁTICO
         Text(
-            text = "NEUM.",
+            text = stringResource(R.string.livetiming_col_tyre),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
@@ -443,7 +446,7 @@ private fun DriverLeaderboardRow(
             }
         } else if (isTimedSession) {
             val timeDisplay = driver.bestLapTime ?: if (driver.inPit) "NO TIME" else "-"
-            val gapDisplay: String = if (driver.position == 1) "LÍDER" else (driver.gapToLeader ?: "-")
+            val gapDisplay: String = if (driver.position == 1) stringResource(R.string.livetiming_leader) else (driver.gapToLeader ?: "-")
 
             // TIEMPO (Mejor vuelta)
             Row(
@@ -493,7 +496,7 @@ private fun DriverLeaderboardRow(
             val gap = driver.gapToLeader
             val gapDisplay = when {
                 driver.inPit -> "PIT"
-                driver.position == 1 -> "LÍDER"
+                driver.position == 1 -> stringResource(R.string.livetiming_leader)
                 gap != null -> gap
                 else -> "-"
             }
@@ -593,7 +596,7 @@ private fun PositionDeltaIndicator(
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowDropUp,
-                    contentDescription = "Ganó $diff posiciones",
+                    contentDescription = pluralStringResource(R.plurals.livetiming_positions_gained, diff, diff),
                     tint = Color(0xFF22C55E),
                     modifier = Modifier.size(14.dp)
                 )
@@ -616,7 +619,7 @@ private fun PositionDeltaIndicator(
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Perdió ${-diff} posiciones",
+                    contentDescription = pluralStringResource(R.plurals.livetiming_positions_lost, -diff, -diff),
                     tint = Color(0xFFEF4444),
                     modifier = Modifier.size(14.dp)
                 )

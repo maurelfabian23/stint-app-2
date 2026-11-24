@@ -47,6 +47,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import com.stint.core.designsystem.motion.MotionTokens
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1DarkAsphalt
@@ -60,8 +63,7 @@ import com.stint.core.model.TrackWeather
  * Visual styling data for official Formula 1 flag and session statuses.
  */
 data class FlagStatusStyle(
-    val title: String,
-    val subtitle: String? = null,
+    @StringRes val titleRes: Int,
     val color: Color,
     val onColor: Color,
     val icon: ImageVector,
@@ -69,52 +71,46 @@ data class FlagStatusStyle(
 )
 
 /**
- * Maps [LiveTimingStatus] to Spanish F1 Race Control title, colors, and animation specs.
+ * Maps [LiveTimingStatus] to its localized Race Control title (string resource), colors and animation specs.
  */
 fun LiveTimingStatus.toFlagStyle(): FlagStatusStyle = when (this) {
     LiveTimingStatus.GREEN -> FlagStatusStyle(
-        title = "PISTA LIBRE",
-        subtitle = "TRACK CLEAR",
+        titleRes = R.string.livetiming_flag_green,
         color = Color(0xFF16A34A),
         onColor = Color.White,
         icon = Icons.Default.Flag,
         shouldAnimatePulse = false
     )
     LiveTimingStatus.YELLOW_SECTOR -> FlagStatusStyle(
-        title = "BANDERA AMARILLA",
-        subtitle = "YELLOW FLAG",
+        titleRes = R.string.livetiming_flag_yellow,
         color = Color(0xFFCA8A04),
         onColor = Color.Black,
         icon = Icons.Default.Warning,
         shouldAnimatePulse = true
     )
     LiveTimingStatus.SAFETY_CAR -> FlagStatusStyle(
-        title = "SAFETY CAR DESPLEGADO",
-        subtitle = "SAFETY CAR",
+        titleRes = R.string.livetiming_flag_safety_car,
         color = Color(0xFFF59E0B),
         onColor = Color.Black,
         icon = Icons.Default.Warning,
         shouldAnimatePulse = true
     )
     LiveTimingStatus.VIRTUAL_SAFETY_CAR -> FlagStatusStyle(
-        title = "VIRTUAL SAFETY CAR",
-        subtitle = "VSC",
+        titleRes = R.string.livetiming_flag_vsc,
         color = Color(0xFFF59E0B),
         onColor = Color.Black,
         icon = Icons.Default.Warning,
         shouldAnimatePulse = true
     )
     LiveTimingStatus.RED -> FlagStatusStyle(
-        title = "BANDERA ROJA",
-        subtitle = "SESSION RED",
+        titleRes = R.string.livetiming_flag_red,
         color = Color(0xFFEF4444),
         onColor = Color.White,
         icon = Icons.Default.Warning,
         shouldAnimatePulse = true
     )
     LiveTimingStatus.CHEQUERED -> FlagStatusStyle(
-        title = "SESIÓN FINALIZADA",
-        subtitle = "CHEQUERED",
+        titleRes = R.string.livetiming_flag_chequered,
         color = Color(0xFFE2E2E6),
         onColor = Color(0xFF15151E),
         icon = Icons.Default.Flag,
@@ -230,13 +226,13 @@ fun RaceControlBanner(
                     Spacer(modifier = Modifier.width(7.dp))
                     Icon(
                         imageVector = flagStyle.icon,
-                        contentDescription = flagStyle.title,
+                        contentDescription = stringResource(flagStyle.titleRes),
                         tint = flagStyle.color,
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = flagStyle.title,
+                        text = stringResource(flagStyle.titleRes),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.6.sp
@@ -263,7 +259,7 @@ fun RaceControlBanner(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = lapOrTimeString.ifEmpty { "EN CURSO" },
+                        text = lapOrTimeString.ifEmpty { stringResource(R.string.livetiming_in_progress) },
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace,
@@ -293,7 +289,7 @@ fun RaceControlBanner(
                 WeatherPill(
                     icon = Icons.Default.Thermostat,
                     iconTint = Color(0xFFFF8A00),
-                    label = "PISTA",
+                    label = stringResource(R.string.livetiming_weather_track),
                     value = weather?.trackTemp?.let { "%.1f°C".format(it) } ?: "—"
                 )
 
@@ -303,7 +299,7 @@ fun RaceControlBanner(
                 WeatherPill(
                     icon = Icons.Default.Thermostat,
                     iconTint = Color(0xFF64C4FF),
-                    label = "AIRE",
+                    label = stringResource(R.string.livetiming_weather_air),
                     value = weather?.airTemp?.let { "%.1f°C".format(it) } ?: "—"
                 )
 
@@ -314,8 +310,8 @@ fun RaceControlBanner(
                 WeatherPill(
                     icon = Icons.Default.WaterDrop,
                     iconTint = if (isRaining) Color(0xFF38BDF8) else Color(0xFF94A3B8),
-                    label = if (isRaining) "LLUVIA" else "HUMEDAD",
-                    value = if (isRaining) "ACTIVA" else weather?.humidity?.let { "${it.toInt()}%" } ?: "—"
+                    label = stringResource(if (isRaining) R.string.livetiming_weather_rain else R.string.livetiming_weather_humidity),
+                    value = if (isRaining) stringResource(R.string.livetiming_weather_rain_active) else weather?.humidity?.let { "${it.toInt()}%" } ?: "—"
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -324,7 +320,7 @@ fun RaceControlBanner(
                 WeatherPill(
                     icon = Icons.Default.Air,
                     iconTint = Color(0xFFA78BFA),
-                    label = "VIENTO",
+                    label = stringResource(R.string.livetiming_weather_wind),
                     value = weather?.windSpeed?.let { "%.1f km/h".format(it) } ?: "—"
                 )
             }
@@ -348,7 +344,7 @@ fun RaceControlBanner(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "CONTROL DE CARRERA: ${recentEvent.message.uppercase()}",
+                        text = stringResource(R.string.livetiming_race_control_notice, recentEvent.message.uppercase()),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp

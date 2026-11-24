@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +112,7 @@ fun PostWeekendView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "CLASIFICACIÓN FINAL OFICIAL",
+                    text = stringResource(R.string.livetiming_final_classification),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Black,
                         letterSpacing = 0.8.sp
@@ -117,7 +120,7 @@ fun PostWeekendView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${fullResults.size} PILOTOS",
+                    text = pluralStringResource(R.plurals.livetiming_drivers_count, fullResults.size, fullResults.size),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold
                     ),
@@ -177,7 +180,7 @@ private fun GrandPrixConcludedHeader(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "CARRERA FINALIZADA",
+                        text = stringResource(R.string.livetiming_race_finished),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.8.sp
@@ -238,7 +241,7 @@ private fun OfficialPodiumCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "PODIO OFICIAL FIA",
+                    text = stringResource(R.string.livetiming_official_podium),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Black,
                         letterSpacing = 1.sp
@@ -382,7 +385,7 @@ private fun PodiumStep(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "+${result.points.toInt()} PTS",
+                    text = stringResource(R.string.livetiming_points_gained, result.points.toInt()),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 10.sp
@@ -451,7 +454,7 @@ private fun FastestLapCard(
 
                     Column {
                         Text(
-                            text = "VUELTA RÁPIDA • +1 PUNTO",
+                            text = stringResource(R.string.livetiming_fastest_lap_point),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.8.sp
@@ -500,26 +503,26 @@ private fun PostWeekendTableHeader() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "POS",
+                text = stringResource(R.string.livetiming_col_pos),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(36.dp)
             )
             Text(
-                text = "PILOTO",
+                text = stringResource(R.string.livetiming_col_driver),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1.3f)
             )
             Text(
-                text = "TIEMPO / ESTADO",
+                text = stringResource(R.string.livetiming_col_time_status),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1.2f),
                 textAlign = TextAlign.End
             )
             Text(
-                text = "PTS",
+                text = stringResource(R.string.livetiming_col_points),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(42.dp),

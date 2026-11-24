@@ -1,5 +1,7 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,7 +116,7 @@ fun InterSessionView(
 
         // 4. Session Results Classification Table
         item {
-            ClassificationHeader(sessionName = completedSessions.find { it.id == selectedSessionId }?.name ?: "Resultados")
+            ClassificationHeader(sessionName = completedSessions.find { it.id == selectedSessionId }?.name ?: stringResource(R.string.livetiming_results_fallback))
         }
 
         if (isLoadingResults) {
@@ -133,7 +135,7 @@ fun InterSessionView(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Cargando tiempos oficiales...",
+                            text = stringResource(R.string.livetiming_loading_results),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -149,11 +151,9 @@ fun InterSessionView(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (resultsError != null) {
-                            "No se pudieron cargar los tiempos oficiales. Usa actualizar para reintentarlo."
-                        } else {
-                            "Aún no hay tiempos oficiales publicados para esta sesión."
-                        },
+                        text = stringResource(
+                            if (resultsError != null) R.string.livetiming_results_error else R.string.livetiming_results_empty
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -212,7 +212,7 @@ private fun NextSessionBanner(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "PRÓXIMA SESIÓN",
+                        text = stringResource(R.string.livetiming_next_session),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.8.sp
@@ -222,7 +222,7 @@ private fun NextSessionBanner(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = nextSession?.name ?: "Fin del Gran Premio",
+                    text = nextSession?.name ?: stringResource(R.string.livetiming_grand_prix_over),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -364,7 +364,7 @@ private fun SessionWinnerCard(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "LÍDER DE LA SESIÓN",
+                                text = stringResource(R.string.livetiming_session_leader),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 0.8.sp
@@ -411,7 +411,7 @@ private fun ClassificationHeader(sessionName: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "CLASIFICACIÓN • $sessionName".uppercase(),
+            text = stringResource(R.string.livetiming_classification_header, sessionName).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.8.sp
@@ -436,19 +436,19 @@ private fun ClassificationTableHeader() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "POS",
+                text = stringResource(R.string.livetiming_col_pos),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(36.dp)
             )
             Text(
-                text = "PILOTO",
+                text = stringResource(R.string.livetiming_col_driver),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1.4f)
             )
             Text(
-                text = "TIEMPO / DIF",
+                text = stringResource(R.string.livetiming_col_time_gap),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1.1f),

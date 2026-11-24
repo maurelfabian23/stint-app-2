@@ -98,7 +98,7 @@ fun LiveTimingScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "EN VIVO",
+                        text = stringResource(com.stint.feature.livetiming.R.string.livetiming_title),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -120,7 +120,7 @@ fun LiveTimingScreen(
                         IconButton(onClick = viewModel::refresh) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Actualizar",
+                                contentDescription = stringResource(com.stint.feature.livetiming.R.string.livetiming_refresh),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -158,7 +158,7 @@ fun LiveTimingScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "Sincronizando con Race Control...",
+                                text = stringResource(com.stint.feature.livetiming.R.string.livetiming_syncing),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -287,7 +287,7 @@ fun LiveTimingScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "Error de Conexión",
+                                text = stringResource(com.stint.feature.livetiming.R.string.livetiming_error_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -302,7 +302,7 @@ fun LiveTimingScreen(
                                 onClick = viewModel::refresh,
                                 colors = ButtonDefaults.buttonColors(containerColor = F1Red)
                             ) {
-                                Text("Reintentar")
+                                Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
                             }
                         }
                     }

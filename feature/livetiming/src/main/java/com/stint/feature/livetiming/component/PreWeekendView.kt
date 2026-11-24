@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +61,6 @@ import com.stint.core.model.Session
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Pre-Weekend view presented when the Grand Prix weekend has not started yet:
@@ -117,7 +119,7 @@ fun PreWeekendView(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "CRONOGRAMA DEL FIN DE SEMANA",
+                    text = stringResource(R.string.livetiming_weekend_schedule),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Black,
                         letterSpacing = 1.sp
@@ -176,7 +178,7 @@ private fun CircuitHeroCard(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "RONDA ${grandPrix.round}",
+                        text = stringResource(R.string.livetiming_round, grandPrix.round),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.5.sp
@@ -232,22 +234,22 @@ private fun CircuitHeroCard(
                 ) {
                     SpecItem(
                         icon = Icons.Default.LinearScale,
-                        label = "LONGITUD",
+                        label = stringResource(R.string.livetiming_spec_length),
                         value = specs.lengthKm
                     )
                     SpecItem(
                         icon = Icons.Default.Timeline,
-                        label = "CURVAS",
+                        label = stringResource(R.string.livetiming_spec_turns),
                         value = "${specs.turns}"
                     )
                     SpecItem(
                         icon = Icons.Default.Speed,
-                        label = "ZONAS DRS",
+                        label = stringResource(R.string.livetiming_spec_drs_zones),
                         value = "${specs.drsZones}"
                     )
                     SpecItem(
                         icon = Icons.Default.Timer,
-                        label = "RÉCORD VUELTA",
+                        label = stringResource(R.string.livetiming_spec_lap_record),
                         value = specs.lapRecord,
                         subtitle = specs.recordDriver
                     )
@@ -346,7 +348,7 @@ private fun OpeningSessionCountdownCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "CUENTA REGRESIVA",
+                        text = stringResource(R.string.livetiming_countdown),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.sp
@@ -370,13 +372,13 @@ private fun OpeningSessionCountdownCard(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CountdownTimeBlock(value = countdown.formattedDays, label = "DÍAS")
+                CountdownTimeBlock(value = countdown.formattedDays, label = stringResource(R.string.livetiming_unit_days))
                 CountdownDivider()
-                CountdownTimeBlock(value = countdown.formattedHours, label = "HORAS")
+                CountdownTimeBlock(value = countdown.formattedHours, label = stringResource(R.string.livetiming_unit_hours))
                 CountdownDivider()
-                CountdownTimeBlock(value = countdown.formattedMinutes, label = "MINS")
+                CountdownTimeBlock(value = countdown.formattedMinutes, label = stringResource(R.string.livetiming_unit_minutes))
                 CountdownDivider()
-                CountdownTimeBlock(value = countdown.formattedSeconds, label = "SEGS")
+                CountdownTimeBlock(value = countdown.formattedSeconds, label = stringResource(R.string.livetiming_unit_seconds))
             }
         }
     }
@@ -445,14 +447,16 @@ private fun WeekendSessionScheduleRow(
     isNext: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val localTimeStr = remember(session.startTime) {
+    val locale = LocalConfiguration.current.locales[0]
+    val timeToBeConfirmed = stringResource(R.string.livetiming_time_tbc)
+    val localTimeStr = remember(session.startTime, locale, timeToBeConfirmed) {
         session.startTime?.let { instant ->
             val zdt = instant.atZone(ZoneId.systemDefault())
-            val dayName = zdt.format(DateTimeFormatter.ofPattern("EEEE", Locale("es", "ES")))
-                .replaceFirstChar { it.uppercase() }
+            val dayName = zdt.format(DateTimeFormatter.ofPattern("EEEE", locale))
+                .replaceFirstChar { it.titlecase(locale) }
             val time = zdt.format(DateTimeFormatter.ofPattern("HH:mm"))
             "$dayName $time"
-        } ?: "Horario por confirmar"
+        } ?: timeToBeConfirmed
     }
 
     Surface(
@@ -514,7 +518,7 @@ private fun WeekendSessionScheduleRow(
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (isNext) "Siguiente" else "Próximamente",
+                    text = stringResource(if (isNext) R.string.livetiming_session_next else R.string.livetiming_session_upcoming),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp

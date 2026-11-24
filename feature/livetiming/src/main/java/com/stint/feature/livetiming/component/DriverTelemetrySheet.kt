@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.stint.feature.livetiming.R
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -259,7 +262,7 @@ private fun DriverTelemetryHeader(
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Cerrar",
+                contentDescription = stringResource(R.string.livetiming_close),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
@@ -363,7 +366,7 @@ private fun RpmLedBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "REV LIMITER",
+                    text = stringResource(R.string.livetiming_rev_limiter),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
@@ -475,20 +478,13 @@ private fun SpeedAndGearDisplay(
                 ) {
                     Column {
                         Text(
-                            text = "MARCHA",
+                            text = stringResource(R.string.livetiming_gear),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp,
                                 letterSpacing = 0.5.sp
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "GEAR",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 8.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
                         )
                     }
 
@@ -538,7 +534,7 @@ private fun SpeedAndGearDisplay(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (drsActive) "DRS ACTIVO" else "DRS CERRADO",
+                        text = stringResource(if (drsActive) R.string.livetiming_drs_active else R.string.livetiming_drs_closed),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace,
@@ -632,7 +628,7 @@ private fun PedalInputsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "TELEMETRÍA DE PEDALES",
+                    text = stringResource(R.string.livetiming_pedals_telemetry),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
@@ -650,16 +646,16 @@ private fun PedalInputsSection(
 
             // Throttle Bar
             PedalBar(
-                name = "ACEL.",
-                fullName = "THROTTLE",
+                name = stringResource(R.string.livetiming_pedal_throttle),
+                fullName = stringResource(R.string.livetiming_pedal_throttle_full),
                 percent = throttlePercent,
                 color = Color(0xFF22C55E)
             )
 
             // Brake Bar
             PedalBar(
-                name = "FRENO",
-                fullName = "BRAKE",
+                name = stringResource(R.string.livetiming_pedal_brake),
+                fullName = stringResource(R.string.livetiming_pedal_brake_full),
                 percent = brakePercent,
                 color = Color(0xFFEF4444)
             )
@@ -761,7 +757,7 @@ private fun TeamRadioSection(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "RADIO DE EQUIPO",
+                    text = stringResource(R.string.livetiming_team_radio),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Black,
                         letterSpacing = 0.6.sp
@@ -770,7 +766,7 @@ private fun TeamRadioSection(
                 )
             }
             Text(
-                text = "${radioClips.size} clips",
+                text = pluralStringResource(R.plurals.livetiming_radio_clips, radioClips.size, radioClips.size),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp
@@ -789,7 +785,7 @@ private fun TeamRadioSection(
                 color = F1DarkAsphalt
             ) {
                 Text(
-                    text = "Sin mensajes de radio disponibles en esta sesión.",
+                    text = stringResource(R.string.livetiming_radio_empty),
                     style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.padding(14.dp),
@@ -856,7 +852,7 @@ private fun TeamRadioClipItem(
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Detener" else "Reproducir",
+                        contentDescription = stringResource(if (isPlaying) R.string.livetiming_radio_stop else R.string.livetiming_radio_play),
                         tint = if (isPlaying) Color.Black else Color.White,
                         modifier = Modifier.size(18.dp)
                     )
@@ -867,7 +863,7 @@ private fun TeamRadioClipItem(
                 // Title and Timestamp
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "TRANSMISIÓN #$clipNumber",
+                        text = stringResource(R.string.livetiming_radio_transmission, clipNumber),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -876,7 +872,7 @@ private fun TeamRadioClipItem(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = clip.date.ifEmpty { "EN CARRERA" },
+                        text = clip.date.ifEmpty { stringResource(R.string.livetiming_radio_in_session) },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
                             fontFamily = FontFamily.Monospace
@@ -956,7 +952,7 @@ private fun AudioWaveAnimation(
 private fun NoTelemetryNotice(modifier: Modifier = Modifier) {
     Box(modifier = modifier.padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
         Text(
-            text = "Sin telemetría disponible para este piloto ahora mismo.",
+            text = stringResource(R.string.livetiming_telemetry_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
