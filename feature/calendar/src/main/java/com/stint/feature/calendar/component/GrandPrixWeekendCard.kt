@@ -215,8 +215,8 @@ fun GrandPrixWeekendCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .expressiveBounceClickable { onViewResults?.invoke(pastRace) }
                         .clip(RoundedCornerShape(12.dp))
+                        .expressiveBounceClickable { onViewResults?.invoke(pastRace) }
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                         .border(1.dp, F1GoldAccent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -316,8 +316,8 @@ fun GrandPrixWeekendCard(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .expressiveBounceClickable { onDayClicked(grandPrix, date) }
                                 .clip(RoundedCornerShape(12.dp))
+                                .expressiveBounceClickable { onDayClicked(grandPrix, date) }
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                                 .border(
                                     width = 1.dp,

@@ -59,6 +59,12 @@ val GoogleSansFlexFamily = FontFamily(
     )
 )
 
+/**
+ * OpenType feature for fixed-width digits ("tnum"). Google Sans Flex ships it, so counters, lap
+ * times and gaps keep their columns aligned without falling back to a monospaced face.
+ */
+const val TABULAR_NUMBERS = "tnum"
+
 val StintTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = GoogleSansFlexFamily,

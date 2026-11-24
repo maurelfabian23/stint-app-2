@@ -54,8 +54,8 @@ fun DriverLeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 165.dp)
-            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
@@ -170,8 +170,8 @@ fun ConstructorLeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 165.dp)
-            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),

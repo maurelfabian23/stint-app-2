@@ -1,10 +1,11 @@
 package com.stint.feature.standings.component
 
+import com.stint.core.designsystem.component.StintCard
+import com.stint.core.designsystem.theme.StatusColors
 import com.stint.feature.standings.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.util.NationalityTranslator
-import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
@@ -56,23 +55,18 @@ fun ConstructorStandingCard(
 
     val (positionBg, positionTextColor) = when (constructor.position) {
         1 -> F1GoldAccent.copy(alpha = 0.2f) to F1GoldAccent
-        2 -> Color(0xFFC0C0C0).copy(alpha = 0.25f) to Color(0xFFDCDCDC)
-        3 -> Color(0xFFCD7F32).copy(alpha = 0.25f) to Color(0xFFE5A65D)
+        2 -> StatusColors.Silver.copy(alpha = 0.25f) to Color(0xFFDCDCDC)
+        3 -> StatusColors.Bronze.copy(alpha = 0.25f) to Color(0xFFE5A65D)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f) to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .expressiveBounceClickable(rippleColor = teamColor) { }
-            .clip(RoundedCornerShape(18.dp))
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                shape = RoundedCornerShape(18.dp)
-            ),
+    StintCard(
+        modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+        contentPadding = 0.dp,
+        rippleColor = teamColor,
+        onClick = { }
     ) {
         Column(
             modifier = Modifier

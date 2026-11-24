@@ -87,10 +87,3 @@ sealed interface LiveTimingUiState {
         val error: DataError? = null
     ) : LiveTimingUiState
 }
-
-// Aliases matching domain state naming conventions
-typealias UpcomingSessionState = LiveTimingUiState.UpcomingSession
-typealias LiveSessionState = LiveTimingUiState.LiveSession
-typealias InterSessionState = LiveTimingUiState.InterSession
-typealias FinishedSessionState = LiveTimingUiState.InterSession
-typealias PostWeekendState = LiveTimingUiState.PostWeekend

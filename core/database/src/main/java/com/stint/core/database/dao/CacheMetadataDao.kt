@@ -19,5 +19,4 @@ class CacheMetadataDao internal constructor(private val dao: CacheMetadataRoomDa
 
     fun invalidate(cacheKey: String) = dao.delete(cacheKey)
 
-    fun clear() = dao.clear()
 }

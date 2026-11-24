@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
@@ -36,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -175,8 +177,8 @@ private fun GrandPrixConcludedHeader(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF22C55E).copy(alpha = 0.2f))
-                        .border(1.dp, Color(0xFF22C55E).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                        .background(StatusColors.Positive.copy(alpha = 0.2f))
+                        .border(1.dp, StatusColors.Positive.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
@@ -185,7 +187,7 @@ private fun GrandPrixConcludedHeader(
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.8.sp
                         ),
-                        color = Color(0xFF22C55E)
+                        color = StatusColors.Positive
                     )
                 }
 
@@ -270,7 +272,7 @@ private fun OfficialPodiumCard(
                         result = p2,
                         position = 2,
                         stepHeight = 100.dp,
-                        accentColor = Color(0xFFC0C0C0),
+                        accentColor = StatusColors.Silver,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -297,7 +299,7 @@ private fun OfficialPodiumCard(
                         result = p3,
                         position = 3,
                         stepHeight = 85.dp,
-                        accentColor = Color(0xFFCD7F32),
+                        accentColor = StatusColors.Bronze,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -378,7 +380,8 @@ private fun PodiumStep(
                     text = "P$position",
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         fontSize = if (isWinner) 28.sp else 22.sp
                     ),
                     color = accentColor
@@ -479,7 +482,8 @@ private fun FastestLapCard(
                     text = fastestLap.fastestLapTime ?: "-",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = purpleFastest
                 )
@@ -567,8 +571,8 @@ private fun PostWeekendResultRowItem(
                     .background(
                         when (result.position) {
                             1 -> F1GoldAccent
-                            2 -> Color(0xFFC0C0C0)
-                            3 -> Color(0xFFCD7F32)
+                            2 -> StatusColors.Silver
+                            3 -> StatusColors.Bronze
                             else -> Color.Transparent
                         }
                     )
@@ -579,7 +583,8 @@ private fun PostWeekendResultRowItem(
                     text = result.positionText,
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = if (result.position in 1..3) Color.Black else MaterialTheme.colorScheme.onSurface
                 )
@@ -639,7 +644,8 @@ private fun PostWeekendResultRowItem(
                     text = if (isDnf) result.status else (result.time ?: result.status),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = if (isDnf) MaterialTheme.colorScheme.error else Color.White,
                     maxLines = 1,
@@ -664,7 +670,8 @@ private fun PostWeekendResultRowItem(
                             text = "${result.points.toInt()}",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Black,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = GoogleSansFlexFamily,
+                                fontFeatureSettings = TABULAR_NUMBERS
                             ),
                             color = F1Red
                         )
@@ -673,7 +680,8 @@ private fun PostWeekendResultRowItem(
                     Text(
                         text = "0",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontWeight = FontWeight.Normal
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant

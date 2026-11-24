@@ -20,23 +20,6 @@ data class OpenF1SessionDto(
 )
 
 @Serializable
-data class OpenF1MeetingDto(
-    val meeting_key: Long,
-    val meeting_name: String,
-    val meeting_official_name: String? = null,
-    val location: String? = null,
-    val country_name: String? = null,
-    val country_code: String? = null,
-    val country_flag: String? = null,
-    val circuit_key: Long? = null,
-    val circuit_short_name: String? = null,
-    val circuit_image: String? = null,
-    val date_start: String? = null,
-    val date_end: String? = null,
-    val year: Int? = null
-)
-
-@Serializable
 data class OpenF1DriverDto(
     val session_key: Long? = null,
     val meeting_key: Long? = null,
@@ -50,16 +33,6 @@ data class OpenF1DriverDto(
     val last_name: String? = null,
     val headshot_url: String? = null,
     val country_code: String? = null
-)
-
-@Serializable
-data class OpenF1LocationDto(
-    val date: String? = null,
-    val driver_number: Int? = null,
-    val session_key: Long? = null,
-    val x: Float? = null,
-    val y: Float? = null,
-    val z: Float? = null
 )
 
 @Serializable

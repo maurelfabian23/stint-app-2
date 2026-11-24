@@ -2,6 +2,9 @@ package com.stint.feature.livetiming.component
 
 import com.stint.core.designsystem.component.countdownSemantics
 import com.stint.core.designsystem.component.spokenDescription
+import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
 import androidx.compose.foundation.background
@@ -44,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -258,7 +260,8 @@ private fun NextSessionBanner(
                             },
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = GoogleSansFlexFamily,
+                                fontFeatureSettings = TABULAR_NUMBERS
                             ),
                             color = Color.White
                         )
@@ -396,7 +399,8 @@ private fun SessionWinnerCard(
                         text = winner.bestLapTime ?: winner.timeOrGap,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS
                         ),
                         color = Color.White
                     )
@@ -494,8 +498,8 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     .background(
                         when (row.position) {
                             1 -> F1GoldAccent
-                            2 -> Color(0xFFC0C0C0)
-                            3 -> Color(0xFFCD7F32)
+                            2 -> StatusColors.Silver
+                            3 -> StatusColors.Bronze
                             else -> Color.Transparent
                         }
                     )
@@ -506,7 +510,8 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     text = "${row.position}",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = if (row.position <= 3) Color.Black else MaterialTheme.colorScheme.onSurface
                 )
@@ -557,7 +562,8 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                     text = row.timeOrGap,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = if (isP1) F1GoldAccent else Color.White
                 )
@@ -567,7 +573,8 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                         text = bestLap,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

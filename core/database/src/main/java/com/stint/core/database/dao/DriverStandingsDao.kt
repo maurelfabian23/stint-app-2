@@ -17,5 +17,4 @@ class DriverStandingsDao internal constructor(private val dao: DriverStandingsRo
 
     fun getAll(): List<DriverStanding> = dao.getAll().map { it.toDomain() }
 
-    fun clear() = dao.clear()
 }

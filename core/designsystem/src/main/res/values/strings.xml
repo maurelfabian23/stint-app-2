@@ -35,4 +35,5 @@
         <item quantity="one">%1$d segundo</item>
         <item quantity="other">%1$d segundos</item>
     </plurals>
+    <string name="badge_live">EN VIVO</string>
 </resources>
