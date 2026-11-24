@@ -11,11 +11,11 @@
 <p align="center">
   <a href="#"><img src="https://img.shields.io/badge/F1%20Red-%23FF1E00?style=for-the-badge&logoColor=white" alt="F1 Racing Red" /></a>
   <a href="#"><img src="https://img.shields.io/badge/Dark%20Asphalt-%2315151E?style=for-the-badge&logoColor=white" alt="F1 Dark Asphalt" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/Kotlin-2.3.21-%237F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.3" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/Compose-BOM%202024.09.02-%234285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/Kotlin-2.4.21-%237F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.4" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/Compose-BOM%202026.09.00-%234285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" /></a>
   <a href="#"><img src="https://img.shields.io/badge/Material%203-Expressive-34A853?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Material 3" /></a>
   <a href="#"><img src="https://img.shields.io/badge/MinSdk-26-orange?style=for-the-badge" alt="MinSdk" /></a>
-  <a href="#"><img src="https://img.shields.io/badge/TargetSdk-35-blue?style=for-the-badge" alt="TargetSdk" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/TargetSdk-36-blue?style=for-the-badge" alt="TargetSdk" /></a>
 </p>
 
 ---
@@ -39,10 +39,15 @@
   * Estadísticas de temporada: Puntos acumulados, insignias de posición (P1 Oro, P2 Plata, P3 Bronce) y en la parte inferior **victorias** y **pole positions** calculadas a partir de las sesiones de clasificación oficiales.
 
 * **⏱️ Live Timing & Telemetría (`feature:livetiming`)**:
-  * Centro de telemetría y tiempos por sector sincronizado con las sesiones en curso a través de OpenF1.
+  * Torre de tiempos, mapa del circuito, telemetría por piloto y radios de equipo (OpenF1 y relay propio).
+  * Entre sesiones: resultados oficiales de cada sesión (FP, clasificación por Q1/Q2/Q3, sprint, carrera).
+  * Datos honestos: si una API no responde o no tiene datos, la app lo dice; **nunca inventa** tiempos ni telemetría.
 
 * **📅 Calendario de la Temporada (`feature:calendar`)**:
   * Cronograma íntegro de grandes premios con horarios convertidos a la zona horaria local del usuario.
+  * Resultados de carreras pasadas.
+
+* **🌍 Español e inglés**, accesible (TalkBack, áreas táctiles de 48 dp, texto escalable) y adaptado a horizontal y tablet.
 
 ---
 
@@ -73,47 +78,46 @@ El ícono oficial de Stint está desarrollado en formato vectorial SVG y adaptad
 
 ## 🏗️ Arquitectura Modular
 
-El proyecto implementa los principios de **Clean Architecture** y patrón **MVI / MVVM reactivo**, desacoplado en módulos Gradle con responsabilidades claramente delimitadas:
+Arquitectura por capas (MVVM con `StateFlow`) separada en módulos Gradle. La configuración común (SDK, JVM 17, Compose, Hilt, Room) vive en plugins de convención en `build-logic/`.
 
 ```
 stint-app/
-├── app/                  # Orquestador de la aplicación, navegación global y tema
-├── feature/              # Módulos de interfaz de usuario por dominio
-│   ├── home/             # Pantalla principal, countdown dinámico y tarjetas resumen
-│   ├── standings/        # Pantalla de clasificaciones (Pilotos y Constructores con fotos y poles)
-│   ├── calendar/         # Calendario oficial de carreras
-│   └── livetiming/       # Telemetría y tiempos en vivo
-└── core/                 # Módulos base transversales
-    ├── common/           # Modelos de resultado (Result.Loading/Success/Error), utilidades de tiempo y countdown
-    ├── designsystem/     # Tema Material 3 Expressive, paleta TeamColors, fuentes variables GoogleSansFlexFamily
-    ├── model/            # Modelos de dominio inmutables (DriverStanding, GrandPrix, RaceResult, etc.)
-    └── network/          # Cliente HTTP Ktor OkHttp, deserializadores JSON y F1Repository
+├── app/                  # Ensambla la app: navegación (pager + NavigationSuiteScaffold), tema, Hilt
+├── feature/              # Pantallas (cada una con su ViewModel @HiltViewModel)
+│   ├── home/             # Próximo GP, cuenta atrás, líderes, última carrera
+│   ├── standings/        # Clasificación de pilotos y constructores
+│   ├── calendar/         # Calendario, detalle de GP y resultados pasados
+│   └── livetiming/       # Live timing, mapa, telemetría, radios, resultados por sesión
+├── core/
+│   ├── common/           # Utilidades de tiempo y cuenta atrás
+│   ├── model/            # Modelos de dominio (Kotlin puro, sin Android)
+│   ├── network/          # Ktor: APIs de Jolpica, OpenF1 y relay, DTOs, Firestore
+│   ├── database/         # Room: caché local
+│   ├── data/             # Repositorios: red + caché -> modelos de dominio (único punto que ven las features)
+│   ├── designsystem/     # Tema Material 3 Expressive, colores, tipografía, componentes compartidos
+│   └── testing/          # Utilidades de test (MainDispatcherRule, Turbine, coroutines-test)
+└── build-logic/          # Plugins de convención de Gradle
 ```
 
 ### Grafo de Dependencias
 
 ```mermaid
 graph TD
-    App[":app"] --> FeatureHome[":feature:home"]
-    App --> FeatureStandings[":feature:standings"]
-    App --> FeatureCalendar[":feature:calendar"]
-    App --> FeatureLiveTiming[":feature:livetiming"]
-    App --> CoreDesignSystem[":core:designsystem"]
-
-    FeatureHome --> CoreNetwork[":core:network"]
-    FeatureHome --> CoreModel[":core:model"]
-    FeatureHome --> CoreDesignSystem
-    FeatureHome --> CoreCommon[":core:common"]
-
-    FeatureStandings --> CoreNetwork
-    FeatureStandings --> CoreModel
-    FeatureStandings --> CoreDesignSystem
-    FeatureStandings --> CoreCommon
-
+    App[":app"] --> Features[":feature:home / standings / calendar / livetiming"]
+    App --> CoreData
+    Features --> CoreData[":core:data"]
+    Features --> CoreDesignSystem[":core:designsystem"]
+    Features --> CoreModel[":core:model"]
+    Features --> CoreCommon[":core:common"]
+    CoreData --> CoreNetwork[":core:network"]
+    CoreData --> CoreDatabase[":core:database"]
+    CoreData --> CoreModel
     CoreNetwork --> CoreModel
-    CoreNetwork --> CoreCommon
-    CoreDesignSystem --> CoreCommon
+    CoreDatabase --> CoreModel
+    CoreDesignSystem --> CoreModel
 ```
+
+Las features **nunca** dependen de `:core:network` ni entre sí; `:core:model` no tiene dependencias de Android.
 
 ---
 
@@ -121,64 +125,52 @@ graph TD
 
 | Capa | Tecnología |
 | :--- | :--- |
-| **Lenguaje** | [Kotlin 2.3.21](https://kotlinlang.org/) |
-| **UI Framework** | [Jetpack Compose BOM 2024.09.02](https://developer.android.com/jetpack/compose) |
-| **Design System** | Material Design 3 Expressive (v1.4.0-alpha14) |
-| **Tipografía** | `GoogleSansFlexFamily` con `FontVariation.Settings` (pesos y anchos variables fluidos) |
-| **Arquitectura** | Jetpack ViewModel, Flow, StateFlow, Coroutines 1.8.1 |
-| **Networking** | [Ktor 2.3.12](https://ktor.io/) con OkHttp engine |
-| **Serialización** | Kotlinx Serialization JSON 1.7.2 |
-| **Carga de Imágenes** | [Coil Compose 2.7.0](https://coil-kt.github.io/coil/) |
-| **Navegación Adaptativa** | `androidx.compose.material3.adaptive.navigationsuite` |
-| **APIs de Datos** | [Jolpica F1](https://api.jolpi.ca/ergast/f1/) (Ergast standard) & [OpenF1 API](https://api.openf1.org/) |
+| **Lenguaje** | Kotlin 2.4.21 (AGP 9.5, Gradle 9.6, JVM 17) |
+| **UI** | Jetpack Compose (BOM 2026.09.00), Material 3 Expressive |
+| **Tipografía** | Google Sans Flex variable, cifras tabulares (`tnum`) |
+| **Inyección de dependencias** | Hilt 2.60 (KSP) |
+| **Asincronía** | Coroutines + Flow / StateFlow |
+| **Red** | Ktor 3.6 (OkHttp), reintentos con backoff y errores tipados |
+| **Caché local** | Room 2.8 |
+| **Serialización** | kotlinx.serialization |
+| **Imágenes** | Coil 3.6 |
+| **Datos remotos** | Jolpica F1, OpenF1, Firebase Firestore, relay de live timing |
+| **Calidad** | Tests unitarios (JUnit, Turbine, MockEngine), Android Lint, R8, Dependabot |
 
 ---
 
 ## 🚀 Compilación y Pruebas
 
 ### Prerrequisitos
-* **Java Development Kit (JDK)**: Versión 17 o superior.
-* **Android SDK**: SDK 35 (Android 15) instalado.
-* **Android Studio**: Koala Feature Drop (2024.1.2) o Ladybug (2024.2.1)+ recomendado.
+* **JDK 17** o superior.
+* **Android SDK** con la plataforma **API 37** (compileSdk 37, targetSdk 36, minSdk 26).
+* Android Studio reciente compatible con AGP 9.5.
 
-### Comandos de Gradle
+### Comandos de Gradle (Linux/macOS: `./gradlew`; Windows: `gradlew.bat`)
 
-1. **Compilar variante Debug**:
-   ```bash
-   ./gradlew assembleDebug
-   ```
+```bash
+./gradlew assembleDebug        # Compilar la variante debug
+./gradlew testDebugUnitTest    # Tests unitarios
+./gradlew lintDebug            # Android Lint
+./gradlew installDebug         # Instalar en un dispositivo o emulador
+```
 
-2. **Ejecutar pruebas unitarias**:
-   ```bash
-   ./gradlew test
-   ```
-
-3. **Instalar en dispositivo o emulador conectado**:
-   ```bash
-   ./gradlew installDebug
-   ```
-
-4. **Generar APK de producción**:
-   ```bash
-   ./gradlew assembleRelease
-   ```
+> **Las builds de release no se generan en local.** El APK/AAB firmado lo produce GitHub Actions (`android-release.yml`) en cada merge a `main`, con la clave de los secretos del repositorio. Cada PR pasa `PR Checks` (tests, lint, build debug y comprobación de R8).
 
 ---
 
 ## 🌐 Fuentes de Datos
 
-Stint opera conectándose a dos fuentes de datos públicas y de alta disponibilidad:
-1. **Jolpica F1 API** (`api.jolpi.ca/ergast/f1/`):
-   * Calendario de carreras y sesiones de prácticas/qualy/sprint.
-   * Clasificación de pilotos (`/current/driverStandings.json`) y constructores (`/current/constructorStandings.json`).
-   * Resultados de carreras y cómputo de pole positions (`/current/qualifying/1.json`).
-2. **OpenF1 API** (`api.openf1.org/v1/`):
-   * Retratos y fotografías oficiales de los pilotos de la temporada actual sincronizados desde el CDN de `media.formula1.com`.
-   * Datos de telemetría y live timing en tiempo real.
+1. **Jolpica F1 API** (`api.jolpi.ca/ergast/f1/`): calendario, clasificaciones, resultados oficiales de carrera, sprint y clasificación (Q1/Q2/Q3). Límite: 4 peticiones/s y 500/hora.
+2. **OpenF1 API** (`api.openf1.org/v1/`): pilotos y retratos, posiciones, vueltas, telemetría, radios y control de carrera. El histórico es gratuito; **los datos en tiempo real requieren suscripción**, así que sin ella el live muestra un aviso en lugar de datos.
+3. **Firebase Firestore**: resultados de temporadas pasadas (colecciones `races_<año>`, solo lectura; reglas en `firestore.rules`). Se cargan con `scripts/seed_races.mjs`.
+4. **Relay de live timing** (opcional): servidor WebSocket propio que retransmite la sesión en directo. Si no responde, la pantalla Live lo indica con su estado de conexión.
+
+La app **no fabrica datos**: ante un error muestra la caché (si existe) o un mensaje explicando el problema (sin conexión, límite de peticiones, acceso denegado).
 
 ---
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT. Consulta el archivo `LICENSE` para más detalles.
+Este proyecto está bajo la Licencia MIT.
 *Formula 1, F1, y marcas relacionadas son marcas registradas de Formula One Licensing B.V.*

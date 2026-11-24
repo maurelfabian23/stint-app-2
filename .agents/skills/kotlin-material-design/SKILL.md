@@ -12,7 +12,7 @@ This skill governs the development of UI components and screens within the **Sti
 
 ## 1. Core Visual Principles & F1 Identity
 
-* **Dark Performance Theme**: The primary canvas consists of `F1DarkAsphalt` (`0xFF121214`), `F1Carbon` (`0xFF18181B`), and `F1Surface` (`0xFF202024`). High contrast is maintained for split-second readability.
+* **Dark Performance Theme**: The primary canvas consists of `F1DarkAsphalt` (`0xFF15151E`, background), `F1Carbon` (`0xFF1E1F2B`, cards/surface), `F1SurfaceVariantDark` (`0xFF262837`) and `F1CardBorderDark` (`0xFF32364A`, borders). Shared semantic colours (medals, gain/loss, caution) are in `StatusColors`; team colours and crests resolve through `TeamId.from(...)` (`TeamColors.forConstructor` / `TeamLogos.forConstructor`). High contrast is maintained for split-second readability.
 * **Official Team Palette (`TeamColors`)**:
   Always resolve constructor branding colors using `TeamColors.forConstructor(constructorId)`:
   ```kotlin
@@ -28,14 +28,27 @@ This skill governs the development of UI components and screens within the **Sti
 
 * **Strict Rule**: All text styles and font weights must use the variable font located in `core/designsystem/src/main/res/font/google_sans_flex.ttf`.
 * Do **NOT** instantiate static `FontFamily` with duplicate names.
-* To apply custom weight or width axes, use `FontVariation.Settings`:
+* `GoogleSansFlexFamily` (`theme/Type.kt`) registers each weight with its `FontVariation.Settings`, so a normal `fontWeight` picks the right axis value:
   ```kotlin
-  val fontStyle = TextStyle(
+  val style = MaterialTheme.typography.titleMedium.copy(
       fontFamily = GoogleSansFlexFamily,
-      fontSize = 18.sp,
-      fontWeight = FontWeight.Bold,
-      fontFeatureSettings = "ss01"
+      fontWeight = FontWeight.Bold
   )
+  ```
+* Custom axes (e.g. width) go through `FontVariation.Settings` when declaring a `Font`:
+  ```kotlin
+  Font(
+      resId = R.font.google_sans_flex,
+      weight = FontWeight.Bold,
+      variationSettings = FontVariation.Settings(
+          FontVariation.weight(700),
+          FontVariation.width(90f)
+      )
+  )
+  ```
+* **Numbers that change in place** (times, gaps, counters): keep the family and add tabular digits, never `FontFamily.Monospace`:
+  ```kotlin
+  style.copy(fontFamily = GoogleSansFlexFamily, fontFeatureSettings = TABULAR_NUMBERS) // "tnum"
   ```
 * Base typographies should be derived from `MaterialTheme.typography` (e.g. `titleMedium`, `labelSmall`, `headlineMedium`).
 
