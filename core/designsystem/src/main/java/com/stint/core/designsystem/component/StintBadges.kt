@@ -1,5 +1,7 @@
 package com.stint.core.designsystem.component
 
+import com.stint.core.designsystem.R
+import androidx.compose.ui.res.stringResource
 import com.stint.core.designsystem.theme.StatusColors
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -37,7 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 @Composable
 fun LiveBadge(
     modifier: Modifier = Modifier,
-    text: String = "EN VIVO"
+    text: String = stringResource(R.string.badge_live)
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val alpha by infiniteTransition.animateFloat(

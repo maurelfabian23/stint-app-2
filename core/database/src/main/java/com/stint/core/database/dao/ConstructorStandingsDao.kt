@@ -17,5 +17,4 @@ class ConstructorStandingsDao internal constructor(private val dao: ConstructorS
 
     fun getAll(): List<ConstructorStanding> = dao.getAll().map { it.toDomain() }
 
-    fun clear() = dao.clear()
 }

@@ -22,5 +22,4 @@ class GrandPrixDao internal constructor(private val dao: GrandPrixRoomDao) {
         return joinGrandPrix(grandPrix, sessions)
     }
 
-    fun clear() = dao.clear()
 }

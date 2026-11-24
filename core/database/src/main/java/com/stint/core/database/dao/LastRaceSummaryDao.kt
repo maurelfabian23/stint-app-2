@@ -22,5 +22,4 @@ class LastRaceSummaryDao internal constructor(private val dao: LastRaceRoomDao) 
         return rows.first().raceName to rows.map { it.toDomain() }
     }
 
-    fun clear() = dao.clear()
 }
