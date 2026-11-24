@@ -1,36 +1,23 @@
-import { initializeApp, cert } from 'firebase-admin/app';
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { readFileSync, existsSync, readdirSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { existsSync } from 'fs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// Credentials come ONLY from the standard GOOGLE_APPLICATION_CREDENTIALS variable. The script no
+// longer scans the folder for "*adminsdk*.json" files, so a service-account key can never be
+// picked up by accident (and none must ever be committed: they are git-ignored).
+const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
-let serviceAccountPath = resolve(__dirname, 'serviceAccountKey.json');
-
-if (!existsSync(serviceAccountPath)) {
-  const adminSdkFile = readdirSync(__dirname).find(f => f.includes('firebase-adminsdk') && f.endsWith('.json'));
-  if (adminSdkFile) {
-    serviceAccountPath = resolve(__dirname, adminSdkFile);
-  }
-}
-
-if (!existsSync(serviceAccountPath)) {
-  console.error('\n❌ ERROR: No se encontró el archivo de credenciales de Firebase Admin.');
-  console.error(`   Esperado en: ${serviceAccountPath}`);
-  console.error('\n📋 Pasos para obtenerlo:');
-  console.error('   1. Ve a la Consola de Firebase -> Configuración del proyecto (icono de engranaje).');
-  console.error('   2. Ve a la pestaña "Cuentas de servicio" (Service accounts).');
-  console.error('   3. Haz clic en "Generar nueva clave privada" (Generate new private key).');
-  console.error('   4. Guarda el archivo descargado como "serviceAccountKey.json" dentro de la carpeta "scripts/".\n');
+if (!credentialsPath || !existsSync(credentialsPath)) {
+  console.error('\n❌ ERROR: GOOGLE_APPLICATION_CREDENTIALS no apunta a un archivo de credenciales válido.');
+  console.error('\n📋 Pasos:');
+  console.error('   1. Consola de Firebase -> Configuración del proyecto -> Cuentas de servicio.');
+  console.error('   2. "Generar nueva clave privada" y guarda el JSON FUERA del repositorio.');
+  console.error('   3. Ejecuta: GOOGLE_APPLICATION_CREDENTIALS=/ruta/a/clave.json node seed_races.mjs [temporada]\n');
   process.exit(1);
 }
 
-const serviceAccount = JSON.parse(readFileSync(serviceAccountPath, 'utf8'));
-
 initializeApp({
-  credential: cert(serviceAccount)
+  credential: applicationDefault()
 });
 
 const db = getFirestore();
@@ -100,7 +87,7 @@ async function seedSeason(season = '2026') {
   console.log(`\n🎉 ¡Carga completada exitosamente en la colección '${collectionName}' de Firestore!\n`);
 }
 
-seedSeason('2026').catch((err) => {
+seedSeason(process.argv[2] || String(new Date().getFullYear())).catch((err) => {
   console.error('\n❌ Ocurrió un error durante la carga:', err);
   process.exit(1);
 });
