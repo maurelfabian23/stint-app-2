@@ -14,6 +14,19 @@ val F1CardBorderDark = Color(0xFF32364A)
 val F1GoldAccent = Color(0xFFFFB800)
 val F1GreenLive = Color(0xFF00E676)
 
+/**
+ * Semantic colours shared by every screen: medals for podium positions and the
+ * gain / loss / caution signals of timing tables. Use these instead of inline hex literals.
+ */
+object StatusColors {
+    val Gold = Color(0xFFFFD700)
+    val Silver = Color(0xFFC0C0C0)
+    val Bronze = Color(0xFFCD7F32)
+    val Positive = Color(0xFF22C55E)
+    val Negative = Color(0xFFEF4444)
+    val Warning = Color(0xFFF59E0B)
+}
+
 // Team Colors (2024 - 2026 Grid)
 object TeamColors {
     val Ferrari = Color(0xFFE80020)
@@ -29,38 +42,8 @@ object TeamColors {
     val Audi = Color(0xFFF50537)
     val Cadillac = Color(0xFF909090)
 
-    fun forConstructor(constructorId: String?): Color {
-        val id = constructorId?.lowercase()?.trim() ?: return F1Red
-        return when (id) {
-            "ferrari" -> Ferrari
-            "mercedes" -> Mercedes
-            "red_bull", "redbull", "red bull", "red bull racing" -> RedBull
-            "mclaren" -> McLaren
-            "aston_martin", "astonmartin", "aston martin", "aston martin f1 team" -> AstonMartin
-            "alpine", "alpine f1 team" -> Alpine
-            "williams", "williams racing" -> Williams
-            "sauber", "kick_sauber", "kick sauber", "kick", "stake" -> KickSauber
-            "haas", "haas_f1_team", "haas f1 team" -> Haas
-            "rb", "alphatauri", "racing_bulls", "racing bulls", "rb f1 team", "vcarb" -> RB
-            "audi", "audi f1 team" -> Audi
-            "cadillac", "cadillac f1 team" -> Cadillac
-            else -> when {
-                id.contains("ferrari") -> Ferrari
-                id.contains("mercedes") -> Mercedes
-                id.contains("red bull") || id.contains("redbull") -> RedBull
-                id.contains("mclaren") -> McLaren
-                id.contains("aston") -> AstonMartin
-                id.contains("alpine") -> Alpine
-                id.contains("williams") -> Williams
-                id.contains("sauber") || id.contains("kick") || id.contains("stake") -> KickSauber
-                id.contains("haas") -> Haas
-                id.contains("audi") -> Audi
-                id.contains("cadillac") -> Cadillac
-                id.contains("racing bulls") || id.contains("alphatauri") || id.contains("vcarb") -> RB
-                else -> F1Red
-            }
-        }
-    }
+    /** Brand colour of a constructor (any spelling, see [TeamId.from]); [F1Red] when unknown. */
+    fun forConstructor(constructorId: String?): Color = TeamId.from(constructorId)?.color ?: F1Red
 }
 
 // Dark High-Octane F1 Color Scheme

@@ -64,8 +64,8 @@ fun NextGpHeroCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .expressiveBounceClickable(onClick = onClick)
             .clip(RoundedCornerShape(28.dp))
+            .expressiveBounceClickable(onClick = onClick)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),

@@ -95,8 +95,8 @@ fun MonthSelectorBar(
 
             Box(
                 modifier = Modifier
-                    .expressiveBounceClickable { onMonthSelected(month) }
                     .clip(RoundedCornerShape(14.dp))
+                    .expressiveBounceClickable { onMonthSelected(month) }
                     .background(bgColor)
                     .border(
                         width = 1.dp,

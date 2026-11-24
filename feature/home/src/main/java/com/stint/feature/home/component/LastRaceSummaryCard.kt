@@ -52,8 +52,8 @@ fun LastRaceWinnerCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 165.dp)
-            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
+            .expressiveBounceClickable(rippleColor = teamColor, onClick = onClick)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
@@ -154,8 +154,8 @@ fun LastRacePodiumCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 165.dp)
-            .expressiveBounceClickable(onClick = onClick)
             .clip(RoundedCornerShape(22.dp))
+            .expressiveBounceClickable(onClick = onClick)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),

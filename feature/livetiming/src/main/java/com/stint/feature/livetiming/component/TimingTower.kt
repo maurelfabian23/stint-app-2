@@ -8,6 +8,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
+import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
@@ -45,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +110,8 @@ fun SectorBadge(
             text = "S$sectorNumber",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 9.sp
             ),
             color = if (isInactive) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else Color.White
@@ -401,9 +404,10 @@ private fun DriverLeaderboardRow(
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS
                 ),
-                color = if (driver.position <= 3) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurface,
+                color = if (driver.position <= 3) StatusColors.Gold else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.width(towerDp(18)),
                 textAlign = TextAlign.End
             )
@@ -440,7 +444,8 @@ private fun DriverLeaderboardRow(
                     text = driver.code.ifEmpty { driver.familyName.take(3).uppercase() },
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         letterSpacing = 0.5.sp,
                         fontSize = 12.sp
                     ),
@@ -451,7 +456,8 @@ private fun DriverLeaderboardRow(
                     text = "#${driver.driverNumber}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         fontSize = 9.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -486,7 +492,7 @@ private fun DriverLeaderboardRow(
                     Box(
                         modifier = Modifier
                             .size(5.dp)
-                            .background(Color(0xFFF59E0B), CircleShape)
+                            .background(StatusColors.Warning, CircleShape)
                     )
                     Spacer(modifier = Modifier.width(towerDp(3)))
                 }
@@ -494,7 +500,8 @@ private fun DriverLeaderboardRow(
                     text = timeDisplay,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         fontSize = 10.sp
                     ),
                     color = if (driver.position == 1) F1GoldAccent else MaterialTheme.colorScheme.onSurface,
@@ -510,7 +517,8 @@ private fun DriverLeaderboardRow(
                 text = gapDisplay,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Medium,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontSize = 10.sp
                 ),
                 color = if (driver.position == 1) F1GreenLive else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -535,14 +543,15 @@ private fun DriverLeaderboardRow(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StatusBadge(text = "PIT", color = Color(0xFFF59E0B))
+                    StatusBadge(text = "PIT", color = StatusColors.Warning)
                 }
             } else {
                 Text(
                     text = gapDisplay,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         fontSize = 11.sp
                     ),
                     color = if (driver.position == 1) F1GreenLive else MaterialTheme.colorScheme.onSurface,
@@ -566,7 +575,8 @@ private fun DriverLeaderboardRow(
                     text = intDisplay,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Medium,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         fontSize = 10.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -625,7 +635,7 @@ private fun PositionDeltaIndicator(
                 Icon(
                     imageVector = Icons.Default.ArrowDropUp,
                     contentDescription = pluralStringResource(R.plurals.livetiming_positions_gained, diff, diff),
-                    tint = Color(0xFF22C55E),
+                    tint = StatusColors.Positive,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -633,9 +643,10 @@ private fun PositionDeltaIndicator(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
-                    color = Color(0xFF22C55E)
+                    color = StatusColors.Positive
                 )
             }
         }
@@ -648,7 +659,7 @@ private fun PositionDeltaIndicator(
                 Icon(
                     imageVector = Icons.Default.ArrowDropDown,
                     contentDescription = pluralStringResource(R.plurals.livetiming_positions_lost, -diff, -diff),
-                    tint = Color(0xFFEF4444),
+                    tint = StatusColors.Negative,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -656,9 +667,10 @@ private fun PositionDeltaIndicator(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
-                    color = Color(0xFFEF4444)
+                    color = StatusColors.Negative
                 )
             }
         }
@@ -672,7 +684,8 @@ private fun PositionDeltaIndicator(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 )
@@ -702,7 +715,8 @@ private fun StatusBadge(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 10.sp,
                 letterSpacing = 0.5.sp
             ),

@@ -1,5 +1,8 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
@@ -62,7 +65,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -238,7 +240,8 @@ private fun DriverTelemetryHeader(
                     text = "#${driver.driverNumber}",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
                     ),
                     color = teamColor
                 )
@@ -333,8 +336,8 @@ private fun RpmLedBar(
                 for (i in 0 until 15) {
                     val isActive = i < activeCount
                     val (activeColor, inactiveColor) = when {
-                        i < 5 -> Color(0xFF22C55E) to Color(0xFF14381C)
-                        i in 5..9 -> Color(0xFFEF4444) to Color(0xFF3F1313)
+                        i < 5 -> StatusColors.Positive to Color(0xFF14381C)
+                        i in 5..9 -> StatusColors.Negative to Color(0xFF3F1313)
                         else -> Color(0xFF38BDF8) to Color(0xFF0F2942)
                     }
 
@@ -384,7 +387,8 @@ private fun RpmLedBar(
                     text = "$formattedRpm RPM",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         letterSpacing = 0.5.sp
                     ),
                     color = if (isLimiter) Color(0xFF38BDF8) else MaterialTheme.colorScheme.onSurface
@@ -439,7 +443,8 @@ private fun SpeedAndGearDisplay(
                         text = "$speed",
                         style = MaterialTheme.typography.displayMedium.copy(
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 44.sp,
                             letterSpacing = (-1).sp
                         ),
@@ -449,7 +454,8 @@ private fun SpeedAndGearDisplay(
                         text = "KM / H",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             letterSpacing = 1.2.sp,
                             fontSize = 11.sp
                         ),
@@ -504,10 +510,11 @@ private fun SpeedAndGearDisplay(
                         text = gearText,
                         style = MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 32.sp
                         ),
-                        color = if (gear <= 0) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurface
+                        color = if (gear <= 0) StatusColors.Warning else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -543,7 +550,8 @@ private fun SpeedAndGearDisplay(
                         text = stringResource(if (drsActive) R.string.livetiming_drs_active else R.string.livetiming_drs_closed),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             letterSpacing = 0.8.sp,
                             fontSize = 11.sp
                         ),
@@ -655,7 +663,7 @@ private fun PedalInputsSection(
                 name = stringResource(R.string.livetiming_pedal_throttle),
                 fullName = stringResource(R.string.livetiming_pedal_throttle_full),
                 percent = throttlePercent,
-                color = Color(0xFF22C55E)
+                color = StatusColors.Positive
             )
 
             // Brake Bar
@@ -663,7 +671,7 @@ private fun PedalInputsSection(
                 name = stringResource(R.string.livetiming_pedal_brake),
                 fullName = stringResource(R.string.livetiming_pedal_brake_full),
                 percent = brakePercent,
-                color = Color(0xFFEF4444)
+                color = StatusColors.Negative
             )
         }
     }
@@ -686,7 +694,8 @@ private fun PedalBar(
                 text = name,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontSize = 11.sp
                 ),
                 color = color
@@ -726,7 +735,8 @@ private fun PedalBar(
             text = "${percent.toInt()}%",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 11.sp
             ),
             color = MaterialTheme.colorScheme.onSurface,
@@ -774,7 +784,8 @@ private fun TeamRadioSection(
             Text(
                 text = pluralStringResource(R.plurals.livetiming_radio_clips, radioClips.size, radioClips.size),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontSize = 11.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -878,7 +889,8 @@ private fun TeamRadioClipItem(
                         text = stringResource(R.string.livetiming_radio_transmission, clipNumber),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 11.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface
@@ -887,7 +899,8 @@ private fun TeamRadioClipItem(
                         text = clip.date.ifEmpty { stringResource(R.string.livetiming_radio_in_session) },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -1,5 +1,7 @@
 package com.stint.feature.livetiming.component
 
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -43,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -262,7 +263,8 @@ fun RaceControlBanner(
                         text = lapOrTimeString.ifEmpty { stringResource(R.string.livetiming_in_progress) },
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             letterSpacing = 0.5.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface
@@ -390,7 +392,8 @@ private fun WeatherPill(
                 text = value,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontSize = 11.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface

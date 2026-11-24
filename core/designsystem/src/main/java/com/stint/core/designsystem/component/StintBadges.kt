@@ -1,5 +1,6 @@
 package com.stint.core.designsystem.component
 
+import com.stint.core.designsystem.theme.StatusColors
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -116,9 +117,9 @@ fun PositionBadge(
     modifier: Modifier = Modifier
 ) {
     val (bgColor, textColor) = when (position) {
-        1 -> Color(0xFFFFD700) to Color(0xFF332B00) // Gold
-        2 -> Color(0xFFC0C0C0) to Color(0xFF262626) // Silver
-        3 -> Color(0xFFCD7F32) to Color(0xFF2E1C0A) // Bronze
+        1 -> StatusColors.Gold to Color(0xFF332B00) // Gold
+        2 -> StatusColors.Silver to Color(0xFF262626) // Silver
+        3 -> StatusColors.Bronze to Color(0xFF2E1C0A) // Bronze
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
 

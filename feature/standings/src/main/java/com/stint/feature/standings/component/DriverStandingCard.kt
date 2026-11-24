@@ -1,5 +1,6 @@
 package com.stint.feature.standings.component
 
+import com.stint.core.designsystem.theme.StatusColors
 import com.stint.feature.standings.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -58,16 +59,16 @@ fun DriverStandingCard(
 
     val (positionBg, positionTextColor) = when (driver.position) {
         1 -> F1GoldAccent.copy(alpha = 0.2f) to F1GoldAccent
-        2 -> Color(0xFFC0C0C0).copy(alpha = 0.25f) to Color(0xFFDCDCDC)
-        3 -> Color(0xFFCD7F32).copy(alpha = 0.25f) to Color(0xFFE5A65D)
+        2 -> StatusColors.Silver.copy(alpha = 0.25f) to Color(0xFFDCDCDC)
+        3 -> StatusColors.Bronze.copy(alpha = 0.25f) to Color(0xFFE5A65D)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f) to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .expressiveBounceClickable(rippleColor = teamColor) { }
             .clip(RoundedCornerShape(18.dp))
+            .expressiveBounceClickable(rippleColor = teamColor) { }
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),

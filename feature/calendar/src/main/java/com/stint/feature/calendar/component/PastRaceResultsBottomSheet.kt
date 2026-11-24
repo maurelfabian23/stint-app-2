@@ -1,5 +1,6 @@
 package com.stint.feature.calendar.component
 
+import com.stint.core.designsystem.theme.StatusColors
 import com.stint.feature.calendar.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
@@ -300,9 +301,9 @@ private fun PodiumCard(
     val logoRes = TeamLogos.forConstructor(result.constructorId)
 
     val (posLabel, posBgColor, posTextColor) = when (result.position) {
-        1 -> Triple("P1", Color(0xFFFFD700), Color(0xFF332B00))
-        2 -> Triple("P2", Color(0xFFC0C0C0), Color(0xFF262626))
-        3 -> Triple("P3", Color(0xFFCD7F32), Color(0xFF2E1C0A))
+        1 -> Triple("P1", StatusColors.Gold, Color(0xFF332B00))
+        2 -> Triple("P2", StatusColors.Silver, Color(0xFF262626))
+        3 -> Triple("P3", StatusColors.Bronze, Color(0xFF2E1C0A))
         else -> Triple("P${result.position}", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 

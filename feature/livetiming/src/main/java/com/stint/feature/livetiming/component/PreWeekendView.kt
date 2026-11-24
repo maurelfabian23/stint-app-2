@@ -3,6 +3,8 @@ package com.stint.feature.livetiming.component
 import androidx.compose.foundation.layout.defaultMinSize
 import com.stint.core.designsystem.component.countdownSemantics
 import com.stint.core.designsystem.component.spokenDescription
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.stint.feature.livetiming.R
@@ -47,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -297,7 +298,8 @@ private fun SpecItem(
             text = value,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS
             ),
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -413,7 +415,8 @@ private fun CountdownTimeBlock(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontSize = 24.sp
                 ),
                 color = Color.White
