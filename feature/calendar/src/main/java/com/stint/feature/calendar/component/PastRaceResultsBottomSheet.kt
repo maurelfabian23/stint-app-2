@@ -300,13 +300,6 @@ private fun PodiumCard(
     val teamColor = TeamColors.forConstructor(result.constructorId)
     val logoRes = TeamLogos.forConstructor(result.constructorId)
 
-    val (posLabel, posBgColor, posTextColor) = when (result.position) {
-        1 -> Triple("P1", StatusColors.Gold, Color(0xFF332B00))
-        2 -> Triple("P2", StatusColors.Silver, Color(0xFF262626))
-        3 -> Triple("P3", StatusColors.Bronze, Color(0xFF2E1C0A))
-        else -> Triple("P${result.position}", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -322,22 +315,8 @@ private fun PodiumCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Position badge
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(posBgColor)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = posLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 11.sp
-                    ),
-                    color = posTextColor
-                )
-            }
+            // Position badge (shared design-system component)
+            PositionBadge(position = result.position)
 
             Spacer(modifier = Modifier.height(8.dp))
 
