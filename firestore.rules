@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Public, read-only access to the season result collections (races_<year>) that the app reads.
+// Everything else is closed, and nothing can be written from clients: the seed script uses the
+// Admin SDK, which bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{collection}/{document=**} {
+      allow read: if collection.matches('races_[0-9]{4}');
+      allow write: if false;
+    }
+  }
+}
