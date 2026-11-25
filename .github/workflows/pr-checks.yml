@@ -65,6 +65,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # The schema folder is a KSP argument, not a declared task output: when Gradle restores kspDebugKotlin from the
+      # build cache (FROM-CACHE) nothing is written to core/database/schemas. Re-run that one task so it is exported.
+      - name: Export Room schema
+        run: ./gradlew :core:database:kspDebugKotlin --rerun --no-build-cache --stacktrace
+
       # Room exports the schema JSON during the build (KSP). They must be committed (they are what migrations are
       # tested against), but this repo is built without a local Android SDK, so the CI hands them over here.
       - name: Upload Room schemas
