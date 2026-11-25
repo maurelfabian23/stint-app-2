@@ -77,8 +77,14 @@ This skill establishes defensive security standards and vulnerability mitigation
 ## 4. Android Manifest & Component Hardening
 
 * **Non-Exported Components**:
-  Activities, services, and receivers that are not deep-link targets must be marked `android:exported="false"`:
+  Activities, services, and receivers that are not external entry points must be marked `android:exported="false"`. Only the launcher activity is exported (it needs `exported="true"` for its `MAIN`/`LAUNCHER` intent filter):
   ```xml
+  <!-- Internal component: not reachable from other apps -->
+  <service
+      android:name=".sync.SomeInternalService"
+      android:exported="false" />
+
+  <!-- The launcher is the only exported entry point -->
   <activity
       android:name=".MainActivity"
       android:exported="true">
@@ -93,14 +99,17 @@ This skill establishes defensive security standards and vulnerability mitigation
 
 ---
 
-## 5. ProGuard / R8 Obfuscation & Serialization Safety
+## 5. R8 (minify + resource shrinking)
 
-* Keep data models annotated with `@Serializable` protected from aggressive shrinking:
+* Release builds use `isMinifyEnabled = true` and `isShrinkResources = true`; the rules are in `app/proguard-rules.pro`.
+* kotlinx.serialization, Room, Hilt, Firebase, Coil and OkHttp ship their own consumer rules: do **not** add blanket `-keep` rules for them. The project file only keeps attributes and silences JVM-only classes referenced by Ktor:
   ```proguard
-  -keepattributes *Annotation*,Signature
-  -keepclassmembers class * {
-      @kotlinx.serialization.SerialName <fields>;
-  }
+  -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+  -keepattributes SourceFile,LineNumberTable
+  -renamesourcefileattribute SourceFile
+  -dontwarn org.slf4j.**
+  -dontwarn java.lang.management.**
+  -dontwarn javax.management.**
   ```
-* Strip logging and debugging statements (`Log.d`, `Log.v`) in production builds through ProGuard rules where appropriate.
-
+* Add a rule only for a real failure: a missing-class error from `:app:minifyReleaseWithR8` (run by `PR Checks`) or a crash in a release build. Keep the R8 `mapping.txt` artifact of each release to de-obfuscate crash traces.
+* Never log secrets; `Log.d`/`Log.v` should not carry personal data even in debug.

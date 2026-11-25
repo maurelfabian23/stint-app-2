@@ -27,6 +27,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
+:core:database          -> Room (`stint_room.db`): entidades internas y DAOs fachada que exponen modelos de dominio. Solo lo usa :core:data.
 :core:data              -> Repositorios (F1Repository, LiveTimingRepository): combinan las APIs de :core:network con la caché de :core:database, mapean DTO -> dominio y deciden fallbacks. **No usa Ktor.** Inyección en DataModule.
 :core:network           -> Solo acceso remoto: cliente Ktor, APIs de transporte (JolpicaApi, OpenF1Api, RelayApi), DTOs y la fuente de Firestore. Devuelven DTOs crudos y lanzan en error; sin caché, sin base de datos ni UI. Inyección en NetworkModule.
 :core:designsystem       -> Tema Material 3 Expressive, fuentes variables (GoogleSansFlexFamily), colores (TeamColors, F1Red).
@@ -51,6 +52,8 @@ build-logic/convention  -> Plugins de convención de Gradle (stint.android.appli
 * El proyecto utiliza **fuentes variables** (*Variable Fonts*) ubicadas en `core/designsystem/src/main/res/font/google_sans_flex.ttf`.
 * **Regla estricta**: Al definir estilos tipográficos personalizados o pesos, utiliza `GoogleSansFlexFamily` con `FontVariation.Settings(FontVariation.weight(...), FontVariation.width(...))` o copia los estilos base de `MaterialTheme.typography`.
 * No instancies `FontFamily` estáticos tradicionales con nombres duplicados.
+* Cifras que cambian en su sitio (tiempos, gaps, cuentas atrás): `GoogleSansFlexFamily` con `fontFeatureSettings = TABULAR_NUMBERS` (`"tnum"`), nunca `FontFamily.Monospace`.
+* Colores semánticos compartidos (oro/plata/bronce, positivo/negativo/aviso): `StatusColors`, no literales hex.
 
 ### 3.2 Paleta de Colores de Escuderías (`TeamColors`)
 Ubicado en `com.stint.core.designsystem.theme.TeamColors`:
@@ -65,7 +68,8 @@ Ubicado en `com.stint.core.designsystem.theme.TeamColors`:
 Ubicado en `com.stint.core.designsystem.theme.TeamLogos`:
 * Activos de imagen oficiales para las 11 escuderías ubicados en:
   * Drawables optimizados en `core/designsystem/src/main/res/drawable-nodpi/ic_team_<equipo>.png` (formato ARGB 32-bit con fondo transparente anti-aliased).
-  * Fuentes vectoriales SVGs respaldadas en `core/designsystem/src/main/assets/teams/` y `art/teams/`.
+  * Fuentes vectoriales SVG en `art/teams/`.
+* Colores y logos se resuelven con **una sola normalización**, `TeamId.from(raw)`; `TeamColors.forConstructor` y `TeamLogos.forConstructor` delegan en ella (no dupliques tablas de alias).
 * Mapeo unificado a través de `TeamLogos.forConstructor(constructorId: String): Int`, con soporte para alias y variantes (`mercedes`, `ferrari`, `red_bull`, `mclaren`, `aston_martin`, `alpine`, `williams`, `haas`, `rb`, `audi`, `cadillac`).
 * En tarjetas como `ConstructorStandingCard`, los logos se renderizan con `ContentScale.Fit` dentro de un contenedor cuadrado (`46.dp`).
 
@@ -162,19 +166,22 @@ Ubicado en `com.stint.core.designsystem.motion`:
 ### Matriz de Responsabilidades
 * **Localmente (Desarrollador / Agente)**:
   * Ejecutar pruebas unitarias específicas y rápidas:
-    ```powershell
-    cmd.exe /c "set JAVA_HOME=C:\Users\Usuario\.jdks\jbr-21.0.11 && gradlew.bat :core:network:testDebugUnitTest :feature:livetiming:testDebugUnitTest"
+    ```bash
+    # Linux/macOS (en Windows: gradlew.bat). Requiere JDK 17+ y el Android SDK.
+    ./gradlew :core:network:testDebugUnitTest :feature:livetiming:testDebugUnitTest
     ```
   * Verificaciones de sintaxis y linting ligero.
 * **En GitHub Actions (Al hacer merge a `main`)**:
   * Ejecución del flujo [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml).
   * Inyección del keystore de producción seguro desde GitHub Secrets (`SIGNING_KEY`).
-  * Ejecución de `./gradlew assembleRelease --stacktrace`.
-  * Generación y carga del artefacto firmado `stint-app-release-apk` con retención de 14 días.
+  * Verificación de los cuatro secretos de firma (`SIGNING_KEY`, `KEY_STORE_PASSWORD`, `ALIAS`, `KEY_PASSWORD`): si falta alguno, el job falla (no hay clave de respaldo).
+  * Tests y `./gradlew assembleRelease bundleRelease --stacktrace` (con R8).
+  * Artefactos `stint-app-release-apk`, `stint-app-release-aab` y `stint-app-release-mapping`, retención de 14 días.
+* **En cada PR** (`pr-checks.yml`): `testDebugUnitTest lintDebug assembleDebug` y `:app:minifyReleaseWithR8`.
 
 ### Monitorización de CI con GitHub CLI (`gh`)
 Para verificar y monitorear la compilación remota tras hacer merge:
-```powershell
+```bash
 # Listar las últimas ejecuciones del workflow
 gh run list --workflow=android-release.yml --limit 5
 
