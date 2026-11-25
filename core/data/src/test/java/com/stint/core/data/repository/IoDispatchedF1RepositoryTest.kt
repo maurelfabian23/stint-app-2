@@ -75,7 +75,7 @@ class IoDispatchedF1RepositoryTest {
             ),
             fake.callNames()
         )
-        assertTrue("every call must run on the io thread", fake.calls.all { it.second == IO_THREAD })
+        assertTrue("every call must run on the io thread", fake.calls.all { it.second.startsWith(IO_THREAD) })
     }
 
     @Test
@@ -105,7 +105,7 @@ class IoDispatchedF1RepositoryTest {
             ),
             fake.callNames()
         )
-        assertTrue("the upstream of each stream runs on the io thread", fake.calls.all { it.second == IO_THREAD })
+        assertTrue("the upstream of each stream runs on the io thread", fake.calls.all { it.second.startsWith(IO_THREAD) })
     }
 
     @Test

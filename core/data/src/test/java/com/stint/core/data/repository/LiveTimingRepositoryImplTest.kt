@@ -180,6 +180,7 @@ class LiveTimingRepositoryImplTest {
 
         repo.stopRealtimeStreaming()
         withTimeout(TIMEOUT_MS) { repo.connectionState.first { it == RealtimeConnectionState.DISCONNECTED } }
+        Unit
     }
 
     @Test
@@ -192,6 +193,7 @@ class LiveTimingRepositoryImplTest {
 
         repo.stopRealtimeStreaming()
         withTimeout(TIMEOUT_MS) { repo.connectionState.first { it == RealtimeConnectionState.DISCONNECTED } }
+        Unit
     }
 
     private companion object {
