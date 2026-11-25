@@ -4,7 +4,6 @@ import com.stint.feature.livetiming.component.progressLabel
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
-import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.R
 import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
@@ -317,7 +316,7 @@ fun LiveTimingScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = state.error?.userMessage() ?: state.message,
+                                text = state.error?.liveMessage() ?: state.message,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

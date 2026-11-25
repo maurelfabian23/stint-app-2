@@ -42,6 +42,7 @@
     <string name="livetiming_results_fallback">Resultados</string>
     <string name="livetiming_loading_results">Cargando tiempos oficiales...</string>
     <string name="livetiming_results_error">No se pudieron cargar los tiempos oficiales. Usa actualizar para reintentarlo.</string>
+    <string name="livetiming_access_denied">El tiempo real no está disponible con el acceso gratuito del proveedor de datos. Los tiempos oficiales aparecerán aquí cuando termine la sesión.</string>
     <string name="livetiming_results_empty">Aún no hay tiempos oficiales publicados para esta sesión.</string>
     <string name="livetiming_next_session">PRÓXIMA SESIÓN</string>
     <string name="livetiming_grand_prix_over">Fin del Gran Premio</string>

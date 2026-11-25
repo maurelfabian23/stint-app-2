@@ -42,6 +42,7 @@
     <string name="livetiming_results_fallback">Results</string>
     <string name="livetiming_loading_results">Loading official times...</string>
     <string name="livetiming_results_error">Official times could not be loaded. Use refresh to try again.</string>
+    <string name="livetiming_access_denied">Real-time data is not available with the data provider\'s free access. Official times will appear here once the session ends.</string>
     <string name="livetiming_results_empty">No official times have been published for this session yet.</string>
     <string name="livetiming_next_session">NEXT SESSION</string>
     <string name="livetiming_grand_prix_over">End of the Grand Prix</string>

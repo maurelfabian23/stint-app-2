@@ -251,7 +251,7 @@ class LiveTimingViewModel(
                 _uiState.value = latestState.copy(
                     selectedSessionResults = outcome.getOrDefault(emptyList()),
                     isLoadingResults = false,
-                    resultsError = outcome.exceptionOrNull()?.let { it.localizedMessage ?: "error" }
+                    resultsError = outcome.exceptionOrNull()?.toDataError()
                 )
             }
         }
@@ -443,7 +443,7 @@ class LiveTimingViewModel(
                 val targetKey = sessionKeysBySessionId[selectedSession.id] ?: activeSessionKey
 
                 val cacheKey = "${nextGp.season}_${nextGp.round}_${selectedSession.id}"
-                var resultsError: String? = null
+                var resultsError: DataError? = null
                 val sessionResults = if (!forceRefresh && sessionResultsCache.containsKey(cacheKey)) {
                     sessionResultsCache.getValue(cacheKey)
                 } else {
@@ -458,7 +458,7 @@ class LiveTimingViewModel(
                         )
                     }
                     outcome.onSuccess { sessionResultsCache[cacheKey] = it }
-                    resultsError = outcome.exceptionOrNull()?.let { it.localizedMessage ?: "error" }
+                    resultsError = outcome.exceptionOrNull()?.toDataError()
                     outcome.getOrDefault(emptyList())
                 }
 

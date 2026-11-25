@@ -8,7 +8,9 @@ import com.stint.core.designsystem.theme.StatusColors
 import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import androidx.compose.ui.res.stringResource
+import com.stint.core.model.DataError
 import com.stint.feature.livetiming.R
+import com.stint.feature.livetiming.liveMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,7 +85,7 @@ fun InterSessionView(
     selectedSessionId: String,
     onSelectSession: (String) -> Unit,
     isLoadingResults: Boolean = false,
-    resultsError: String? = null,
+    resultsError: DataError? = null,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -157,9 +159,12 @@ fun InterSessionView(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(
-                            if (resultsError != null) R.string.livetiming_results_error else R.string.livetiming_results_empty
-                        ),
+                        text = when {
+                            resultsError != null -> resultsError.liveMessage(
+                                fallbackRes = R.string.livetiming_results_error
+                            )
+                            else -> stringResource(R.string.livetiming_results_empty)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
