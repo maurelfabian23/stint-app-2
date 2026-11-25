@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginE
 // AGP 9 has built-in Kotlin support: the `org.jetbrains.kotlin.android` plugin must NOT be applied.
 plugins {
     id("com.android.application")
+    id("stint.kover")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.gms.google-services")
 }

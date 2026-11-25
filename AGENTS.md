@@ -177,7 +177,8 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * Verificación de los cuatro secretos de firma (`SIGNING_KEY`, `KEY_STORE_PASSWORD`, `ALIAS`, `KEY_PASSWORD`): si falta alguno, el job falla (no hay clave de respaldo).
   * Tests y `./gradlew assembleRelease bundleRelease --stacktrace` (con R8).
   * Artefactos `stint-app-release-apk`, `stint-app-release-aab` y `stint-app-release-mapping`, retención de 14 días.
-* **En cada PR** (`pr-checks.yml`): `testDebugUnitTest lintDebug assembleDebug` y `:app:minifyReleaseWithR8`.
+* **En cada PR** (`pr-checks.yml`): `testDebugUnitTest lintDebug assembleDebug`, cobertura con Kover (`koverXmlReportCoverage`/`koverHtmlReportCoverage`, porcentaje en el resumen del job e informe HTML en los artefactos) y `:app:minifyReleaseWithR8`.
+* **Cobertura**: el plugin `stint.kover` (aplicado por los plugins de convención) define en cada módulo la variante `coverage` (tests unitarios debug o JVM); la raíz (`stint.kover.aggregate`) las une. Local: `./gradlew koverHtmlReportCoverage` → `build/reports/kover/htmlCoverage/`.
 
 ### Monitorización de CI con GitHub CLI (`gh`)
 Para verificar y monitorear la compilación remota tras hacer merge:

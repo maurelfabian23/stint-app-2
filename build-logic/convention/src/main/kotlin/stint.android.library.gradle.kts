@@ -4,6 +4,7 @@ import com.android.build.api.dsl.LibraryExtension
 // Kotlin's jvmTarget defaults to `compileOptions.targetCompatibility`, so it is not set separately.
 plugins {
     id("com.android.library")
+    id("stint.kover")
 }
 
 extensions.configure<LibraryExtension> {

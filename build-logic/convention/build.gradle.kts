@@ -30,4 +30,5 @@ dependencies {
     implementation(libs.google.services.gradlePlugin)
     implementation(libs.hilt.gradlePlugin)
     implementation(libs.ksp.gradlePlugin)
+    implementation(libs.kover.gradlePlugin)
 }

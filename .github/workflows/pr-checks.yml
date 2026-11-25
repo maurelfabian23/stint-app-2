@@ -31,8 +31,22 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Run unit tests, lint and assemble debug
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
+      - name: Run unit tests, lint and assemble debug (with coverage)
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug koverXmlReportCoverage koverHtmlReportCoverage --stacktrace
+
+      # Line coverage of the whole project (Kover, debug unit tests) in the job summary.
+      - name: Coverage summary
+        if: always()
+        run: |
+          report=build/reports/kover/reportCoverage.xml
+          if [ -f "$report" ]; then
+            line=$(grep -o '<counter type="LINE"[^>]*/>' "$report" | tail -1)
+            missed=$(echo "$line" | sed -E 's/.*missed="([0-9]+)".*/\1/')
+            covered=$(echo "$line" | sed -E 's/.*covered="([0-9]+)".*/\1/')
+            total=$((missed + covered))
+            pct=$(awk -v c="$covered" -v t="$total" 'BEGIN { if (t > 0) printf "%.1f", 100 * c / t; else print "0" }')
+            echo "### Cobertura de líneas (tests unitarios): ${pct}% (${covered}/${total})" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # R8 (which also shrinks resources on AGP 9) needs no signing key, so they run here: a missing keep rule or an
       # R8 error shows up in the PR instead of only after the merge to main.
@@ -47,5 +61,6 @@ jobs:
           path: |
             **/build/reports/tests/
             **/build/reports/lint-results-*.html
+            build/reports/kover/
           if-no-files-found: ignore
           retention-days: 7
