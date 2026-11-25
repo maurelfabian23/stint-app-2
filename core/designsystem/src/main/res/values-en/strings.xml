@@ -32,4 +32,18 @@
         <item quantity="other">%1$d seconds</item>
     </plurals>
     <string name="badge_live">LIVE</string>
+    <string name="session_fp1">Free Practice 1 (FP1)</string>
+    <string name="session_fp2">Free Practice 2 (FP2)</string>
+    <string name="session_fp3">Free Practice 3 (FP3)</string>
+    <string name="session_sprint_qualifying">Sprint Qualifying</string>
+    <string name="session_sprint">Sprint Race</string>
+    <string name="session_qualifying">Qualifying</string>
+    <string name="session_race">Grand Prix (Race)</string>
+    <string name="session_fp1_short">FP1</string>
+    <string name="session_fp2_short">FP2</string>
+    <string name="session_fp3_short">FP3</string>
+    <string name="session_sprint_qualifying_short">Sprint Shootout</string>
+    <string name="session_sprint_short">Sprint</string>
+    <string name="session_qualifying_short">Quali</string>
+    <string name="session_race_short">Race</string>
 </resources>

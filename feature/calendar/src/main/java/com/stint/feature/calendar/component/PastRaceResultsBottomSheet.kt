@@ -358,7 +358,7 @@ private fun PodiumCard(
 
             // Time / Gap
             Text(
-                text = result.time ?: (if (result.position == 1) "Ganador" else "+--"),
+                text = result.time ?: (if (result.position == 1) stringResource(R.string.calendar_winner) else "+--"),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -555,7 +555,7 @@ private fun RaceResultRow(
             ) {
                 Column(horizontalAlignment = Alignment.End) {
                     val timeOrStatus = when {
-                        result.position == 1 -> result.time ?: "Ganador"
+                        result.position == 1 -> result.time ?: stringResource(R.string.calendar_winner)
                         result.status == "Finished" || result.status.startsWith("+") -> result.time ?: result.status
                         else -> result.status
                     }

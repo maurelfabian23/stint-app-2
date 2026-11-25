@@ -12,4 +12,8 @@
     <string name="home_unit_hours">HRS</string>
     <string name="home_unit_minutes">MIN</string>
     <string name="home_unit_seconds">SEC</string>
+    <string name="home_session_ends">SESSION ENDS: %1$s</string>
+    <string name="home_session_starts">STARTS: %1$s</string>
+    <string name="home_last_race">Last race</string>
+    <string name="home_leader">Leader</string>
 </resources>

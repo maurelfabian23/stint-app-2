@@ -1,5 +1,6 @@
 package com.stint.feature.home.component
 
+import com.stint.core.designsystem.component.displayName
 import com.stint.feature.home.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -184,12 +185,12 @@ fun NextGpHeroCard(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            val sessionTargetName = activeOrNextSession?.name ?: "Práctica Libre 1 (FP1)"
-                            val countdownTitle = if (isGpLive) {
-                                "FIN DE SESIÓN: $sessionTargetName"
-                            } else {
-                                "INICIO: $sessionTargetName"
-                            }
+                            val sessionTargetName = activeOrNextSession?.displayName()
+                                ?: stringResource(com.stint.core.designsystem.R.string.session_fp1)
+                            val countdownTitle = stringResource(
+                                if (isGpLive) R.string.home_session_ends else R.string.home_session_starts,
+                                sessionTargetName
+                            )
                             Text(
                                 text = countdownTitle.uppercase(),
                                 style = MaterialTheme.typography.labelMedium.copy(

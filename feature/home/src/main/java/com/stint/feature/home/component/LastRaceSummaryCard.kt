@@ -109,7 +109,7 @@ fun LastRaceWinnerCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = raceName ?: "Última Carrera",
+                    text = raceName ?: stringResource(R.string.home_last_race),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -256,7 +256,7 @@ private fun PodiumRow(
 
         Text(
             text = when (position) {
-                1 -> item?.time ?: "Líder"
+                1 -> item?.time ?: stringResource(R.string.home_leader)
                 else -> item?.time ?: "+--"
             },
             style = MaterialTheme.typography.labelSmall,

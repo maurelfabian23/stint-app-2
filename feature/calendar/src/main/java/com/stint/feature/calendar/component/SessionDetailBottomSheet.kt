@@ -1,5 +1,7 @@
 package com.stint.feature.calendar.component
 
+import com.stint.core.designsystem.component.displayShortName
+import com.stint.core.designsystem.component.displayName
 import com.stint.feature.calendar.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -246,7 +248,8 @@ fun SessionDetailBottomSheet(
                                     color = F1GoldAccent
                                 )
                                 Text(
-                                    text = pastRace.winner?.let { "Ganador: ${it.fullName}" } ?: "Carrera Finalizada",
+                                    text = pastRace.winner?.let { stringResource(R.string.calendar_winner_named, it.fullName) }
+                                        ?: stringResource(R.string.calendar_race_finished),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -488,7 +491,7 @@ private fun SessionCard(
 
                     Column {
                         Text(
-                            text = session.name,
+                            text = session.displayName(),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
@@ -498,7 +501,7 @@ private fun SessionCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = session.shortName,
+                            text = session.displayShortName(),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium

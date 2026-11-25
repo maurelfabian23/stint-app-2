@@ -1,5 +1,6 @@
 package com.stint.feature.calendar.component
 
+import com.stint.core.designsystem.component.displayShortName
 import com.stint.feature.calendar.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -356,7 +357,7 @@ fun GrandPrixWeekendCard(
                                     } ?: "TBD"
 
                                     Text(
-                                        text = "• ${session.shortName} ($localTimeStr)",
+                                        text = "• ${session.displayShortName()} ($localTimeStr)",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 11.sp,
                                             fontWeight = if (session.id == "race") FontWeight.Bold else FontWeight.Normal
