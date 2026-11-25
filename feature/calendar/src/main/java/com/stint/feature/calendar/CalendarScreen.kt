@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,8 +101,19 @@ fun CalendarContent(
         onShown = onRefreshErrorShown
     )
 
-    var selectedGpForModal by remember { mutableStateOf<Pair<GrandPrix, LocalDate?>?>(null) }
-    var selectedPastRaceForModal by remember { mutableStateOf<PastRace?>(null) }
+    // Open sheets survive rotation and process death: only the ids are saved (round + epoch day),
+    // the GP / race itself is looked up again in the current state.
+    var selectedGpRound by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedGpEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedPastRaceRound by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun openGp(gp: GrandPrix, date: LocalDate?) {
+        selectedGpRound = gp.round
+        selectedGpEpochDay = date?.toEpochDay()
+    }
+    fun closeGp() {
+        selectedGpRound = null
+        selectedGpEpochDay = null
+    }
 
     Scaffold(
         topBar = {
@@ -235,7 +247,7 @@ fun CalendarContent(
                                         selectedMonth = state.selectedMonth,
                                         monthRaces = state.racesForSelectedMonth,
                                         onDayClicked = { gp, date ->
-                                            selectedGpForModal = Pair(gp, date)
+                                            openGp(gp, date)
                                         }
                                     )
                                 }
@@ -300,11 +312,11 @@ fun CalendarContent(
                                         GrandPrixWeekendCard(
                                             grandPrix = gp,
                                             onDayClicked = { clickedGp, date ->
-                                                selectedGpForModal = Pair(clickedGp, date)
+                                                openGp(clickedGp, date)
                                             },
                                             pastRace = pastRace,
                                             onViewResults = { race ->
-                                                selectedPastRaceForModal = race
+                                                selectedPastRaceRound = race.round
                                             },
                                             modifier = Modifier.animateItem()
                                         )
@@ -318,7 +330,8 @@ fun CalendarContent(
                         }
 
                         // Modal Bottom Sheet when a day/GP is selected
-                        selectedGpForModal?.let { (gp, date) ->
+                        state.allRaces.firstOrNull { it.round == selectedGpRound }?.let { gp ->
+                            val date = selectedGpEpochDay?.let(LocalDate::ofEpochDay)
                             key(gp.round) {
                                 val pastRace = state.pastRaces[gp.round.toIntOrNull()]
                                 SessionDetailBottomSheet(
@@ -326,23 +339,21 @@ fun CalendarContent(
                                     initialDate = date,
                                     pastRace = pastRace,
                                     onViewResults = { race ->
-                                        selectedGpForModal = null
-                                        selectedPastRaceForModal = race
+                                        closeGp()
+                                        selectedPastRaceRound = race.round
                                     },
-                                    onDismissRequest = {
-                                        selectedGpForModal = null
-                                    }
+                                    onDismissRequest = { closeGp() }
                                 )
                             }
                         }
 
                         // Modal Bottom Sheet when past race results are selected
-                        selectedPastRaceForModal?.let { pastRace ->
+                        selectedPastRaceRound?.let { state.pastRaces[it] }?.let { pastRace ->
                             key(pastRace.round) {
                                 PastRaceResultsBottomSheet(
                                     pastRace = pastRace,
                                     onDismissRequest = {
-                                        selectedPastRaceForModal = null
+                                        selectedPastRaceRound = null
                                     }
                                 )
                             }
