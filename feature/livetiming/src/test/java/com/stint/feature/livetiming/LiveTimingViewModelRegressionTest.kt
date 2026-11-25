@@ -2,6 +2,7 @@ package com.stint.feature.livetiming
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.DataError
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
@@ -212,6 +213,7 @@ class LiveTimingViewModelRegressionTest {
         state as LiveTimingUiState.InterSession
         assertTrue(state.selectedSessionResults.isEmpty())
         assertNotNull("the failure must be reported, not shown as 'no results yet'", state.resultsError)
+        assertEquals("an I/O failure is explained as a connection problem", DataError.Network, state.resultsError)
 
         // The pending countdown would otherwise be drained by runTest on exit (it reads the real clock).
         scope.cancel()

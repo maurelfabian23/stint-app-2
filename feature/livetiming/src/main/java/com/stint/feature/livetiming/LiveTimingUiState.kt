@@ -64,7 +64,7 @@ sealed interface LiveTimingUiState {
         val selectedSessionId: String,
         val isLoadingResults: Boolean = false,
         /** Set when the results could not be fetched (as opposed to "no results yet"). */
-        val resultsError: String? = null
+        val resultsError: DataError? = null
     ) : LiveTimingUiState
 
     /**
