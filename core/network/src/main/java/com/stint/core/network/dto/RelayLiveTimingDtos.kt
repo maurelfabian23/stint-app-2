@@ -383,7 +383,10 @@ fun RelayLiveSessionDto.toDomain(): LiveSessionData {
         sessionKey = sessionKey ?: 0L,
         sessionName = effectiveSessionName,
         raceStatus = parsedStatus,
-        lapOrTimeString = lapOrTimeString ?: (if (currentLap != null) "VUELTA $currentLap / ${totalLaps ?: 58}" else "EN VIVO"),
+        // No invented total: "/ total" only when the relay sent it.
+        lapOrTimeString = lapOrTimeString
+            ?: currentLap?.let { lap -> "VUELTA $lap" + (totalLaps?.let { " / $it" } ?: "") }
+            ?: "EN VIVO",
         weather = mappedWeather,
         drivers = mappedDrivers,
         carPositions = mappedPositions,
@@ -391,7 +394,8 @@ fun RelayLiveSessionDto.toDomain(): LiveSessionData {
         sessionType = parsedSessionType,
         totalLaps = totalLaps,
         isSessionFinished = isFinished ?: (parsedStatus == LiveTimingStatus.CHEQUERED),
-        remainingTimeSeconds = remainingTimeSeconds
+        remainingTimeSeconds = remainingTimeSeconds,
+        currentLap = currentLap
     )
 }
 
