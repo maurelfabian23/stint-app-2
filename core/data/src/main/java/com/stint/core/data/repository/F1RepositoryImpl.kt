@@ -1075,7 +1075,7 @@ class F1RepositoryImpl internal constructor(
                         } else "-"
                     }
                 } else {
-                    gapStr = "SIN TIEMPO"
+                    gapStr = SessionResultRow.NO_TIME
                     intervalStr = "-"
                 }
             } else {
@@ -1308,7 +1308,7 @@ class F1RepositoryImpl internal constructor(
             val lapDur = bestLap?.lap_duration
 
             val timeOrGap = when {
-                lapDur == null -> "SIN TIEMPO"
+                lapDur == null -> SessionResultRow.NO_TIME
                 index == 0 -> formatLapDuration(lapDur)
                 overallBestSec != null && lapDur >= overallBestSec -> {
                     String.format(Locale.US, "+%.3fs", lapDur - overallBestSec)
