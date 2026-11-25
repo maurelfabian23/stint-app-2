@@ -64,3 +64,14 @@ jobs:
             build/reports/kover/
           if-no-files-found: ignore
           retention-days: 7
+
+      # Room exports the schema JSON during the build (KSP). They must be committed (they are what migrations are
+      # tested against), but this repo is built without a local Android SDK, so the CI hands them over here.
+      - name: Upload Room schemas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: room-schemas
+          path: core/database/schemas/
+          if-no-files-found: warn
+          retention-days: 7
