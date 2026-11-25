@@ -64,3 +64,30 @@ jobs:
             build/reports/kover/
           if-no-files-found: ignore
           retention-days: 7
+
+      # The schema folder is a KSP argument, not a declared task output: when Gradle restores kspDebugKotlin from the
+      # build cache (FROM-CACHE) nothing is written to core/database/schemas. Re-run that one task so it is exported.
+      - name: Export Room schema
+        run: ./gradlew :core:database:kspDebugKotlin --rerun --no-build-cache --stacktrace
+
+      # Fails when the exported schema differs from the committed one (an entity changed without committing the new
+      # schema/migration). The next step still uploads the generated files so they can be downloaded and committed.
+      - name: Verify Room schema is committed
+        run: |
+          if [ -n "$(git status --porcelain -- core/database/schemas)" ]; then
+            echo "::error::El esquema de Room generado no coincide con core/database/schemas. Descarga el artefacto room-schemas, súbelo y escribe la migración si cambió la versión."
+            git status --short -- core/database/schemas
+            git diff -- core/database/schemas | head -80
+            exit 1
+          fi
+
+      # Room exports the schema JSON during the build (KSP). They must be committed (they are what migrations are
+      # tested against), but this repo is built without a local Android SDK, so the CI hands them over here.
+      - name: Upload Room schemas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: room-schemas
+          path: core/database/schemas/
+          if-no-files-found: warn
+          retention-days: 7
