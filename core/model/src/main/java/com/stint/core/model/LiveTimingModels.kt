@@ -149,7 +149,15 @@ data class SessionResultRow(
     val bestLapTime: String?,
     val laps: Int,
     val tyreCompound: TyreCompound? = null
-)
+) {
+    companion object {
+        /**
+         * Marker stored in [timeOrGap] (and in the SQLite cache) when a driver set no valid lap.
+         * The UI shows its own localized text for it; never display the marker directly.
+         */
+        const val NO_TIME = "SIN TIEMPO"
+    }
+}
 
 /**
  * Aggregate model containing comprehensive live session data.

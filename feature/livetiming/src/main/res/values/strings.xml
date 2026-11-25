@@ -111,4 +111,5 @@
     <string name="livetiming_progress_lap">VUELTA %1$d</string>
     <string name="livetiming_progress_practice">PRÁCTICA LIBRE EN VIVO</string>
     <string name="livetiming_progress_qualifying">CLASIFICACIÓN EN VIVO</string>
+    <string name="livetiming_no_time">SIN TIEMPO</string>
 </resources>

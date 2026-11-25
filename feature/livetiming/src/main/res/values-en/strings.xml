@@ -111,4 +111,5 @@
     <string name="livetiming_progress_lap">LAP %1$d</string>
     <string name="livetiming_progress_practice">PRACTICE LIVE</string>
     <string name="livetiming_progress_qualifying">QUALIFYING LIVE</string>
+    <string name="livetiming_no_time">NO TIME</string>
 </resources>

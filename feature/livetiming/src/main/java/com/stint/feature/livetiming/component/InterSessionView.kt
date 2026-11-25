@@ -398,7 +398,7 @@ private fun SessionWinnerCard(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = winner.bestLapTime ?: winner.timeOrGap,
+                        text = winner.bestLapTime ?: displayTimeOrGap(winner.timeOrGap),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Black,
                             fontFamily = GoogleSansFlexFamily,
@@ -561,7 +561,7 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
-                    text = row.timeOrGap,
+                    text = displayTimeOrGap(row.timeOrGap),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
@@ -585,3 +585,8 @@ private fun SessionResultRowItem(row: SessionResultRow) {
         }
     }
 }
+
+/** Replaces the data layer's "no valid lap" marker with localized text. */
+@Composable
+private fun displayTimeOrGap(value: String): String =
+    if (value == SessionResultRow.NO_TIME) stringResource(R.string.livetiming_no_time) else value

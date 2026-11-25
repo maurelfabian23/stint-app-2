@@ -73,7 +73,7 @@ internal fun buildQualifyingRows(entries: List<QualifyingEntry>): List<SessionRe
             val fastest = fastestByPhase[phase]
 
             val timeOrGap = when {
-                bestLap == null -> "SIN TIEMPO"
+                bestLap == null -> SessionResultRow.NO_TIME
                 e.position == 1 -> bestLap
                 seconds != null && fastest != null ->
                     String.format(Locale.US, "+%.3fs", (seconds - fastest).coerceAtLeast(0.0))
