@@ -10,6 +10,7 @@ import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceResult
+import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
@@ -33,6 +34,16 @@ interface F1Repository {
     /** Completed races of [season] (`null` = the current season). */
     suspend fun getPastRaces(season: String? = null, forceRefresh: Boolean = false): List<PastRace> = emptyList()
     suspend fun getPastRace(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
+
+    /**
+     * Grands Prix of the current season whose race has already started, most recent first.
+     * Throws when neither Jolpica nor the Firestore backup can say who won; with [forceRefresh] a
+     * Jolpica failure always throws, so the caller keeps what it already shows.
+     */
+    suspend fun getCompletedWeekends(forceRefresh: Boolean = false): List<RaceWeekendSummary> = emptyList()
+
+    /** Full race classification of one round; `null` when there are no official results (yet). */
+    suspend fun getRaceClassification(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
 
     suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData
     suspend fun getSessionResults(

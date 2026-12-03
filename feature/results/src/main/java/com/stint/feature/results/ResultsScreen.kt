@@ -1,0 +1,296 @@
+package com.stint.feature.results
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stint.core.designsystem.component.RefreshErrorSnackbar
+import com.stint.core.designsystem.component.userMessage
+import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.model.RaceWeekendSummary
+import com.stint.feature.results.component.RaceDetailContent
+import com.stint.feature.results.component.WeekendCard
+
+/**
+ * "Resultados" tab: the finished Grands Prix and, on top of the list, the one the user opened.
+ *
+ * @param isPageVisible whether the tab is on screen (a neighbour page of the pager is composed too
+ * and must not swallow the back gesture).
+ * @param requestedRound a round another screen asked to open; reported back through
+ * [onRequestedRoundHandled].
+ */
+@Composable
+fun ResultsRoute(
+    modifier: Modifier = Modifier,
+    isPageVisible: Boolean = true,
+    requestedRound: Int? = null,
+    onRequestedRoundHandled: () -> Unit = {},
+    viewModel: ResultsViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedRound by viewModel.selectedRound.collectAsStateWithLifecycle()
+    val detailState by viewModel.detailState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(requestedRound) {
+        if (requestedRound != null) {
+            viewModel.openWeekend(requestedRound)
+            onRequestedRoundHandled()
+        }
+    }
+    BackHandler(enabled = isPageVisible && selectedRound != null) { viewModel.closeWeekend() }
+
+    ResultsContent(
+        uiState = uiState,
+        selectedRound = selectedRound,
+        detailState = detailState,
+        onOpenWeekend = viewModel::openWeekend,
+        onCloseWeekend = viewModel::closeWeekend,
+        onRefresh = viewModel::refresh,
+        onRetryDetail = viewModel::retryClassification,
+        onRefreshErrorShown = viewModel::onRefreshErrorShown,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ResultsContent(
+    uiState: ResultsUiState,
+    selectedRound: Int?,
+    detailState: RaceDetailUiState,
+    onOpenWeekend: (Int) -> Unit,
+    onCloseWeekend: () -> Unit,
+    onRefresh: () -> Unit,
+    onRetryDetail: () -> Unit,
+    onRefreshErrorShown: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    RefreshErrorSnackbar(
+        error = (uiState as? ResultsUiState.Success)?.refreshError,
+        snackbarHostState = snackbarHostState,
+        onShown = onRefreshErrorShown
+    )
+    // Hoisted above the list/detail switch so coming back keeps the scroll position.
+    val listState = rememberLazyListState()
+    val selected = (uiState as? ResultsUiState.Success)?.weekends?.firstOrNull { it.round == selectedRound }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (selectedRound == null) {
+                            stringResource(R.string.results_title)
+                        } else {
+                            selected?.grandPrix?.raceName
+                                ?: (detailState as? RaceDetailUiState.Content)?.race?.raceName
+                                ?: stringResource(R.string.results_round, selectedRound)
+                        },
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                navigationIcon = {
+                    if (selectedRound != null) {
+                        IconButton(onClick = onCloseWeekend) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.results_back)
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (selectedRound == null) {
+                        IconButton(onClick = onRefresh) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.results_refresh)
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier
+    ) { innerPadding ->
+        val contentModifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+
+        if (selectedRound != null) {
+            when (detailState) {
+                RaceDetailUiState.Loading -> LoadingBox(contentModifier)
+                is RaceDetailUiState.Content -> RaceDetailContent(detailState.race, contentModifier)
+                RaceDetailUiState.NoResults ->
+                    MessageBox(stringResource(R.string.results_no_classification), contentModifier)
+                is RaceDetailUiState.Error ->
+                    ErrorBox(detailState.error.userMessage(), onRetryDetail, contentModifier)
+            }
+        } else {
+            PullToRefreshBox(
+                isRefreshing = (uiState as? ResultsUiState.Success)?.isRefreshing == true,
+                onRefresh = onRefresh,
+                modifier = contentModifier
+            ) {
+                when (uiState) {
+                    ResultsUiState.Loading -> LoadingBox(Modifier.fillMaxSize())
+                    is ResultsUiState.Error ->
+                        ErrorBox(uiState.error.userMessage(), onRefresh, Modifier.fillMaxSize())
+                    is ResultsUiState.Success -> if (uiState.weekends.isEmpty()) {
+                        MessageBox(stringResource(R.string.results_empty), Modifier.fillMaxSize())
+                    } else {
+                        WeekendList(uiState.weekends, listState, onOpenWeekend)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekendList(
+    weekends: List<RaceWeekendSummary>,
+    listState: LazyListState,
+    onOpenWeekend: (Int) -> Unit
+) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(weekends, key = { it.round }) { weekend ->
+            WeekendCard(
+                weekend = weekend,
+                onClick = { onOpenWeekend(weekend.round) },
+                modifier = Modifier.animateItem()
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingBox(modifier: Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = F1Red)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.results_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageBox(message: String, modifier: Modifier) {
+    // Scrollable so that pull-to-refresh also works when there is nothing to list.
+    LazyColumn(modifier = modifier) {
+        item {
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorBox(message: String, onRetry: () -> Unit, modifier: Modifier) {
+    LazyColumn(modifier = modifier) {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                    tint = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.results_error_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(onClick = onRetry) {
+                    Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
+                }
+            }
+        }
+    }
+}

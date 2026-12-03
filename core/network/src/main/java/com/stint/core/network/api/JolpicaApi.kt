@@ -36,6 +36,11 @@ class JolpicaApi(
     /** Results of the most recent finished race. */
     suspend fun lastRaceResults(): JolpicaResultsResponse = limiter.limited { client.get("$BASE/current/last/results.json").body() }
 
+    /** Winner (P1 of the race) of every finished round of [season], in a single request. */
+    suspend fun seasonWinners(season: String): JolpicaResultsResponse = limiter.limited {
+        client.get("$BASE/$season/results/1.json") { parameter("limit", 100) }.body()
+    }
+
     /** Pole position (P1 of qualifying) of every round of the current season. */
     suspend fun polePositions(): JolpicaQualifyingResponse = limiter.limited {
         client.get("$BASE/current/qualifying/1.json") { parameter("limit", 100) }.body()

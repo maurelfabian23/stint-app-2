@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="results_title">RESULTS</string>
+    <string name="results_refresh">Refresh results</string>
+    <string name="results_back">Back to the race list</string>
+    <string name="results_loading">Loading results...</string>
+    <string name="results_error_title">Results could not be loaded</string>
+    <string name="results_empty">No race has been run yet this season.</string>
+    <string name="results_no_classification">There are no official results for this race yet.</string>
+    <string name="results_pending">Results not published yet</string>
+    <string name="results_round">ROUND %1$d</string>
+    <string name="results_sprint">SPRINT</string>
+    <string name="results_podium">PODIUM</string>
+    <string name="results_race_classification">RACE CLASSIFICATION (%1$d)</string>
+    <string name="results_points_header">PTS</string>
+    <string name="results_points_gained">+%1$s pts</string>
+    <string name="results_winner">Winner</string>
+    <string name="results_fastest_lap">Fastest lap</string>
+    <string name="results_fastest_lap_caps">FASTEST LAP</string>
+    <string name="results_positions_gained">Positions gained</string>
+    <string name="results_positions_lost">Positions lost</string>
+    <string name="results_no_change">No position change</string>
+</resources>

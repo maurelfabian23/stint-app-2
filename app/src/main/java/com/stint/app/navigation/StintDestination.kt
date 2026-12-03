@@ -7,10 +7,12 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Radio
+import androidx.compose.material.icons.outlined.SportsScore
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class StintDestination(
@@ -32,6 +34,11 @@ enum class StintDestination(
         titleRes = R.string.nav_calendar,
         selectedIcon = Icons.Filled.DateRange,
         unselectedIcon = Icons.Outlined.DateRange
+    ),
+    RESULTS(
+        titleRes = R.string.nav_results,
+        selectedIcon = Icons.Filled.SportsScore,
+        unselectedIcon = Icons.Outlined.SportsScore
     ),
     STANDINGS(
         titleRes = R.string.nav_standings,

@@ -11,6 +11,7 @@ import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceResult
+import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
@@ -110,6 +111,16 @@ internal class RecordingF1Repository : F1Repository {
 
     override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
         record("getPastRace:$round:$season:$forceRefresh")
+        return null
+    }
+
+    override suspend fun getCompletedWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> {
+        record("getCompletedWeekends:$forceRefresh")
+        return emptyList()
+    }
+
+    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
+        record("getRaceClassification:$round:$season:$forceRefresh")
         return null
     }
 

@@ -10,6 +10,7 @@ import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceResult
+import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
@@ -72,6 +73,12 @@ internal class IoDispatchedF1Repository(
 
     override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? =
         withContext(dispatcher) { delegate.getPastRace(round, season, forceRefresh) }
+
+    override suspend fun getCompletedWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> =
+        withContext(dispatcher) { delegate.getCompletedWeekends(forceRefresh) }
+
+    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? =
+        withContext(dispatcher) { delegate.getRaceClassification(round, season, forceRefresh) }
 
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData =
         withContext(dispatcher) { delegate.getLiveSessionData(sessionKey) }

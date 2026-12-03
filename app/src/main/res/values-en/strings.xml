@@ -2,5 +2,6 @@
     <string name="nav_home">Home</string>
     <string name="nav_live">Live</string>
     <string name="nav_calendar">Calendar</string>
+    <string name="nav_results">Results</string>
     <string name="nav_standings">Standings</string>
 </resources>

@@ -18,6 +18,8 @@ import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.PastRace
+import com.stint.core.model.PastRaceResult
+import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.RaceControlEvent
 import com.stint.core.model.RaceResult
 import com.stint.core.model.SectorColor
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.flow
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 class F1RepositoryImpl internal constructor(
     private val jolpica: JolpicaApi,
@@ -64,7 +67,8 @@ class F1RepositoryImpl internal constructor(
     private val databaseProvider: () -> StintDatabase? = {
         if (StintDatabase.hasInstance()) StintDatabase.getInstance() else null
     },
-    private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource()
+    private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource(),
+    private val now: () -> Instant = Instant::now
 ) : F1Repository {
 
     private var cachedSeasonCalendar: List<GrandPrix>? = null
@@ -72,6 +76,8 @@ class F1RepositoryImpl internal constructor(
     @Volatile
     private var cachedSeason: String? = null
     private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
+    private val seasonWinnersCache = ConcurrentHashMap<String, Map<Int, PastRaceResult>>()
+    private val classificationCache = ConcurrentHashMap<String, PastRace>()
 
     private companion object {
         /** Shown when the API gave no value; never replaced by an invented one. */
@@ -330,6 +336,59 @@ class F1RepositoryImpl internal constructor(
 
     override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
         return pastRacesDataSource.getPastRaceByRound(round, season ?: getCurrentSeason(), forceRefresh = forceRefresh)
+    }
+
+    override suspend fun getCompletedWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> {
+        // getSeasonCalendar hides failures behind an empty list: ask again so the real cause surfaces
+        // instead of claiming that no race has been run.
+        val calendar = getSeasonCalendar(forceRefresh).ifEmpty { fetchSeasonCalendarFromNetwork() }
+        val season = calendar.firstOrNull()?.season ?: return emptyList()
+        val winners = seasonWinners(season, forceRefresh)
+        val currentTime = now()
+
+        return calendar
+            .map { gp -> RaceWeekendSummary(gp, winners[gp.round.toIntOrNull()]) }
+            .filter { it.winner != null || it.grandPrix.raceInstant?.isBefore(currentTime) == true }
+            .sortedByDescending { it.round }
+    }
+
+    private suspend fun seasonWinners(season: String, forceRefresh: Boolean): Map<Int, PastRaceResult> {
+        if (!forceRefresh) seasonWinnersCache[season]?.let { return it }
+        return try {
+            jolpica.seasonWinners(season).MRData.RaceTable.Races
+                .map { it.toPastRace() }
+                .toWinnersByRound()
+                .also { if (it.isNotEmpty()) seasonWinnersCache[season] = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            pastRacesDataSource.getPastRaces(season).toWinnersByRound().ifEmpty { throw e }
+        }
+    }
+
+    private fun List<PastRace>.toWinnersByRound(): Map<Int, PastRaceResult> =
+        mapNotNull { race -> race.results.firstOrNull { it.position == 1 }?.let { race.round to it } }.toMap()
+
+    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
+        val effectiveSeason = season ?: getCurrentSeason()
+        val key = "$effectiveSeason/$round"
+        if (!forceRefresh) classificationCache[key]?.let { return it }
+
+        suspend fun backup(): PastRace? =
+            pastRacesDataSource.getPastRaceByRound(round, effectiveSeason)?.takeIf { it.results.isNotEmpty() }
+
+        return try {
+            val race = jolpica.raceResults(effectiveSeason, round.toString()).MRData.RaceTable.Races
+                .firstOrNull()
+                ?.takeIf { it.Results.isNotEmpty() }
+                ?.toPastRace()
+            if (race != null) classificationCache[key] = race
+            race ?: backup()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            backup() ?: throw e
+        }
     }
 
     private suspend fun fallbackToFirestoreLastRace(db: StintDatabase?): Pair<String, List<RaceResult>>? {

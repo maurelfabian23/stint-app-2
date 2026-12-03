@@ -16,16 +16,21 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaul
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.text.style.TextOverflow
 import com.stint.app.navigation.StintDestination
 import com.stint.core.designsystem.motion.MotionTokens
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.feature.calendar.CalendarScreen
 import com.stint.feature.home.HomeRoute
 import com.stint.feature.livetiming.LiveTimingScreen
+import com.stint.feature.results.ResultsRoute
 import com.stint.feature.standings.StandingsScreen
 import kotlinx.coroutines.launch
 
@@ -40,6 +45,9 @@ fun StintApp(
     val goTo: (StintDestination) -> Unit = { destination ->
         coroutineScope.launch { pagerState.animateScrollToPage(destinations.indexOf(destination)) }
     }
+
+    // Features don't know each other: a round asked for by the calendar travels through here.
+    var requestedResultsRound by rememberSaveable { mutableStateOf<Int?>(null) }
 
     // Back from any other tab returns to Home first; only from Home does it leave the app.
     BackHandler(enabled = pagerState.currentPage != destinations.indexOf(StintDestination.HOME)) {
@@ -93,7 +101,10 @@ fun StintApp(
                     label = {
                         Text(
                             text = stringResource(destination.titleRes),
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            // Five tabs: never wrap a label onto a second line.
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     colors = navSuiteItemColors
@@ -118,7 +129,19 @@ fun StintApp(
                     modifier = Modifier.fillMaxSize(),
                     isPageVisible = pagerState.currentPage == page
                 )
-                StintDestination.CALENDAR -> CalendarScreen(modifier = Modifier.fillMaxSize())
+                StintDestination.CALENDAR -> CalendarScreen(
+                    onOpenRaceResults = { round ->
+                        requestedResultsRound = round
+                        goTo(StintDestination.RESULTS)
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+                StintDestination.RESULTS -> ResultsRoute(
+                    modifier = Modifier.fillMaxSize(),
+                    isPageVisible = pagerState.currentPage == page,
+                    requestedRound = requestedResultsRound,
+                    onRequestedRoundHandled = { requestedResultsRound = null }
+                )
                 StintDestination.STANDINGS -> StandingsScreen(modifier = Modifier.fillMaxSize())
             }
         }

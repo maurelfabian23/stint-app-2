@@ -25,6 +25,7 @@ object StatusColors {
     val Positive = Color(0xFF22C55E)
     val Negative = Color(0xFFEF4444)
     val Warning = Color(0xFFF59E0B)
+    val FastestLap = Color(0xFFBA68C8)
 }
 
 // Team Colors (2024 - 2026 Grid)

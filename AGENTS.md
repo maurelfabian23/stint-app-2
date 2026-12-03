@@ -25,6 +25,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:standings       -> Pantalla de clasificaciones (Pestañas Pilotos y Equipos, Coil headshots, poles, victorias).
 :feature:calendar        -> Calendario de la temporada y sesiones por GP.
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
+:feature:results         -> GPs ya disputados (lista y clasificación de carrera). Otras pantallas piden abrir una ronda a través de `:app` (`requestedRound`).
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
 :core:database          -> Room (`stint_room.db`): entidades internas y DAOs fachada que exponen modelos de dominio. Solo lo usa :core:data.
@@ -113,6 +114,7 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/current/driverStandings.json?limit=100`: Tabla completa de posiciones de pilotos con puntos y victorias.
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
   * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
+  * `/{season}/results/1.json?limit=100`: ganador de cada ronda disputada en una sola petición (pestaña Resultados; Firestore queda como respaldo).
 
 ### 4.1.1 Límites, reintentos y errores tipados (regla)
 * **Límites reales**: Jolpica permite **4 peticiones/s (ráfaga) y 500/hora** y responde `429`; OpenF1 no documenta límites, pero el histórico (desde 2023) es gratuito y los **datos en tiempo real requieren suscripción de pago**, así que durante una sesión en directo puede responder `401/403`.

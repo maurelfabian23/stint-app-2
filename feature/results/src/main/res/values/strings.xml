@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="results_title">RESULTADOS</string>
+    <string name="results_refresh">Refrescar resultados</string>
+    <string name="results_back">Volver a la lista de carreras</string>
+    <string name="results_loading">Cargando resultados...</string>
+    <string name="results_error_title">No se pudieron cargar los resultados</string>
+    <string name="results_empty">Todavía no se ha disputado ninguna carrera esta temporada.</string>
+    <string name="results_no_classification">Aún no hay resultados oficiales de esta carrera.</string>
+    <string name="results_pending">Resultados aún no publicados</string>
+    <string name="results_round">RONDA %1$d</string>
+    <string name="results_sprint">SPRINT</string>
+    <string name="results_podium">PODIO</string>
+    <string name="results_race_classification">CLASIFICACIÓN DE CARRERA (%1$d)</string>
+    <string name="results_points_header">PTS</string>
+    <string name="results_points_gained">+%1$s pts</string>
+    <string name="results_winner">Ganador</string>
+    <string name="results_fastest_lap">Vuelta rápida</string>
+    <string name="results_fastest_lap_caps">VUELTA RÁPIDA</string>
+    <string name="results_positions_gained">Posiciones ganadas</string>
+    <string name="results_positions_lost">Posiciones perdidas</string>
+    <string name="results_no_change">Sin cambio de posición</string>
+</resources>

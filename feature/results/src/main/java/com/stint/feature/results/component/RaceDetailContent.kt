@@ -1,14 +1,12 @@
-package com.stint.feature.calendar.component
+package com.stint.feature.results.component
 
-import com.stint.core.designsystem.theme.StatusColors
-import com.stint.feature.calendar.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -17,277 +15,148 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.common.util.countryFlagEmoji
 import com.stint.core.designsystem.component.PositionBadge
 import com.stint.core.designsystem.theme.F1GoldAccent
-import com.stint.core.designsystem.theme.F1GreenLive
-import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.designsystem.theme.StatusColors
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
 import com.stint.core.model.PastRace
 import com.stint.core.model.PastRaceResult
-import com.stint.feature.calendar.util.CalendarDateUtils
-import kotlinx.coroutines.launch
+import com.stint.feature.results.R
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** "25" for whole points, "12.5" for half points (shortened races). */
+private fun formatPoints(points: Float): String =
+    if (points % 1f == 0f) points.toInt().toString() else points.toString()
+
+/** Race detail: header, podium, fastest lap and the full classification. */
 @Composable
-fun PastRaceResultsBottomSheet(
-    pastRace: PastRace,
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-) {
-    val coroutineScope = rememberCoroutineScope()
-    val flagEmoji = CalendarDateUtils.getFlagEmoji(pastRace.country)
-    val winner = pastRace.winner
-    val podium = pastRace.podium
-    val fastestLap = pastRace.fastestLap
+internal fun RaceDetailContent(race: PastRace, modifier: Modifier = Modifier) {
+    val podium = remember(race) { race.podium }
+    val fastestLap = remember(race) { race.fastestLap }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-        modifier = modifier
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Header: Round badge, Flag, Title, Close Button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = flagEmoji,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(F1Red)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.calendar_round, pastRace.round),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.5.sp
-                                    ),
-                                    color = Color.White
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.calendar_official_results),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 0.5.sp
-                                ),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = pastRace.raceName,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+        item(key = "header") { RaceHeader(race) }
 
-                IconButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            sheetState.hide()
-                            onDismissRequest()
-                        }
-                    },
-                    // 48dp touch target around the 32dp visual button.
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
+        if (podium.isNotEmpty()) {
+            item(key = "podium") {
+                Column(modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)) {
+                    SectionLabel(stringResource(R.string.results_podium))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.calendar_close_modal),
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        podium.forEach { PodiumCard(result = it, modifier = Modifier.weight(1f)) }
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Circuit & Locality
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "${pastRace.circuitName} • ${pastRace.locality}, ${pastRace.country}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        if (fastestLap?.fastestLapTime != null) {
+            item(key = "fastest_lap") {
+                FastestLapBanner(fastestLap = fastestLap, modifier = Modifier.padding(bottom = 8.dp))
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Podium Highlight Cards (P1, P2, P3)
-            if (podium.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.calendar_podium),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        fontSize = 11.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
+        item(key = "classification_header") {
+            Column {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    podium.forEach { driverResult ->
-                        PodiumCard(
-                            result = driverResult,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // Fastest Lap Banner
-            if (fastestLap != null && fastestLap.fastestLapTime != null) {
-                FastestLapBanner(fastestLap = fastestLap)
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // Classification Table Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.calendar_race_classification, pastRace.results.size),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        fontSize = 11.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Text(
-                    text = "PTS",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                thickness = 1.dp
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Classification rows
-            if (pastRace.results.isNotEmpty()) {
-                pastRace.results.forEach { result ->
-                    RaceResultRow(result = result)
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
-            } else {
-                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = stringResource(R.string.calendar_no_detailed_results),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    SectionLabel(stringResource(R.string.results_race_classification, race.results.size))
+                    SectionLabel(stringResource(R.string.results_points_header))
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
             }
+        }
 
-            Spacer(modifier = Modifier.height(32.dp))
+        items(race.results, key = { "${it.driverId}_${it.permanentNumber}_${it.driverCode}" }) { result ->
+            RaceResultRow(result = result)
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp,
+            fontSize = 11.sp
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun RaceHeader(race: PastRace) {
+    val date = remember(race.date) { formatRaceDate(race.date) }
+
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(text = countryFlagEmoji(race.country), style = MaterialTheme.typography.headlineSmall)
+            RoundBadge(race.round)
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Default.LocationOn,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = listOf(race.circuitName, race.locality, race.country)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -358,7 +227,7 @@ private fun PodiumCard(
 
             // Time / Gap
             Text(
-                text = result.time ?: (if (result.position == 1) stringResource(R.string.calendar_winner) else "+--"),
+                text = result.time ?: (if (result.position == 1) stringResource(R.string.results_winner) else "+--"),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -376,7 +245,7 @@ private fun FastestLapBanner(
     fastestLap: PastRaceResult,
     modifier: Modifier = Modifier
 ) {
-    val purpleColor = Color(0xFFBA68C8)
+    val purpleColor = StatusColors.FastestLap
 
     Box(
         modifier = modifier
@@ -401,7 +270,7 @@ private fun FastestLapBanner(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Timer,
-                        contentDescription = stringResource(R.string.calendar_fastest_lap),
+                        contentDescription = stringResource(R.string.results_fastest_lap),
                         modifier = Modifier.size(16.dp),
                         tint = purpleColor
                     )
@@ -411,7 +280,7 @@ private fun FastestLapBanner(
 
                 Column {
                     Text(
-                        text = stringResource(R.string.calendar_fastest_lap_caps),
+                        text = stringResource(R.string.results_fastest_lap_caps),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
@@ -531,9 +400,9 @@ private fun RaceResultRow(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Default.Speed,
-                                contentDescription = stringResource(R.string.calendar_fastest_lap),
+                                contentDescription = stringResource(R.string.results_fastest_lap),
                                 modifier = Modifier.size(12.dp),
-                                tint = Color(0xFFBA68C8)
+                                tint = StatusColors.FastestLap
                             )
                         }
                     }
@@ -555,7 +424,7 @@ private fun RaceResultRow(
             ) {
                 Column(horizontalAlignment = Alignment.End) {
                     val timeOrStatus = when {
-                        result.position == 1 -> result.time ?: stringResource(R.string.calendar_winner)
+                        result.position == 1 -> result.time ?: stringResource(R.string.results_winner)
                         result.status == "Finished" || result.status.startsWith("+") -> result.time ?: result.status
                         else -> result.status
                     }
@@ -576,7 +445,7 @@ private fun RaceResultRow(
 
                     if (result.points > 0f) {
                         Text(
-                            text = "+${result.points.toInt()} pts",
+                            text = stringResource(R.string.results_points_gained, formatPoints(result.points)),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.sp
@@ -604,9 +473,9 @@ private fun DeltaIndicator(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.ArrowDropUp,
-                        contentDescription = stringResource(R.string.calendar_positions_gained),
+                        contentDescription = stringResource(R.string.results_positions_gained),
                         modifier = Modifier.size(14.dp),
-                        tint = F1GreenLive
+                        tint = StatusColors.Positive
                     )
                     Text(
                         text = "$positionsGained",
@@ -614,7 +483,7 @@ private fun DeltaIndicator(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        color = F1GreenLive
+                        color = StatusColors.Positive
                     )
                 }
             }
@@ -622,9 +491,9 @@ private fun DeltaIndicator(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = stringResource(R.string.calendar_positions_lost),
+                        contentDescription = stringResource(R.string.results_positions_lost),
                         modifier = Modifier.size(14.dp),
-                        tint = F1Red
+                        tint = StatusColors.Negative
                     )
                     Text(
                         text = "${kotlin.math.abs(positionsGained)}",
@@ -632,7 +501,7 @@ private fun DeltaIndicator(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        color = F1Red
+                        color = StatusColors.Negative
                     )
                 }
             }
@@ -640,7 +509,7 @@ private fun DeltaIndicator(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Remove,
-                        contentDescription = stringResource(R.string.calendar_no_change),
+                        contentDescription = stringResource(R.string.results_no_change),
                         modifier = Modifier.size(12.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )

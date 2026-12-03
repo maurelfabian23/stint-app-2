@@ -1,0 +1,88 @@
+package com.stint.feature.results
+
+import androidx.lifecycle.SavedStateHandle
+import com.stint.core.model.DataError
+import com.stint.core.testing.MainDispatcherRule
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+
+class ResultsViewModelTest {
+
+    @get:Rule
+    val mainRule = MainDispatcherRule()
+
+    @Test
+    fun load_showsTheWeekends() = runTest {
+        val vm = ResultsViewModel(FakeResultsRepository(weekends = { listOf(weekend(2), weekend(1)) }))
+
+        val state = vm.uiState.value as ResultsUiState.Success
+        assertEquals(listOf(2, 1), state.weekends.map { it.round })
+    }
+
+    @Test
+    fun failedFirstLoad_isATypedError() = runTest {
+        val vm = ResultsViewModel(FakeResultsRepository(weekends = { throw IOException("down") }))
+
+        assertEquals(ResultsUiState.Error(DataError.Network), vm.uiState.value)
+    }
+
+    @Test
+    fun failedRefresh_keepsTheListAndReportsTheError() = runTest {
+        val repository = FakeResultsRepository(weekends = { listOf(weekend(1)) })
+        val vm = ResultsViewModel(repository)
+
+        repository.weekends = { throw IOException("down") }
+        vm.refresh()
+
+        val state = vm.uiState.value as ResultsUiState.Success
+        assertEquals(listOf(1), state.weekends.map { it.round })
+        assertEquals(DataError.Network, state.refreshError)
+
+        vm.onRefreshErrorShown()
+        assertNull((vm.uiState.value as ResultsUiState.Success).refreshError)
+    }
+
+    @Test
+    fun openingAndClosingAWeekend() = runTest {
+        val vm = ResultsViewModel(FakeResultsRepository(classification = { race(it) }))
+
+        vm.openWeekend(22)
+        assertEquals(22, vm.selectedRound.value)
+        assertEquals(22, (vm.detailState.value as RaceDetailUiState.Content).race.round)
+
+        vm.closeWeekend()
+        assertNull(vm.selectedRound.value)
+    }
+
+    @Test
+    fun weekendWithoutResults_saysSo_andAFailureCanBeRetried() = runTest {
+        val repository = FakeResultsRepository()
+        val vm = ResultsViewModel(repository)
+
+        vm.openWeekend(23)
+        assertEquals(RaceDetailUiState.NoResults, vm.detailState.value)
+
+        repository.classification = { throw IOException("down") }
+        vm.openWeekend(22)
+        assertTrue(vm.detailState.value is RaceDetailUiState.Error)
+
+        repository.classification = { race(it) }
+        vm.retryClassification()
+        assertTrue(vm.detailState.value is RaceDetailUiState.Content)
+    }
+
+    @Test
+    fun openedWeekend_survivesProcessDeath() = runTest {
+        val savedState = SavedStateHandle(mapOf("selected_round" to 7))
+
+        val vm = ResultsViewModel(FakeResultsRepository(classification = { race(it) }), savedState)
+
+        assertEquals(7, vm.selectedRound.value)
+        assertEquals(7, (vm.detailState.value as RaceDetailUiState.Content).race.round)
+    }
+}

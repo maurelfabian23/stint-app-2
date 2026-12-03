@@ -22,16 +22,6 @@
     <string name="calendar_round">ROUND %1$s</string>
     <string name="calendar_close_modal">Close</string>
 
-    <string name="calendar_official_results">OFFICIAL RESULTS</string>
-    <string name="calendar_podium">PODIUM</string>
-    <string name="calendar_race_classification">RACE CLASSIFICATION (%1$d)</string>
-    <string name="calendar_no_detailed_results">No detailed results found for this race.</string>
-    <string name="calendar_fastest_lap">Fastest lap</string>
-    <string name="calendar_fastest_lap_caps">FASTEST LAP</string>
-    <string name="calendar_positions_gained">Positions gained</string>
-    <string name="calendar_positions_lost">Positions lost</string>
-    <string name="calendar_no_change">No change</string>
-
     <string name="calendar_season">SEASON %1$s</string>
     <string name="calendar_available_results">AVAILABLE RESULTS</string>
     <string name="calendar_view">View</string>
@@ -46,5 +36,4 @@
     <string name="calendar_universal_time">Universal Time</string>
     <string name="calendar_winner_named">Winner: %1$s</string>
     <string name="calendar_race_finished">Race finished</string>
-    <string name="calendar_winner">Winner</string>
 </resources>
