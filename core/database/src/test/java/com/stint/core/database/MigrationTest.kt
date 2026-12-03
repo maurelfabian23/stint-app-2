@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stint.core.database.room.StintRoomDatabase
+import com.stint.core.model.RaceLapData
 import com.stint.core.model.SessionResultRow
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -40,6 +41,23 @@ class MigrationTest {
         insert(db)
         db.version = 1
         db.close()
+    }
+
+    @Test
+    fun migrationFrom1_addsRaceDocuments() {
+        createVersion1 { }
+
+        offMainThread {
+            val migrated = StintDatabase.build(context)
+            try {
+                val laps = RaceLapData(positions = mapOf("norris" to listOf(2, 1)), pitLaps = mapOf("norris" to listOf(1)))
+                migrated.raceDocumentsDao.saveLapData("2026", 1, laps)
+                assertEquals(laps, migrated.raceDocumentsDao.getLapData("2026", 1))
+            } finally {
+                migrated.close()
+                context.deleteDatabase(StintRoomDatabase.NAME)
+            }
+        }
     }
 
     @Test

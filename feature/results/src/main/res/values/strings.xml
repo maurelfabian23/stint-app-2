@@ -28,4 +28,18 @@
     <string name="results_col_gap">GAP</string>
     <string name="results_col_time">TIEMPO</string>
     <string name="results_no_time">Sin tiempo</string>
+    <string name="results_tab_results">Resultados</string>
+    <string name="results_tab_flow">Flujo de carrera</string>
+    <string name="results_no_lap_data">No hay datos vuelta a vuelta de esta carrera.</string>
+    <string name="results_flow_start">SAL</string>
+    <string name="results_flow_legend">○ Parada en boxes · ✕ Abandono · Línea discontinua: segundo piloto del equipo. Toca una línea o un piloto para resaltarlo.</string>
+    <string name="results_flow_summary">POSICIONES GANADAS Y PERDIDAS</string>
+    <string name="results_flow_all_teams">Todos los equipos</string>
+    <string name="results_flow_custom_selection">Selección propia</string>
+    <string name="results_flow_pit_lane">Boxes</string>
+    <string name="results_flow_description">Gráfico de posiciones por vuelta: %1$s, %2$d pilotos. Ganador: %3$s.</string>
+    <plurals name="results_laps">
+        <item quantity="one">%1$d vuelta</item>
+        <item quantity="other">%1$d vueltas</item>
+    </plurals>
 </resources>

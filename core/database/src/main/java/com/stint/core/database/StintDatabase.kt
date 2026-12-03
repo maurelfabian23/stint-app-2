@@ -7,8 +7,10 @@ import com.stint.core.database.dao.ConstructorStandingsDao
 import com.stint.core.database.dao.DriverStandingsDao
 import com.stint.core.database.dao.GrandPrixDao
 import com.stint.core.database.dao.LastRaceSummaryDao
+import com.stint.core.database.dao.RaceDocumentsDao
 import com.stint.core.database.dao.SessionResultsDao
 import com.stint.core.database.room.MIGRATION_1_2
+import com.stint.core.database.room.MIGRATION_2_3
 import com.stint.core.database.room.StintRoomDatabase
 
 /**
@@ -26,6 +28,7 @@ class StintDatabase internal constructor(
     val lastRaceSummaryDao: LastRaceSummaryDao = LastRaceSummaryDao(room.lastRaceDao())
     val sessionResultsDao: SessionResultsDao = SessionResultsDao(room.sessionResultsDao())
     val cacheMetadataDao: CacheMetadataDao = CacheMetadataDao(room.cacheMetadataDao())
+    val raceDocumentsDao: RaceDocumentsDao = RaceDocumentsDao(room.raceDocumentsDao())
 
     fun close() {
         room.close()
@@ -47,7 +50,7 @@ class StintDatabase internal constructor(
             context.deleteDatabase(StintRoomDatabase.LEGACY_NAME)
 
             val room = Room.databaseBuilder(context, StintRoomDatabase::class.java, StintRoomDatabase.NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 // Pure cache: if a future schema change has no migration, rebuild instead of crashing.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()

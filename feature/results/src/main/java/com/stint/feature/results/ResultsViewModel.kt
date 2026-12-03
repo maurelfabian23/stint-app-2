@@ -35,13 +35,23 @@ class ResultsViewModel @Inject constructor(
     private val _sessionState = MutableStateFlow<SessionResultsUiState>(SessionResultsUiState.Loading)
     val sessionState: StateFlow<SessionResultsUiState> = _sessionState.asStateFlow()
 
+    private val _selectedTab = MutableStateFlow(
+        DetailTab.entries.firstOrNull { it.name == savedStateHandle.get<String>(KEY_SELECTED_TAB) } ?: DetailTab.RESULTS
+    )
+    val selectedTab: StateFlow<DetailTab> = _selectedTab.asStateFlow()
+
+    private val _lapChartState = MutableStateFlow<LapChartUiState>(LapChartUiState.Loading)
+    val lapChartState: StateFlow<LapChartUiState> = _lapChartState.asStateFlow()
+
     private var listJob: Job? = null
+    private var lapChartJob: Job? = null
     private var detailJob: Job? = null
     private var sessionJob: Job? = null
 
     init {
         loadWeekends()
         selectedRound.value?.let(::loadClassification)
+        if (_selectedTab.value == DetailTab.RACE_FLOW) loadLapChart()
     }
 
     fun refresh() = loadWeekends(isRefresh = true)
@@ -53,6 +63,9 @@ class ResultsViewModel @Inject constructor(
 
     fun openWeekend(round: Int) {
         sessionJob?.cancel()
+        lapChartJob?.cancel()
+        setTab(DetailTab.RESULTS)
+        _lapChartState.value = LapChartUiState.Loading
         savedStateHandle[KEY_SELECTED_SESSION] = RACE_SESSION_ID
         savedStateHandle[KEY_SELECTED_ROUND] = round
         loadClassification(round)
@@ -61,7 +74,20 @@ class ResultsViewModel @Inject constructor(
     fun closeWeekend() {
         detailJob?.cancel()
         sessionJob?.cancel()
+        lapChartJob?.cancel()
         savedStateHandle[KEY_SELECTED_ROUND] = null
+    }
+
+    /** The race flow costs a dozen requests: only downloaded when its tab is opened. */
+    fun selectTab(tab: DetailTab) {
+        if (tab == _selectedTab.value) return
+        setTab(tab)
+        if (tab == DetailTab.RACE_FLOW && _lapChartState.value !is LapChartUiState.Content) loadLapChart()
+    }
+
+    private fun setTab(tab: DetailTab) {
+        savedStateHandle[KEY_SELECTED_TAB] = tab.name
+        _selectedTab.value = tab
     }
 
     /** Sessions are only downloaded when the user looks at them. */
@@ -73,7 +99,9 @@ class ResultsViewModel @Inject constructor(
 
     /** Retries whatever the opened Grand Prix is showing. */
     fun retryDetail() {
-        if (selectedSessionId.value == RACE_SESSION_ID) {
+        if (_selectedTab.value == DetailTab.RACE_FLOW) {
+            loadLapChart()
+        } else if (selectedSessionId.value == RACE_SESSION_ID) {
             selectedRound.value?.let(::loadClassification)
         } else {
             loadSession()
@@ -123,6 +151,22 @@ class ResultsViewModel @Inject constructor(
         }
     }
 
+    private fun loadLapChart() {
+        val round = selectedRound.value ?: return
+        lapChartJob?.cancel()
+        _lapChartState.value = LapChartUiState.Loading
+        lapChartJob = viewModelScope.launch {
+            _lapChartState.value = try {
+                repository.getLapChart(round)
+                    ?.let { LapChartUiState.Content(it) }
+                    ?: LapChartUiState.Empty
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                LapChartUiState.Error(e.toDataError())
+            }
+        }
+    }
+
     private fun loadSession() {
         sessionJob?.cancel()
         val sessionId = selectedSessionId.value
@@ -161,5 +205,6 @@ class ResultsViewModel @Inject constructor(
     private companion object {
         const val KEY_SELECTED_ROUND = "selected_round"
         const val KEY_SELECTED_SESSION = "selected_session"
+        const val KEY_SELECTED_TAB = "selected_tab"
     }
 }

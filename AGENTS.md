@@ -25,7 +25,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:standings       -> Pantalla de clasificaciones (Pestañas Pilotos y Equipos, Coil headshots, poles, victorias).
 :feature:calendar        -> Calendario de la temporada y sesiones por GP.
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
-:feature:results         -> GPs ya disputados (lista y resultados de todas las sesiones; las que no son la carrera se cargan al abrirlas). Otras pantallas piden abrir una ronda a través de `:app` (`requestedRound`).
+:feature:results         -> GPs ya disputados (lista y resultados de todas las sesiones; las que no son la carrera se cargan al abrirlas) y flujo de carrera (`RaceFlowChart`, en `:core:designsystem`). Otras pantallas piden abrir una ronda a través de `:app` (`requestedRound`).
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
 :core:database          -> Room (`stint_room.db`): entidades internas y DAOs fachada que exponen modelos de dominio. Solo lo usa :core:data.
@@ -114,6 +114,7 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/current/driverStandings.json?limit=100`: Tabla completa de posiciones de pilotos con puntos y victorias.
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
   * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
+  * `/{season}/{round}/laps.json` y `/pitstops.json` (paginados, máx. 100 por página: ~12 peticiones por carrera): flujo de carrera. Solo se guardan en Room (`race_documents`) si las vueltas del ganador están completas.
   * `/{season}/results/1.json?limit=100`: ganador de cada ronda disputada en una sola petición (pestaña Resultados; Firestore queda como respaldo).
 
 ### 4.1.1 Límites, reintentos y errores tipados (regla)

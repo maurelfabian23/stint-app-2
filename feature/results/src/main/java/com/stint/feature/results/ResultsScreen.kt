@@ -24,9 +24,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -51,6 +53,7 @@ import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.RaceWeekendSummary
 import com.stint.feature.results.component.RaceDetailContent
+import com.stint.feature.results.component.RaceFlowContent
 import com.stint.feature.results.component.SessionChips
 import com.stint.feature.results.component.SessionResultsTable
 import com.stint.feature.results.component.WeekendCard
@@ -76,6 +79,8 @@ fun ResultsRoute(
     val detailState by viewModel.detailState.collectAsStateWithLifecycle()
     val selectedSessionId by viewModel.selectedSessionId.collectAsStateWithLifecycle()
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
+    val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
+    val lapChartState by viewModel.lapChartState.collectAsStateWithLifecycle()
 
     LaunchedEffect(requestedRound) {
         if (requestedRound != null) {
@@ -92,6 +97,9 @@ fun ResultsRoute(
         selectedSessionId = selectedSessionId,
         sessionState = sessionState,
         onSelectSession = viewModel::selectSession,
+        selectedTab = selectedTab,
+        lapChartState = lapChartState,
+        onSelectTab = viewModel::selectTab,
         onOpenWeekend = viewModel::openWeekend,
         onCloseWeekend = viewModel::closeWeekend,
         onRefresh = viewModel::refresh,
@@ -115,7 +123,10 @@ fun ResultsContent(
     modifier: Modifier = Modifier,
     selectedSessionId: String = RACE_SESSION_ID,
     sessionState: SessionResultsUiState = SessionResultsUiState.Loading,
-    onSelectSession: (String) -> Unit = {}
+    onSelectSession: (String) -> Unit = {},
+    selectedTab: DetailTab = DetailTab.RESULTS,
+    lapChartState: LapChartUiState = LapChartUiState.Loading,
+    onSelectTab: (DetailTab) -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     RefreshErrorSnackbar(
@@ -184,33 +195,51 @@ fun ResultsContent(
             val session = sessions.firstOrNull { it.id == selectedSessionId && it.id != RACE_SESSION_ID }
 
             Column(modifier = contentModifier) {
-                if (sessions.size > 1) {
-                    key(selectedRound) {
-                        SessionChips(sessions, session?.id ?: RACE_SESSION_ID, onSelectSession)
-                    }
-                }
-                val bodyModifier = Modifier.fillMaxSize()
-                if (session == null) {
-                    when (detailState) {
-                        RaceDetailUiState.Loading -> LoadingBox(bodyModifier)
-                        is RaceDetailUiState.Content -> RaceDetailContent(detailState.race, bodyModifier)
-                        RaceDetailUiState.NoResults ->
-                            MessageBox(stringResource(R.string.results_no_classification), bodyModifier)
-                        is RaceDetailUiState.Error ->
-                            ErrorBox(detailState.error.userMessage(), onRetryDetail, bodyModifier)
-                    }
-                } else {
-                    when (sessionState) {
-                        SessionResultsUiState.Loading -> LoadingBox(bodyModifier)
-                        is SessionResultsUiState.Content ->
-                            SessionResultsTable(session, sessionState.rows, bodyModifier)
-                        SessionResultsUiState.Empty -> MessageBox(
-                            stringResource(R.string.results_no_session_times),
+                DetailTabs(selectedTab, onSelectTab)
+                if (selectedTab == DetailTab.RACE_FLOW) {
+                    val bodyModifier = Modifier.fillMaxSize()
+                    when (lapChartState) {
+                        LapChartUiState.Loading -> LoadingBox(bodyModifier)
+                        is LapChartUiState.Content -> key(selectedRound) {
+                            RaceFlowContent(lapChartState.chart, bodyModifier)
+                        }
+                        LapChartUiState.Empty -> MessageBox(
+                            stringResource(R.string.results_no_lap_data),
                             bodyModifier,
                             onRetry = onRetryDetail
                         )
-                        is SessionResultsUiState.Error ->
-                            ErrorBox(sessionState.error.userMessage(), onRetryDetail, bodyModifier)
+                        is LapChartUiState.Error ->
+                            ErrorBox(lapChartState.error.userMessage(), onRetryDetail, bodyModifier)
+                    }
+                } else {
+                    if (sessions.size > 1) {
+                        key(selectedRound) {
+                            SessionChips(sessions, session?.id ?: RACE_SESSION_ID, onSelectSession)
+                        }
+                    }
+                    val bodyModifier = Modifier.fillMaxSize()
+                    if (session == null) {
+                        when (detailState) {
+                            RaceDetailUiState.Loading -> LoadingBox(bodyModifier)
+                            is RaceDetailUiState.Content -> RaceDetailContent(detailState.race, bodyModifier)
+                            RaceDetailUiState.NoResults ->
+                                MessageBox(stringResource(R.string.results_no_classification), bodyModifier)
+                            is RaceDetailUiState.Error ->
+                                ErrorBox(detailState.error.userMessage(), onRetryDetail, bodyModifier)
+                        }
+                    } else {
+                        when (sessionState) {
+                            SessionResultsUiState.Loading -> LoadingBox(bodyModifier)
+                            is SessionResultsUiState.Content ->
+                                SessionResultsTable(session, sessionState.rows, bodyModifier)
+                            SessionResultsUiState.Empty -> MessageBox(
+                                stringResource(R.string.results_no_session_times),
+                                bodyModifier,
+                                onRetry = onRetryDetail
+                            )
+                            is SessionResultsUiState.Error ->
+                                ErrorBox(sessionState.error.userMessage(), onRetryDetail, bodyModifier)
+                        }
                     }
                 }
             }
@@ -231,6 +260,30 @@ fun ResultsContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailTabs(selected: DetailTab, onSelect: (DetailTab) -> Unit) {
+    PrimaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = MaterialTheme.colorScheme.background
+    ) {
+        DetailTab.entries.forEach { tab ->
+            Tab(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = {
+                    Text(
+                        stringResource(
+                            if (tab == DetailTab.RESULTS) R.string.results_tab_results else R.string.results_tab_flow
+                        )
+                    )
+                }
+            )
         }
     }
 }

@@ -15,9 +15,10 @@ import androidx.room.RoomDatabase
         GrandPrixSessionEntity::class,
         LastRaceEntity::class,
         SessionResultEntity::class,
-        CacheMetadataEntity::class
+        CacheMetadataEntity::class,
+        RaceDocumentEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 internal abstract class StintRoomDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ internal abstract class StintRoomDatabase : RoomDatabase() {
     abstract fun lastRaceDao(): LastRaceRoomDao
     abstract fun sessionResultsDao(): SessionResultsRoomDao
     abstract fun cacheMetadataDao(): CacheMetadataRoomDao
+    abstract fun raceDocumentsDao(): RaceDocumentsRoomDao
 
     companion object {
         const val NAME = "stint_room.db"

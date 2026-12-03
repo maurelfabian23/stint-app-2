@@ -28,4 +28,18 @@
     <string name="results_col_gap">GAP</string>
     <string name="results_col_time">TIME</string>
     <string name="results_no_time">No time</string>
+    <string name="results_tab_results">Results</string>
+    <string name="results_tab_flow">Race flow</string>
+    <string name="results_no_lap_data">There is no lap-by-lap data for this race.</string>
+    <string name="results_flow_start">ST</string>
+    <string name="results_flow_legend">○ Pit stop · ✕ Retirement · Dashed line: second driver of the team. Tap a line or a driver to highlight it.</string>
+    <string name="results_flow_summary">POSITIONS GAINED AND LOST</string>
+    <string name="results_flow_all_teams">All teams</string>
+    <string name="results_flow_custom_selection">Custom selection</string>
+    <string name="results_flow_pit_lane">Pit lane</string>
+    <string name="results_flow_description">Position chart by lap: %1$s, %2$d drivers. Winner: %3$s.</string>
+    <plurals name="results_laps">
+        <item quantity="one">%1$d lap</item>
+        <item quantity="other">%1$d laps</item>
+    </plurals>
 </resources>

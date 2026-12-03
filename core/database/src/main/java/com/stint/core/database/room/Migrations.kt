@@ -14,3 +14,14 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("DELETE FROM session_results WHERE session_id IN ('qualy', 'sq', 'sprint')")
     }
 }
+
+/** v3: `race_documents` (race classification and lap-by-lap data, for offline use). */
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `race_documents` (`season` TEXT NOT NULL, `round` INTEGER NOT NULL, " +
+                "`kind` TEXT NOT NULL, `json` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`season`, `round`, `kind`))"
+        )
+    }
+}

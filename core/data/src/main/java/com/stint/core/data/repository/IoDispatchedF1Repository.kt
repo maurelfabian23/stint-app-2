@@ -6,6 +6,7 @@ import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
+import com.stint.core.model.LapChart
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.PastRace
@@ -79,6 +80,9 @@ internal class IoDispatchedF1Repository(
 
     override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? =
         withContext(dispatcher) { delegate.getRaceClassification(round, season, forceRefresh) }
+
+    override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? =
+        withContext(dispatcher) { delegate.getLapChart(round, season, forceRefresh) }
 
     override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> =
         withContext(dispatcher) { delegate.getWeekendSessionKeys(grandPrix) }

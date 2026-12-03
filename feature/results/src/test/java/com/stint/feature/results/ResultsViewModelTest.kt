@@ -140,6 +140,43 @@ class ResultsViewModelTest {
     }
 
     @Test
+    fun raceFlow_isLoadedWhenItsTabIsOpened_once() = runTest {
+        val repository = FakeResultsRepository(lapChart = { sampleChart() })
+        val vm = ResultsViewModel(repository)
+
+        vm.openWeekend(22)
+        assertEquals(0, repository.lapChartRequests)
+
+        vm.selectTab(DetailTab.RACE_FLOW)
+        vm.selectTab(DetailTab.RESULTS)
+        vm.selectTab(DetailTab.RACE_FLOW)
+
+        assertEquals(1, repository.lapChartRequests)
+        assertEquals(LapChartUiState.Content(sampleChart()), vm.lapChartState.value)
+
+        vm.openWeekend(21)
+        assertEquals(DetailTab.RESULTS, vm.selectedTab.value)
+    }
+
+    @Test
+    fun raceFlow_withoutData_orFailing_canBeRetried() = runTest {
+        val repository = FakeResultsRepository()
+        val vm = ResultsViewModel(repository)
+        vm.openWeekend(22)
+
+        vm.selectTab(DetailTab.RACE_FLOW)
+        assertEquals(LapChartUiState.Empty, vm.lapChartState.value)
+
+        repository.lapChart = { throw IOException("down") }
+        vm.retryDetail()
+        assertEquals(LapChartUiState.Error(DataError.Network), vm.lapChartState.value)
+
+        repository.lapChart = { sampleChart() }
+        vm.retryDetail()
+        assertTrue(vm.lapChartState.value is LapChartUiState.Content)
+    }
+
+    @Test
     fun openedWeekend_survivesProcessDeath() = runTest {
         val savedState = SavedStateHandle(mapOf("selected_round" to 7))
 

@@ -1,6 +1,7 @@
 package com.stint.feature.results
 
 import com.stint.core.model.DataError
+import com.stint.core.model.LapChart
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.SessionResultRow
@@ -38,4 +39,16 @@ sealed interface SessionResultsUiState {
     /** No official times are available for this session. */
     data object Empty : SessionResultsUiState
     data class Error(val error: DataError) : SessionResultsUiState
+}
+
+/** Tabs of an opened Grand Prix. */
+enum class DetailTab { RESULTS, RACE_FLOW }
+
+/** The lap-by-lap chart of the opened Grand Prix. */
+sealed interface LapChartUiState {
+    data object Loading : LapChartUiState
+    data class Content(val chart: LapChart) : LapChartUiState
+    /** No lap-by-lap data has been published for this race. */
+    data object Empty : LapChartUiState
+    data class Error(val error: DataError) : LapChartUiState
 }

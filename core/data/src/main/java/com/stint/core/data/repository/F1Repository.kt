@@ -6,6 +6,7 @@ import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
+import com.stint.core.model.LapChart
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.PastRace
@@ -44,6 +45,9 @@ interface F1Repository {
 
     /** Full race classification of one round; `null` when there are no official results (yet). */
     suspend fun getRaceClassification(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
+
+    /** Lap-by-lap positions of a race; `null` when none have been published. */
+    suspend fun getLapChart(round: Int, season: String? = null, forceRefresh: Boolean = false): LapChart? = null
 
     /**
      * OpenF1 session key of each session of [grandPrix], by calendar session id; sessions OpenF1

@@ -460,7 +460,7 @@ private fun RaceResultRow(
 }
 
 @Composable
-private fun DeltaIndicator(
+internal fun DeltaIndicator(
     positionsGained: Int,
     modifier: Modifier = Modifier
 ) {

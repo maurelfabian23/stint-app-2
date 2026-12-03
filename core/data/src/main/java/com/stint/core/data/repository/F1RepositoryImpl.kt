@@ -16,11 +16,13 @@ import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
+import com.stint.core.model.LapChart
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.PastRace
 import com.stint.core.model.PastRaceResult
 import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.RaceControlEvent
+import com.stint.core.model.RaceLapData
 import com.stint.core.model.RaceResult
 import com.stint.core.model.SectorColor
 import com.stint.core.model.Session
@@ -80,6 +82,9 @@ class F1RepositoryImpl internal constructor(
     private val seasonWinnersCache = ConcurrentHashMap<String, Map<Int, PastRaceResult>>()
     private val classificationCache = ConcurrentHashMap<String, PastRace>()
     private val openF1SessionsByYear = ConcurrentHashMap<Int, List<OpenF1SessionDto>>()
+    private val lapDataCache = ConcurrentHashMap<String, RaceLapData>()
+    /** A race's laps take a dozen requests: never download them twice at the same time. */
+    private val lapDataMutex = Mutex()
 
     private companion object {
         /** Shown when the API gave no value; never replaced by an invented one. */
@@ -379,17 +384,95 @@ class F1RepositoryImpl internal constructor(
         suspend fun backup(): PastRace? =
             pastRacesDataSource.getPastRaceByRound(round, effectiveSeason)?.takeIf { it.results.isNotEmpty() }
 
+        // Network first: stewards can change a classification after the race. Room is the offline copy.
+        val db = databaseProvider()
         return try {
             val race = jolpica.raceResults(effectiveSeason, round.toString()).MRData.RaceTable.Races
                 .firstOrNull()
                 ?.takeIf { it.Results.isNotEmpty() }
                 ?.toPastRace()
-            if (race != null) classificationCache[key] = race
+            if (race != null) {
+                classificationCache[key] = race
+                persist { db?.raceDocumentsDao?.saveClassification(race) }
+            }
             race ?: backup()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (forceRefresh) throw e
-            backup() ?: throw e
+            db?.raceDocumentsDao?.getClassification(effectiveSeason, round) ?: backup() ?: throw e
+        }
+    }
+
+    override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
+        val effectiveSeason = season ?: getCurrentSeason()
+        val race = getRaceClassification(round, effectiveSeason) ?: return null
+        val laps = lapData(race, effectiveSeason, round, forceRefresh) ?: return null
+        return buildLapChart(race, laps)
+    }
+
+    private suspend fun lapData(race: PastRace, season: String, round: Int, forceRefresh: Boolean): RaceLapData? =
+        lapDataMutex.withLock {
+            val key = "$season/$round"
+            val db = databaseProvider()
+            fun stored(): RaceLapData? = lapDataCache[key] ?: db?.raceDocumentsDao?.getLapData(season, round)
+
+            if (!forceRefresh) stored()?.let { lapDataCache[key] = it; return@withLock it }
+            try {
+                val fetched = fetchLapData(season, round.toString())
+                // Partial data (published while the race is being processed) is shown but not kept.
+                if (fetched != null && fetched.isCompleteFor(race)) {
+                    lapDataCache[key] = fetched
+                    persist { db?.raceDocumentsDao?.saveLapData(season, round, fetched) }
+                }
+                fetched
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (forceRefresh) throw e
+                stored() ?: throw e
+            }
+        }
+
+    /** Every page of laps and pit stops; `null` when no lap has been published. */
+    private suspend fun fetchLapData(season: String, round: String): RaceLapData? {
+        val positions = mutableMapOf<String, MutableMap<Int, Int>>()
+        var offset = 0
+        do {
+            val page = jolpica.laps(season, round, offset).MRData
+            page.RaceTable.Races.firstOrNull()?.Laps.orEmpty().forEach { lap ->
+                val number = lap.number.toIntOrNull() ?: return@forEach
+                lap.Timings.forEach { timing ->
+                    timing.position?.toIntOrNull()?.let { positions.getOrPut(timing.driverId) { mutableMapOf() }[number] = it }
+                }
+            }
+            offset += JolpicaApi.PAGE_SIZE
+        } while (offset < (page.total.toIntOrNull() ?: 0))
+        if (positions.isEmpty()) return null
+
+        val pitLaps = mutableMapOf<String, MutableList<Int>>()
+        offset = 0
+        do {
+            val page = jolpica.pitStops(season, round, offset).MRData
+            page.RaceTable.Races.firstOrNull()?.PitStops.orEmpty().forEach { stop ->
+                stop.lap.toIntOrNull()?.let { pitLaps.getOrPut(stop.driverId) { mutableListOf() }.add(it) }
+            }
+            offset += JolpicaApi.PAGE_SIZE
+        } while (offset < (page.total.toIntOrNull() ?: 0))
+
+        return RaceLapData(
+            // Consecutive laps from the first one: a hole would shift every later position.
+            positions = positions.mapValues { (_, byLap) ->
+                generateSequence(1) { it + 1 }.map { byLap[it] }.takeWhile { it != null }.filterNotNull().toList()
+            },
+            pitLaps = pitLaps
+        )
+    }
+
+    /** Caching must never turn a successful answer into a failure. */
+    private inline fun persist(write: () -> Unit) {
+        try {
+            write()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
         }
     }
 

@@ -7,6 +7,8 @@ import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
+import com.stint.core.model.LapChart
+import com.stint.core.model.LapChartDriver
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.PastRace
 import com.stint.core.model.PastRaceResult
@@ -23,8 +25,16 @@ internal class FakeResultsRepository(
     var weekends: () -> List<RaceWeekendSummary> = { emptyList() },
     var classification: (Int) -> PastRace? = { null },
     var sessionKeys: () -> Map<String, Long> = { mapOf("fp1" to 11L) },
-    var sessionRows: (String) -> List<SessionResultRow> = { emptyList() }
+    var sessionRows: (String) -> List<SessionResultRow> = { emptyList() },
+    var lapChart: () -> LapChart? = { null }
 ) : F1Repository {
+    var lapChartRequests = 0
+
+    override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
+        lapChartRequests++
+        return lapChart()
+    }
+
     /** "sessionId:openF1Key" of every session asked for. */
     val sessionRequests = mutableListOf<String>()
 
@@ -87,4 +97,20 @@ internal fun race(round: Int) = PastRace(
 internal fun sessionRow(code: String = "RUS") = SessionResultRow(
     position = 1, driverNumber = 63, code = code, driverName = "George Russell", constructorId = "mercedes",
     constructorName = "Mercedes", timeOrGap = "1:22.400", bestLapTime = "1:22.400", laps = 14
+)
+
+internal fun sampleChart() = LapChart(
+    totalLaps = 3,
+    drivers = listOf(
+        LapChartDriver(
+            driverId = "antonelli", code = "ANT", number = "12", constructorId = "mercedes",
+            constructorName = "Mercedes", grid = 2, startPosition = 2, positions = listOf(2, 1, 1),
+            pitLaps = listOf(2), finalPosition = 1, finished = true, status = "Finished"
+        ),
+        LapChartDriver(
+            driverId = "russell", code = "RUS", number = "63", constructorId = "mercedes",
+            constructorName = "Mercedes", grid = 1, startPosition = 1, positions = listOf(1, 2, 2),
+            pitLaps = emptyList(), finalPosition = 2, finished = true, status = "Finished"
+        )
+    )
 )

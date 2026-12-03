@@ -2,6 +2,7 @@ plugins {
     id("stint.android.library")
     id("stint.android.hilt")
     id("stint.android.room")
+    id("stint.kotlin.serialization")
 }
 
 android {

@@ -3,6 +3,7 @@ package com.stint.feature.results
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,7 +33,10 @@ class ResultsContentTest {
         onClose: () -> Unit = {},
         selectedSessionId: String = "race",
         sessionState: SessionResultsUiState = SessionResultsUiState.Loading,
-        onSelectSession: (String) -> Unit = {}
+        onSelectSession: (String) -> Unit = {},
+        selectedTab: DetailTab = DetailTab.RESULTS,
+        lapChartState: LapChartUiState = LapChartUiState.Loading,
+        onSelectTab: (DetailTab) -> Unit = {}
     ) {
         compose.setContent {
             StintTheme {
@@ -47,7 +51,10 @@ class ResultsContentTest {
                     onRefreshErrorShown = {},
                     selectedSessionId = selectedSessionId,
                     sessionState = sessionState,
-                    onSelectSession = onSelectSession
+                    onSelectSession = onSelectSession,
+                    selectedTab = selectedTab,
+                    lapChartState = lapChartState,
+                    onSelectTab = onSelectTab
                 )
             }
         }
@@ -90,6 +97,49 @@ class ResultsContentTest {
         compose.onNodeWithText("RUS").assertIsDisplayed()
         compose.onNodeWithText("1:22.400").assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.results_col_laps)).assertIsDisplayed()
+    }
+
+    @Test
+    fun detail_hasARaceFlowTab() {
+        var tab: DetailTab? = null
+        render(selectedRound = 22, onSelectTab = { tab = it })
+
+        compose.onNodeWithText(context.getString(R.string.results_tab_flow)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(DetailTab.RACE_FLOW, tab)
+    }
+
+    @Test
+    fun raceFlow_describesTheChart_andListsTheDrivers() {
+        render(
+            selectedRound = 22,
+            selectedTab = DetailTab.RACE_FLOW,
+            lapChartState = LapChartUiState.Content(sampleChart())
+        )
+
+        val description = context.getString(
+            R.string.results_flow_description,
+            context.resources.getQuantityString(R.plurals.results_laps, 3, 3),
+            2,
+            "ANT"
+        )
+        compose.onNodeWithContentDescription(description).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.results_flow_all_teams)).assertIsDisplayed()
+    }
+
+    @Test
+    fun raceFlow_selectingADriverChangesTheFilterLabel() {
+        render(
+            selectedRound = 22,
+            selectedTab = DetailTab.RACE_FLOW,
+            lapChartState = LapChartUiState.Content(sampleChart())
+        )
+
+        compose.onAllNodesWithText("RUS")[0].performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.results_flow_all_teams)).assertDoesNotExist()
     }
 
     @Test

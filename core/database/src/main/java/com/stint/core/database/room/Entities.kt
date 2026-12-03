@@ -138,6 +138,16 @@ internal data class SessionResultEntity(
     val points: Float?
 )
 
+/** A whole API answer about one race, stored as JSON (read and written as a unit). */
+@Entity(tableName = "race_documents", primaryKeys = ["season", "round", "kind"])
+internal data class RaceDocumentEntity(
+    val season: String,
+    val round: Int,
+    val kind: String,
+    val json: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
+
 @Entity(tableName = "cache_metadata")
 internal data class CacheMetadataEntity(
     @PrimaryKey @ColumnInfo(name = "cache_key") val cacheKey: String,

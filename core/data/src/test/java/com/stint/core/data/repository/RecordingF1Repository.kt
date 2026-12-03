@@ -6,6 +6,7 @@ import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
+import com.stint.core.model.LapChart
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
@@ -121,6 +122,11 @@ internal class RecordingF1Repository : F1Repository {
 
     override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
         record("getRaceClassification:$round:$season:$forceRefresh")
+        return null
+    }
+
+    override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
+        record("getLapChart:$round:$season:$forceRefresh")
         return null
     }
 

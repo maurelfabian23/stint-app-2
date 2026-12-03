@@ -124,6 +124,15 @@ internal abstract class SessionResultsRoomDao {
 }
 
 @Dao
+internal abstract class RaceDocumentsRoomDao {
+    @Query("SELECT json FROM race_documents WHERE season = :season AND round = :round AND kind = :kind")
+    abstract fun get(season: String, round: Int, kind: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract fun insert(document: RaceDocumentEntity)
+}
+
+@Dao
 internal abstract class CacheMetadataRoomDao {
     @Query("SELECT * FROM cache_metadata WHERE cache_key = :key")
     abstract fun get(key: String): CacheMetadataEntity?

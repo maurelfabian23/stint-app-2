@@ -43,7 +43,11 @@ data class PastRaceResult(
     val fastestLapRank: Int? = null,
     val fastestLapTime: String? = null
 ) {
-    val positionsGained: Int get() = if (grid > 0 && position > 0 && !status.contains("DNS", ignoreCase = true)) grid - position else 0
+    val didNotStart: Boolean
+        get() = positionText == "W" || status.equals("Did not start", ignoreCase = true) ||
+            status.contains("DNS", ignoreCase = true)
+
+    val positionsGained: Int get() = if (grid > 0 && position > 0 && !didNotStart) grid - position else 0
 
     fun toRaceResult(): RaceResult = RaceResult(
         position = position,
