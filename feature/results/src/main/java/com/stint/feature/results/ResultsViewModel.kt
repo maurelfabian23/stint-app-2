@@ -29,8 +29,15 @@ class ResultsViewModel @Inject constructor(
     private val _detailState = MutableStateFlow<RaceDetailUiState>(RaceDetailUiState.Loading)
     val detailState: StateFlow<RaceDetailUiState> = _detailState.asStateFlow()
 
+    /** Calendar id of the session being looked at (`fp1`, `qualy`, `race`...). */
+    val selectedSessionId: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SELECTED_SESSION, RACE_SESSION_ID)
+
+    private val _sessionState = MutableStateFlow<SessionResultsUiState>(SessionResultsUiState.Loading)
+    val sessionState: StateFlow<SessionResultsUiState> = _sessionState.asStateFlow()
+
     private var listJob: Job? = null
     private var detailJob: Job? = null
+    private var sessionJob: Job? = null
 
     init {
         loadWeekends()
@@ -45,17 +52,32 @@ class ResultsViewModel @Inject constructor(
     }
 
     fun openWeekend(round: Int) {
+        sessionJob?.cancel()
+        savedStateHandle[KEY_SELECTED_SESSION] = RACE_SESSION_ID
         savedStateHandle[KEY_SELECTED_ROUND] = round
         loadClassification(round)
     }
 
     fun closeWeekend() {
         detailJob?.cancel()
+        sessionJob?.cancel()
         savedStateHandle[KEY_SELECTED_ROUND] = null
     }
 
-    fun retryClassification() {
-        selectedRound.value?.let(::loadClassification)
+    /** Sessions are only downloaded when the user looks at them. */
+    fun selectSession(sessionId: String) {
+        if (sessionId == selectedSessionId.value) return
+        savedStateHandle[KEY_SELECTED_SESSION] = sessionId
+        loadSession()
+    }
+
+    /** Retries whatever the opened Grand Prix is showing. */
+    fun retryDetail() {
+        if (selectedSessionId.value == RACE_SESSION_ID) {
+            selectedRound.value?.let(::loadClassification)
+        } else {
+            loadSession()
+        }
     }
 
     private fun loadWeekends(isRefresh: Boolean = false) {
@@ -72,6 +94,8 @@ class ResultsViewModel @Inject constructor(
             try {
                 val weekends = repository.getCompletedWeekends(forceRefresh = isRefresh)
                 _uiState.value = ResultsUiState.Success(weekends)
+                // A session restored after process death needs the calendar before it can load.
+                if (!isRefresh && selectedRound.value != null) loadSession()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 val latest = _uiState.value
@@ -99,7 +123,43 @@ class ResultsViewModel @Inject constructor(
         }
     }
 
+    private fun loadSession() {
+        sessionJob?.cancel()
+        val sessionId = selectedSessionId.value
+        if (sessionId == RACE_SESSION_ID) return
+        _sessionState.value = SessionResultsUiState.Loading
+        val grandPrix = (_uiState.value as? ResultsUiState.Success)?.weekends
+            ?.firstOrNull { it.round == selectedRound.value }
+            ?.grandPrix ?: return
+        val session = grandPrix.sessions.firstOrNull { it.id == sessionId } ?: return
+
+        sessionJob = viewModelScope.launch {
+            _sessionState.value = try {
+                // Without a key, cached rows (and Jolpica for qualifying and sprint) still work.
+                var keyFailure: Exception? = null
+                val key = try {
+                    repository.getWeekendSessionKeys(grandPrix)[sessionId]
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    keyFailure = e
+                    null
+                }
+                val rows = repository.getSessionResults(grandPrix, session, key)
+                val failure = keyFailure
+                when {
+                    rows.isNotEmpty() -> SessionResultsUiState.Content(rows)
+                    failure != null -> SessionResultsUiState.Error(failure.toDataError())
+                    else -> SessionResultsUiState.Empty
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                SessionResultsUiState.Error(e.toDataError())
+            }
+        }
+    }
+
     private companion object {
         const val KEY_SELECTED_ROUND = "selected_round"
+        const val KEY_SELECTED_SESSION = "selected_session"
     }
 }

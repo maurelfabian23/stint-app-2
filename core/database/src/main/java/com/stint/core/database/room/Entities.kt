@@ -131,7 +131,11 @@ internal data class SessionResultEntity(
     @ColumnInfo(name = "best_lap_time") val bestLapTime: String?,
     val laps: Int,
     @ColumnInfo(name = "tyre_compound") val tyreCompound: String?,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    val q1: String?,
+    val q2: String?,
+    val q3: String?,
+    val points: Float?
 )
 
 @Entity(tableName = "cache_metadata")

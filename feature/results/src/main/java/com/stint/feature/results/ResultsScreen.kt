@@ -34,6 +34,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,8 @@ import com.stint.core.designsystem.component.userMessage
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.RaceWeekendSummary
 import com.stint.feature.results.component.RaceDetailContent
+import com.stint.feature.results.component.SessionChips
+import com.stint.feature.results.component.SessionResultsTable
 import com.stint.feature.results.component.WeekendCard
 
 /**
@@ -71,6 +74,8 @@ fun ResultsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedRound by viewModel.selectedRound.collectAsStateWithLifecycle()
     val detailState by viewModel.detailState.collectAsStateWithLifecycle()
+    val selectedSessionId by viewModel.selectedSessionId.collectAsStateWithLifecycle()
+    val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
 
     LaunchedEffect(requestedRound) {
         if (requestedRound != null) {
@@ -84,10 +89,13 @@ fun ResultsRoute(
         uiState = uiState,
         selectedRound = selectedRound,
         detailState = detailState,
+        selectedSessionId = selectedSessionId,
+        sessionState = sessionState,
+        onSelectSession = viewModel::selectSession,
         onOpenWeekend = viewModel::openWeekend,
         onCloseWeekend = viewModel::closeWeekend,
         onRefresh = viewModel::refresh,
-        onRetryDetail = viewModel::retryClassification,
+        onRetryDetail = viewModel::retryDetail,
         onRefreshErrorShown = viewModel::onRefreshErrorShown,
         modifier = modifier
     )
@@ -104,7 +112,10 @@ fun ResultsContent(
     onRefresh: () -> Unit,
     onRetryDetail: () -> Unit,
     onRefreshErrorShown: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedSessionId: String = RACE_SESSION_ID,
+    sessionState: SessionResultsUiState = SessionResultsUiState.Loading,
+    onSelectSession: (String) -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     RefreshErrorSnackbar(
@@ -168,13 +179,40 @@ fun ResultsContent(
             .padding(innerPadding)
 
         if (selectedRound != null) {
-            when (detailState) {
-                RaceDetailUiState.Loading -> LoadingBox(contentModifier)
-                is RaceDetailUiState.Content -> RaceDetailContent(detailState.race, contentModifier)
-                RaceDetailUiState.NoResults ->
-                    MessageBox(stringResource(R.string.results_no_classification), contentModifier)
-                is RaceDetailUiState.Error ->
-                    ErrorBox(detailState.error.userMessage(), onRetryDetail, contentModifier)
+            val sessions = selected?.grandPrix?.sessions.orEmpty()
+            // Without the calendar (still loading) only the race can be shown.
+            val session = sessions.firstOrNull { it.id == selectedSessionId && it.id != RACE_SESSION_ID }
+
+            Column(modifier = contentModifier) {
+                if (sessions.size > 1) {
+                    key(selectedRound) {
+                        SessionChips(sessions, session?.id ?: RACE_SESSION_ID, onSelectSession)
+                    }
+                }
+                val bodyModifier = Modifier.fillMaxSize()
+                if (session == null) {
+                    when (detailState) {
+                        RaceDetailUiState.Loading -> LoadingBox(bodyModifier)
+                        is RaceDetailUiState.Content -> RaceDetailContent(detailState.race, bodyModifier)
+                        RaceDetailUiState.NoResults ->
+                            MessageBox(stringResource(R.string.results_no_classification), bodyModifier)
+                        is RaceDetailUiState.Error ->
+                            ErrorBox(detailState.error.userMessage(), onRetryDetail, bodyModifier)
+                    }
+                } else {
+                    when (sessionState) {
+                        SessionResultsUiState.Loading -> LoadingBox(bodyModifier)
+                        is SessionResultsUiState.Content ->
+                            SessionResultsTable(session, sessionState.rows, bodyModifier)
+                        SessionResultsUiState.Empty -> MessageBox(
+                            stringResource(R.string.results_no_session_times),
+                            bodyModifier,
+                            onRetry = onRetryDetail
+                        )
+                        is SessionResultsUiState.Error ->
+                            ErrorBox(sessionState.error.userMessage(), onRetryDetail, bodyModifier)
+                    }
+                }
             }
         } else {
             PullToRefreshBox(
@@ -235,15 +273,16 @@ private fun LoadingBox(modifier: Modifier) {
 }
 
 @Composable
-private fun MessageBox(message: String, modifier: Modifier) {
+private fun MessageBox(message: String, modifier: Modifier, onRetry: (() -> Unit)? = null) {
     // Scrollable so that pull-to-refresh also works when there is nothing to list.
     LazyColumn(modifier = modifier) {
         item {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillParentMaxSize()
                     .padding(24.dp),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = message,
@@ -251,6 +290,12 @@ private fun MessageBox(message: String, modifier: Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+                if (onRetry != null) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Button(onClick = onRetry) {
+                        Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
+                    }
+                }
             }
         }
     }

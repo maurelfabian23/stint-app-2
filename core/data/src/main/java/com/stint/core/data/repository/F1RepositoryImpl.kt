@@ -31,6 +31,7 @@ import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
 import com.stint.core.network.api.JolpicaApi
 import com.stint.core.network.api.OpenF1Api
+import com.stint.core.network.client.ApiException
 import com.stint.core.network.datasource.FirestorePastRacesDataSource
 import com.stint.core.network.datasource.PastRacesDataSource
 import com.stint.core.network.dto.JolpicaConstructorStandingsResponse
@@ -78,6 +79,7 @@ class F1RepositoryImpl internal constructor(
     private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
     private val seasonWinnersCache = ConcurrentHashMap<String, Map<Int, PastRaceResult>>()
     private val classificationCache = ConcurrentHashMap<String, PastRace>()
+    private val openF1SessionsByYear = ConcurrentHashMap<Int, List<OpenF1SessionDto>>()
 
     private companion object {
         /** Shown when the API gave no value; never replaced by an invented one. */
@@ -773,6 +775,18 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> {
+        val year = grandPrix.season.toIntOrNull() ?: return emptyMap()
+        // One request lists every session of the year: reused by all the Grands Prix.
+        val sessions = openF1SessionsByYear[year] ?: try {
+            openF1.sessions(countryName = null, year = year)
+                .also { if (it.isNotEmpty()) openF1SessionsByYear[year] = it }
+        } catch (e: ApiException.NotFound) {
+            emptyList()
+        }
+        return matchSessionKeys(grandPrix.sessions, sessions)
+    }
+
     private fun OpenF1SessionDto.toDomain() = LiveSessionInfo(
         sessionKey = session_key,
         name = session_name,
@@ -840,6 +854,8 @@ class F1RepositoryImpl internal constructor(
             // Network failure: serve what we previously stored, otherwise surface the error.
             val cachedFallback = db?.sessionResultsDao?.getSessionResults(grandPrix.season, grandPrix.round, session.id)
             if (!cachedFallback.isNullOrEmpty()) return cachedFallback
+            // OpenF1 answers 404 for "no data": that is an empty classification, not a failure.
+            if (e is ApiException.NotFound) return emptyList()
             throw e
         }
 
@@ -1276,7 +1292,8 @@ class F1RepositoryImpl internal constructor(
                     timeOrGap = displayTime,
                     bestLapTime = item.FastestLap?.Time?.time,
                     laps = laps,
-                    tyreCompound = null
+                    tyreCompound = null,
+                    points = item.points?.toFloatOrNull()
                 )
             }
         } catch (e: Exception) {
@@ -1321,7 +1338,8 @@ class F1RepositoryImpl internal constructor(
                     timeOrGap = displayTime,
                     bestLapTime = item.FastestLap?.Time?.time,
                     laps = laps,
-                    tyreCompound = null
+                    tyreCompound = null,
+                    points = item.points?.toFloatOrNull()
                 )
             }
         } catch (e: Exception) {
@@ -1330,7 +1348,24 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
+    /**
+     * Practice classification: the official one from `/session_result` (two small requests), or, when
+     * OpenF1 has none, ranked by best lap from every lap of the session.
+     */
     private suspend fun fetchPracticeResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> {
+        val official = try {
+            openF1.sessionResult(sessionKey)
+        } catch (e: ApiException.NotFound) {
+            emptyList()
+        }
+        if (official.none { it.duration != null }) return practiceResultsFromLaps(sessionKey)
+
+        val drivers = openF1.drivers(sessionKey)
+        if (drivers.isEmpty()) return emptyList()
+        return mapOpenF1PracticeResults(official, drivers, ::resolveConstructorId)
+    }
+
+    private suspend fun practiceResultsFromLaps(sessionKey: Long): List<SessionResultRow> {
         // Independent requests: ask for both at once (the API classes space them out if needed).
         val (laps: List<OpenF1LapDto>, rawDrivers: List<OpenF1DriverDto>) = coroutineScope {
             val lapsDeferred = async { openF1.laps(sessionKey) }

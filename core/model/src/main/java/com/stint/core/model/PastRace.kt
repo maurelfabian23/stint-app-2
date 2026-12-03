@@ -72,6 +72,7 @@ data class PastRaceResult(
         timeOrGap = time ?: status,
         bestLapTime = fastestLapTime,
         laps = laps,
-        tyreCompound = null
+        tyreCompound = null,
+        points = points
     )
 }

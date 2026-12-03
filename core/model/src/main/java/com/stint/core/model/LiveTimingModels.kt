@@ -148,7 +148,13 @@ data class SessionResultRow(
     val timeOrGap: String,
     val bestLapTime: String?,
     val laps: Int,
-    val tyreCompound: TyreCompound? = null
+    val tyreCompound: TyreCompound? = null,
+    /** Best time of each qualifying part; `null` outside qualifying or when the driver set none. */
+    val q1: String? = null,
+    val q2: String? = null,
+    val q3: String? = null,
+    /** Championship points scored in a race or sprint; `null` when the source does not say. */
+    val points: Float? = null
 ) {
     companion object {
         /**

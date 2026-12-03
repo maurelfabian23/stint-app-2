@@ -125,3 +125,16 @@ data class OpenF1TeamRadioDto(
     val recording_url: String? = null,
     val session_key: Long? = null
 )
+
+/**
+ * `/session_result` of a practice session. Not usable for qualifying-type sessions, where
+ * `duration` and `gap_to_leader` are lists (one value per part).
+ */
+@Serializable
+data class OpenF1SessionResultDto(
+    val position: Int? = null,
+    val driver_number: Int? = null,
+    val number_of_laps: Int? = null,
+    val duration: Float? = null,
+    val gap_to_leader: Float? = null
+)

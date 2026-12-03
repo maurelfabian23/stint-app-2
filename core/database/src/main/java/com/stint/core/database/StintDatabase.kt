@@ -8,6 +8,7 @@ import com.stint.core.database.dao.DriverStandingsDao
 import com.stint.core.database.dao.GrandPrixDao
 import com.stint.core.database.dao.LastRaceSummaryDao
 import com.stint.core.database.dao.SessionResultsDao
+import com.stint.core.database.room.MIGRATION_1_2
 import com.stint.core.database.room.StintRoomDatabase
 
 /**
@@ -40,12 +41,13 @@ class StintDatabase internal constructor(
             }
         }
 
-        private fun build(context: Context): StintDatabase {
+        internal fun build(context: Context): StintDatabase {
             // The previous hand-written SQLite cache lived in another file. It only held re-downloadable
             // API data (and, until the "honest data" change, possibly generated rows), so it is dropped.
             context.deleteDatabase(StintRoomDatabase.LEGACY_NAME)
 
             val room = Room.databaseBuilder(context, StintRoomDatabase::class.java, StintRoomDatabase.NAME)
+                .addMigrations(MIGRATION_1_2)
                 // Pure cache: if a future schema change has no migration, rebuild instead of crashing.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()

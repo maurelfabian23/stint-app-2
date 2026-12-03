@@ -17,7 +17,7 @@ import androidx.room.RoomDatabase
         SessionResultEntity::class,
         CacheMetadataEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 internal abstract class StintRoomDatabase : RoomDatabase() {

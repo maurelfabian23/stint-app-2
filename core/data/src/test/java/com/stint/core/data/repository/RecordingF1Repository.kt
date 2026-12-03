@@ -124,6 +124,11 @@ internal class RecordingF1Repository : F1Repository {
         return null
     }
 
+    override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> {
+        record("getWeekendSessionKeys:${grandPrix.round}")
+        return emptyMap()
+    }
+
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {
         record("getLiveSessionData:$sessionKey")
         liveDataError?.let { throw it }

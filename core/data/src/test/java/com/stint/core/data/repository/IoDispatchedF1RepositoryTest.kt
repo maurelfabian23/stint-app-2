@@ -48,6 +48,7 @@ class IoDispatchedF1RepositoryTest {
         repo.getPastRace(round = 3, season = "2025", forceRefresh = false)
         repo.getCompletedWeekends(forceRefresh = true)
         repo.getRaceClassification(round = 4, season = "2026", forceRefresh = true)
+        repo.getWeekendSessionKeys(grandPrix)
         repo.getLiveSessionData(77L)
         repo.getSessionResults(grandPrix, session, openF1SessionKey = 88L, forceRefresh = true)
         repo.getSessionResults(99L)
@@ -69,6 +70,7 @@ class IoDispatchedF1RepositoryTest {
                 "getPastRace:3:2025:false",
                 "getCompletedWeekends:true",
                 "getRaceClassification:4:2026:true",
+                "getWeekendSessionKeys:5",
                 "getLiveSessionData:77",
                 "getSessionResults:5:race:88:true",
                 "getSessionResults:99",

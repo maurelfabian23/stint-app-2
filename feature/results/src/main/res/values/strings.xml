@@ -20,4 +20,12 @@
     <string name="results_positions_gained">Posiciones ganadas</string>
     <string name="results_positions_lost">Posiciones perdidas</string>
     <string name="results_no_change">Sin cambio de posición</string>
+    <string name="results_no_session_times">No hay tiempos disponibles para esta sesión ahora mismo.</string>
+    <string name="results_col_position">POS</string>
+    <string name="results_col_driver">PILOTO</string>
+    <string name="results_col_laps">VTAS</string>
+    <string name="results_col_best">MEJOR</string>
+    <string name="results_col_gap">GAP</string>
+    <string name="results_col_time">TIEMPO</string>
+    <string name="results_no_time">Sin tiempo</string>
 </resources>

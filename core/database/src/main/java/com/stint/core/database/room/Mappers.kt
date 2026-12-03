@@ -88,12 +88,13 @@ internal fun SessionResultRow.toEntity(season: String, round: String, sessionId:
         season = season, round = round, sessionId = sessionId, position = position, driverNumber = driverNumber,
         code = code, driverName = driverName, constructorId = constructorId, constructorName = constructorName,
         timeOrGap = timeOrGap, bestLapTime = bestLapTime, laps = laps, tyreCompound = tyreCompound?.name,
-        updatedAt = now
+        updatedAt = now, q1 = q1, q2 = q2, q3 = q3, points = points
     )
 
 internal fun SessionResultEntity.toDomain() = SessionResultRow(
     position = position, driverNumber = driverNumber, code = code, driverName = driverName,
     constructorId = constructorId, constructorName = constructorName, timeOrGap = timeOrGap,
     bestLapTime = bestLapTime, laps = laps,
-    tyreCompound = tyreCompound?.let { name -> TyreCompound.entries.firstOrNull { it.name == name } }
+    tyreCompound = tyreCompound?.let { name -> TyreCompound.entries.firstOrNull { it.name == name } },
+    q1 = q1, q2 = q2, q3 = q3, points = points
 )

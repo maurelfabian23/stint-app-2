@@ -25,7 +25,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:standings       -> Pantalla de clasificaciones (Pestañas Pilotos y Equipos, Coil headshots, poles, victorias).
 :feature:calendar        -> Calendario de la temporada y sesiones por GP.
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
-:feature:results         -> GPs ya disputados (lista y clasificación de carrera). Otras pantallas piden abrir una ronda a través de `:app` (`requestedRound`).
+:feature:results         -> GPs ya disputados (lista y resultados de todas las sesiones; las que no son la carrera se cargan al abrirlas). Otras pantallas piden abrir una ronda a través de `:app` (`requestedRound`).
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
 :core:database          -> Room (`stint_room.db`): entidades internas y DAOs fachada que exponen modelos de dominio. Solo lo usa :core:data.
@@ -130,7 +130,8 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/drivers?session_key=...`, `/position?session_key=...` y `/laps?session_key=...`: Datos de pilotos, posiciones oficiales y tiempos de vueltas.
   * **Clasificación vía OpenF1 (Sprint Shootout o sin datos de Jolpica)**: las ventanas de Q1/Q2/Q3 salen de `race_control` (`qualifying_phase` 1/2/3 con "SESSION STARTED" → "SESSION FINISHED"; una fase con bandera roja abarca varios inicios). Una vuelta pertenece a la parte en la que **empezó**; se descartan vueltas de salida de boxes y las **anuladas** por los comisarios (mensajes `CAR n (XXX) TIME m:ss.mmm DELETED` / `LAP DELETED … LAP k`). El gap se mide contra el mejor tiempo **de la misma parte**.
   * **Reglas de ordenamiento**:
-    * En **Prácticas Libres** (FP1, FP2, FP3), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
+    * En **Prácticas Libres** (FP1, FP2, FP3) se usa la clasificación oficial de `/session_result`; si OpenF1 no la tiene (responde `404`), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
+    * Las `session_key` de un fin de semana se casan con el calendario por **tipo de sesión y fecha cercana** (±2 días), no solo por hora: una carrera puede adelantarse (Miami 2026, 3 h).
     * En **Clasificación y Sprint Shootout**, las posiciones se determinan por el **ordenamiento oficial FIA** obtenido de `/position` (o `QualifyingResults` en Jolpica). Esto asegura que los tiempos de Q3 determinen el Top 10, los de Q2 el P11–P16 y los de Q1 el P17–P22 (evitando que una vuelta más rápida en Q2 coloque erróneamente a un piloto por delante de los tiempos de Q3).
   * **Política de datos honestos (regla estricta)**: la app **nunca fabrica** resultados, tiempos, telemetría, radios, clima ni horarios. Si OpenF1 o Jolpica devuelven `403`/`429`, fallan o no tienen datos:
     * los resultados de sesión se sirven desde la caché local si existe; si no, se devuelve una lista vacía ("aún no hay tiempos oficiales") o se propaga el error (`InterSession.resultsError`, "no se pudieron cargar");

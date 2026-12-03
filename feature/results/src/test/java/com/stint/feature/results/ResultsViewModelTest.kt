@@ -72,8 +72,71 @@ class ResultsViewModelTest {
         assertTrue(vm.detailState.value is RaceDetailUiState.Error)
 
         repository.classification = { race(it) }
-        vm.retryClassification()
+        vm.retryDetail()
         assertTrue(vm.detailState.value is RaceDetailUiState.Content)
+    }
+
+    @Test
+    fun sessions_areLoadedOnlyWhenSelected_andTheRaceIsTheDefault() = runTest {
+        val repository = FakeResultsRepository(
+            weekends = { listOf(weekend(22)) },
+            sessionRows = { listOf(sessionRow()) }
+        )
+        val vm = ResultsViewModel(repository)
+
+        vm.openWeekend(22)
+        assertEquals("race", vm.selectedSessionId.value)
+        assertTrue(repository.sessionRequests.isEmpty())
+
+        vm.selectSession("fp1")
+        assertEquals(listOf("fp1:11"), repository.sessionRequests)
+        assertEquals(SessionResultsUiState.Content(listOf(sessionRow())), vm.sessionState.value)
+
+        vm.openWeekend(22)
+        assertEquals("race", vm.selectedSessionId.value)
+    }
+
+    @Test
+    fun session_withoutTimes_isEmpty_butAnUnreachableOpenF1IsAnError() = runTest {
+        val repository = FakeResultsRepository(weekends = { listOf(weekend(22)) })
+        val vm = ResultsViewModel(repository)
+        vm.openWeekend(22)
+
+        vm.selectSession("fp1")
+        assertEquals(SessionResultsUiState.Empty, vm.sessionState.value)
+
+        repository.sessionKeys = { throw IOException("down") }
+        vm.retryDetail()
+        assertEquals(SessionResultsUiState.Error(DataError.Network), vm.sessionState.value)
+    }
+
+    @Test
+    fun session_isStillShownWhenOnlyTheKeyLookupFails() = runTest {
+        val repository = FakeResultsRepository(
+            weekends = { listOf(weekend(22)) },
+            sessionKeys = { throw IOException("down") },
+            sessionRows = { listOf(sessionRow()) }
+        )
+        val vm = ResultsViewModel(repository)
+
+        vm.openWeekend(22)
+        vm.selectSession("fp1")
+
+        assertTrue(vm.sessionState.value is SessionResultsUiState.Content)
+    }
+
+    @Test
+    fun selectedSession_survivesProcessDeath() = runTest {
+        val savedState = SavedStateHandle(mapOf("selected_round" to 22, "selected_session" to "fp1"))
+        val repository = FakeResultsRepository(
+            weekends = { listOf(weekend(22)) },
+            sessionRows = { listOf(sessionRow()) }
+        )
+
+        val vm = ResultsViewModel(repository, savedState)
+
+        assertEquals("fp1", vm.selectedSessionId.value)
+        assertTrue(vm.sessionState.value is SessionResultsUiState.Content)
     }
 
     @Test

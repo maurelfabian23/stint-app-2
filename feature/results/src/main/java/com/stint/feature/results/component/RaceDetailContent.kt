@@ -53,7 +53,7 @@ import com.stint.core.model.PastRaceResult
 import com.stint.feature.results.R
 
 /** "25" for whole points, "12.5" for half points (shortened races). */
-private fun formatPoints(points: Float): String =
+internal fun formatPoints(points: Float): String =
     if (points % 1f == 0f) points.toInt().toString() else points.toString()
 
 /** Race detail: header, podium, fastest lap and the full classification. */

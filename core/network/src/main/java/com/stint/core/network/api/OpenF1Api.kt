@@ -7,6 +7,7 @@ import com.stint.core.network.dto.OpenF1LapDto
 import com.stint.core.network.dto.OpenF1PositionDto
 import com.stint.core.network.dto.OpenF1RaceControlDto
 import com.stint.core.network.dto.OpenF1SessionDto
+import com.stint.core.network.dto.OpenF1SessionResultDto
 import com.stint.core.network.dto.OpenF1StintDto
 import com.stint.core.network.dto.OpenF1TeamRadioDto
 import com.stint.core.network.dto.OpenF1WeatherDto
@@ -47,6 +48,8 @@ class OpenF1Api(
     }
 
     suspend fun drivers(sessionKey: Long): List<OpenF1DriverDto> = forSession("drivers", sessionKey)
+    /** Official classification of a session. OpenF1 answers 404 when it has none. */
+    suspend fun sessionResult(sessionKey: Long): List<OpenF1SessionResultDto> = forSession("session_result", sessionKey)
     suspend fun intervals(sessionKey: Long): List<OpenF1IntervalDto> = forSession("intervals", sessionKey)
     suspend fun laps(sessionKey: Long): List<OpenF1LapDto> = forSession("laps", sessionKey)
     suspend fun stints(sessionKey: Long): List<OpenF1StintDto> = forSession("stints", sessionKey)

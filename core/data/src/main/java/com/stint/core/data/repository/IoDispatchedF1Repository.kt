@@ -80,6 +80,9 @@ internal class IoDispatchedF1Repository(
     override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? =
         withContext(dispatcher) { delegate.getRaceClassification(round, season, forceRefresh) }
 
+    override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> =
+        withContext(dispatcher) { delegate.getWeekendSessionKeys(grandPrix) }
+
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData =
         withContext(dispatcher) { delegate.getLiveSessionData(sessionKey) }
 

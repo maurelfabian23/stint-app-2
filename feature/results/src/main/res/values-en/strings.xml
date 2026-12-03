@@ -20,4 +20,12 @@
     <string name="results_positions_gained">Positions gained</string>
     <string name="results_positions_lost">Positions lost</string>
     <string name="results_no_change">No position change</string>
+    <string name="results_no_session_times">No times are available for this session right now.</string>
+    <string name="results_col_position">POS</string>
+    <string name="results_col_driver">DRIVER</string>
+    <string name="results_col_laps">LAPS</string>
+    <string name="results_col_best">BEST</string>
+    <string name="results_col_gap">GAP</string>
+    <string name="results_col_time">TIME</string>
+    <string name="results_no_time">No time</string>
 </resources>

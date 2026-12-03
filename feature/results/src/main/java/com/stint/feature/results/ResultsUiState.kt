@@ -3,6 +3,7 @@ package com.stint.feature.results
 import com.stint.core.model.DataError
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceWeekendSummary
+import com.stint.core.model.SessionResultRow
 
 /** The list of finished Grands Prix. */
 sealed interface ResultsUiState {
@@ -25,4 +26,16 @@ sealed interface RaceDetailUiState {
     /** The API answered and has no official results for this race. */
     data object NoResults : RaceDetailUiState
     data class Error(val error: DataError) : RaceDetailUiState
+}
+
+/** Calendar id of the race session: the one shown when a Grand Prix is opened. */
+internal const val RACE_SESSION_ID = "race"
+
+/** The classification of any other session of the opened Grand Prix. */
+sealed interface SessionResultsUiState {
+    data object Loading : SessionResultsUiState
+    data class Content(val rows: List<SessionResultRow>) : SessionResultsUiState
+    /** No official times are available for this session. */
+    data object Empty : SessionResultsUiState
+    data class Error(val error: DataError) : SessionResultsUiState
 }

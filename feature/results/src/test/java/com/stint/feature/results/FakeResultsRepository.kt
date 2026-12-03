@@ -12,6 +12,7 @@ import com.stint.core.model.PastRace
 import com.stint.core.model.PastRaceResult
 import com.stint.core.model.RaceResult
 import com.stint.core.model.RaceWeekendSummary
+import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
 import kotlinx.coroutines.flow.Flow
@@ -20,8 +21,24 @@ import kotlinx.coroutines.flow.emptyFlow
 /** Only the two calls of the results tab matter; their behaviour is scripted by each test. */
 internal class FakeResultsRepository(
     var weekends: () -> List<RaceWeekendSummary> = { emptyList() },
-    var classification: (Int) -> PastRace? = { null }
+    var classification: (Int) -> PastRace? = { null },
+    var sessionKeys: () -> Map<String, Long> = { mapOf("fp1" to 11L) },
+    var sessionRows: (String) -> List<SessionResultRow> = { emptyList() }
 ) : F1Repository {
+    /** "sessionId:openF1Key" of every session asked for. */
+    val sessionRequests = mutableListOf<String>()
+
+    override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix) = sessionKeys()
+    override suspend fun getSessionResults(
+        grandPrix: GrandPrix,
+        session: Session,
+        openF1SessionKey: Long?,
+        forceRefresh: Boolean
+    ): List<SessionResultRow> {
+        sessionRequests += "${session.id}:$openF1SessionKey"
+        return sessionRows(session.id)
+    }
+
     override suspend fun getCompletedWeekends(forceRefresh: Boolean) = weekends()
     override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean) = classification(round)
 
@@ -55,7 +72,8 @@ internal fun weekend(round: Int, winner: PastRaceResult? = sampleWinner()) = Rac
     grandPrix = GrandPrix(
         season = "2026", round = round.toString(), raceName = "GP $round", circuitId = "c$round",
         circuitName = "Circuit $round", locality = "Lusail", country = "Qatar", raceDate = "2026-11-29",
-        raceTime = null, raceInstant = null
+        raceTime = null, raceInstant = null,
+        sessions = listOf(Session("fp1", "FP1", "FP1", null), Session("race", "Carrera", "Carrera", null))
     ),
     winner = winner
 )
@@ -64,4 +82,9 @@ internal fun race(round: Int) = PastRace(
     season = "2026", round = round, raceName = "GP $round", circuitId = "c$round",
     circuitName = "Circuit $round", country = "Qatar", locality = "Lusail", date = "2026-11-29",
     results = listOf(sampleWinner())
+)
+
+internal fun sessionRow(code: String = "RUS") = SessionResultRow(
+    position = 1, driverNumber = 63, code = code, driverName = "George Russell", constructorId = "mercedes",
+    constructorName = "Mercedes", timeOrGap = "1:22.400", bestLapTime = "1:22.400", laps = 14
 )

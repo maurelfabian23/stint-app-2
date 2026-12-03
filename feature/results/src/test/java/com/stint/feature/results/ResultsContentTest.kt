@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.stint.core.designsystem.theme.StintTheme
 import org.junit.Assert.assertEquals
@@ -28,7 +29,10 @@ class ResultsContentTest {
         selectedRound: Int? = null,
         detailState: RaceDetailUiState = RaceDetailUiState.Loading,
         onOpen: (Int) -> Unit = {},
-        onClose: () -> Unit = {}
+        onClose: () -> Unit = {},
+        selectedSessionId: String = "race",
+        sessionState: SessionResultsUiState = SessionResultsUiState.Loading,
+        onSelectSession: (String) -> Unit = {}
     ) {
         compose.setContent {
             StintTheme {
@@ -40,7 +44,10 @@ class ResultsContentTest {
                     onCloseWeekend = onClose,
                     onRefresh = {},
                     onRetryDetail = {},
-                    onRefreshErrorShown = {}
+                    onRefreshErrorShown = {},
+                    selectedSessionId = selectedSessionId,
+                    sessionState = sessionState,
+                    onSelectSession = onSelectSession
                 )
             }
         }
@@ -57,6 +64,32 @@ class ResultsContentTest {
         compose.onNodeWithText("GP 22").performClick()
         compose.waitForIdle()
         assertEquals(22, opened)
+    }
+
+    @Test
+    fun detail_offersEverySessionOfTheWeekend() {
+        var chosen: String? = null
+        render(selectedRound = 22, detailState = RaceDetailUiState.Content(race(22)), onSelectSession = { chosen = it })
+
+        compose.onNodeWithText(context.getString(com.stint.core.designsystem.R.string.session_fp1_short))
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+
+        assertEquals("fp1", chosen)
+    }
+
+    @Test
+    fun practiceSession_showsItsTimes() {
+        render(
+            selectedRound = 22,
+            selectedSessionId = "fp1",
+            sessionState = SessionResultsUiState.Content(listOf(sessionRow()))
+        )
+
+        compose.onNodeWithText("RUS").assertIsDisplayed()
+        compose.onNodeWithText("1:22.400").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.results_col_laps)).assertIsDisplayed()
     }
 
     @Test

@@ -45,6 +45,12 @@ interface F1Repository {
     /** Full race classification of one round; `null` when there are no official results (yet). */
     suspend fun getRaceClassification(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
 
+    /**
+     * OpenF1 session key of each session of [grandPrix], by calendar session id; sessions OpenF1
+     * does not list are absent. Throws when OpenF1 cannot be asked.
+     */
+    suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> = emptyMap()
+
     suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData
     suspend fun getSessionResults(
         grandPrix: GrandPrix,
