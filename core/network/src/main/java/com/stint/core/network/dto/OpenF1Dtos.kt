@@ -99,7 +99,8 @@ data class OpenF1RaceControlDto(
     val flag: String? = null,
     val lap_number: Int? = null,
     val message: String? = null,
-    val qualifying_phase: String? = null,
+    /** OpenF1 sends a number; declaring it as text made the whole `race_control` answer unreadable. */
+    val qualifying_phase: Int? = null,
     val scope: String? = null,
     val sector: Int? = null,
     val session_key: Long? = null

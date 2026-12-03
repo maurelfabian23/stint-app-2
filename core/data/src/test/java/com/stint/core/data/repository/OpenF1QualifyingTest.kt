@@ -17,7 +17,7 @@ class OpenF1QualifyingTest {
     private fun at(hm: String) = "2026-05-02T$hm:00+00:00"
 
     private fun rc(time: String, phase: Int?, category: String, message: String, flag: String? = null) =
-        OpenF1RaceControlDto(category = category, date = at(time), flag = flag, message = message, qualifying_phase = phase?.toString())
+        OpenF1RaceControlDto(category = category, date = at(time), flag = flag, message = message, qualifying_phase = phase)
 
     private val raceControl = listOf(
         rc("16:00", 1, "SessionStatus", "SESSION STARTED"),
@@ -64,6 +64,29 @@ class OpenF1QualifyingTest {
 
     private fun entries(rc: List<OpenF1RaceControlDto> = raceControl + deletions, pos: List<OpenF1PositionDto> = positions) =
         openF1QualifyingEntries(drivers, pos, laps, rc) { "mclaren" }
+
+    @Test
+    fun phaseWindows_includeAFirstPartLeftUntagged() {
+        val untagged = raceControl.map { if (it.qualifying_phase == 1) it.copy(qualifying_phase = null) else it }
+
+        assertEquals(qualifyingPhaseWindows(raceControl), qualifyingPhaseWindows(untagged))
+    }
+
+    @Test
+    fun phaseWindows_withoutAnyTag_areUnknown() {
+        assertTrue(qualifyingPhaseWindows(raceControl.map { it.copy(qualifying_phase = null) }).isEmpty())
+    }
+
+    @Test
+    fun raceControl_isReadableWithNumericPhases_asOpenF1SendsThem() {
+        val body = """[{"category":"SessionStatus","message":"SESSION STARTED","qualifying_phase":2},
+                       {"category":"Flag","message":"GREEN","qualifying_phase":null}]"""
+
+        val events = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(kotlinx.serialization.builtins.ListSerializer(OpenF1RaceControlDto.serializer()), body)
+
+        assertEquals(listOf(2, null), events.map { it.qualifying_phase })
+    }
 
     @Test
     fun phaseWindows_spanRedFlagInterruptions() {
