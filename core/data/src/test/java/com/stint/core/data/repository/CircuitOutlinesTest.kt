@@ -16,16 +16,19 @@ class CircuitOutlinesTest {
         "americas", "rodriguez", "interlagos", "vegas", "losail", "yas_marina"
     )
 
+    /** Circuits raced in 2023-2025 that are not on the 2026 calendar. */
+    private val earlierSeasons = listOf("bahrain", "jeddah", "imola")
+
     private fun asset(id: String) = File("src/main/assets/circuits/$id.json")
 
     @Test
     fun everyCircuitOfTheSeason_hasAnOutline() {
-        assertEquals(emptyList<String>(), calendar2026.filterNot { asset(it).isFile })
+        assertEquals(emptyList<String>(), (calendar2026 + earlierSeasons).filterNot { asset(it).isFile })
     }
 
     @Test
     fun everyOutline_isAClosedLoopInsideItsBox() {
-        for (id in calendar2026) {
+        for (id in calendar2026 + earlierSeasons) {
             val outline = parseCircuitOutline(asset(id).readText())
 
             assertEquals(id, outline.circuitId)

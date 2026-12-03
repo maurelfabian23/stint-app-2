@@ -23,6 +23,13 @@ class ResultsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<ResultsUiState>(ResultsUiState.Loading)
     val uiState: StateFlow<ResultsUiState> = _uiState.asStateFlow()
 
+    /** Season chosen in the list; `null` = the current one. Survives process death. */
+    val selectedSeason: StateFlow<String?> = savedStateHandle.getStateFlow<String?>(KEY_SELECTED_SEASON, null)
+
+    private val _seasons = MutableStateFlow<List<String>>(emptyList())
+    /** Seasons that can be browsed, the current one first. */
+    val seasons: StateFlow<List<String>> = _seasons.asStateFlow()
+
     /** Round of the opened Grand Prix (`null` = the list). Survives process death. */
     val selectedRound: StateFlow<Int?> = savedStateHandle.getStateFlow<Int?>(KEY_SELECTED_ROUND, null)
 
@@ -49,6 +56,7 @@ class ResultsViewModel @Inject constructor(
     private var sessionJob: Job? = null
 
     init {
+        loadSeasons()
         loadWeekends()
         selectedRound.value?.let(::loadClassification)
         if (_selectedTab.value == DetailTab.RACE_FLOW) loadLapChart()
@@ -59,6 +67,25 @@ class ResultsViewModel @Inject constructor(
     /** The snackbar for a failed refresh was shown: don't show it again on recomposition. */
     fun onRefreshErrorShown() {
         (_uiState.value as? ResultsUiState.Success)?.let { _uiState.value = it.copy(refreshError = null) }
+    }
+
+    fun selectSeason(season: String) {
+        val chosen = season.takeIf { it != _seasons.value.firstOrNull() }
+        if (chosen == selectedSeason.value) return
+        closeWeekend()
+        savedStateHandle[KEY_SELECTED_SEASON] = chosen
+        _uiState.value = ResultsUiState.Loading
+        loadWeekends()
+    }
+
+    /** Another screen asked for a round of the current season. */
+    fun openCurrentSeasonWeekend(round: Int) {
+        if (selectedSeason.value != null) {
+            savedStateHandle[KEY_SELECTED_SEASON] = null
+            _uiState.value = ResultsUiState.Loading
+            loadWeekends()
+        }
+        openWeekend(round)
     }
 
     fun openWeekend(round: Int) {
@@ -120,7 +147,7 @@ class ResultsViewModel @Inject constructor(
             }
 
             try {
-                val weekends = repository.getCompletedWeekends(forceRefresh = isRefresh)
+                val weekends = repository.getCompletedWeekends(selectedSeason.value, forceRefresh = isRefresh)
                 _uiState.value = ResultsUiState.Success(weekends)
                 // A session restored after process death needs the calendar before it can load.
                 if (!isRefresh && selectedRound.value != null) loadSession()
@@ -136,12 +163,24 @@ class ResultsViewModel @Inject constructor(
         }
     }
 
+    private fun loadSeasons() {
+        viewModelScope.launch {
+            val current = try {
+                repository.getCurrentSeason().toIntOrNull()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                null
+            } ?: return@launch
+            _seasons.value = (current downTo FIRST_SEASON).map { it.toString() }
+        }
+    }
+
     private fun loadClassification(round: Int) {
         detailJob?.cancel()
         _detailState.value = RaceDetailUiState.Loading
         detailJob = viewModelScope.launch {
             _detailState.value = try {
-                repository.getRaceClassification(round)
+                repository.getRaceClassification(round, selectedSeason.value)
                     ?.let { RaceDetailUiState.Content(it, repository.getCircuitOutline(it.circuitId)) }
                     ?: RaceDetailUiState.NoResults
             } catch (e: Exception) {
@@ -157,7 +196,7 @@ class ResultsViewModel @Inject constructor(
         _lapChartState.value = LapChartUiState.Loading
         lapChartJob = viewModelScope.launch {
             _lapChartState.value = try {
-                repository.getLapChart(round)
+                repository.getLapChart(round, selectedSeason.value)
                     ?.let { LapChartUiState.Content(it) }
                     ?: LapChartUiState.Empty
             } catch (e: Exception) {
@@ -203,6 +242,9 @@ class ResultsViewModel @Inject constructor(
     }
 
     private companion object {
+        /** OpenF1 (practice times, session keys, outlines) starts in 2023. */
+        const val FIRST_SEASON = 2023
+        const val KEY_SELECTED_SEASON = "selected_season"
         const val KEY_SELECTED_ROUND = "selected_round"
         const val KEY_SELECTED_SESSION = "selected_session"
         const val KEY_SELECTED_TAB = "selected_tab"

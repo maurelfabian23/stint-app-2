@@ -38,9 +38,22 @@ internal fun SessionChips(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Starts scrolled to the selected chip: the race, last in the row, is the default.
+    val labels = sessions.associate { it.id to it.displayShortName() }
+    SelectionChips(sessions.map { it.id }, selectedId, { labels.getValue(it) }, onSelect, modifier)
+}
+
+/** A scrollable row of single-choice chips, identified by [ids]. */
+@Composable
+internal fun SelectionChips(
+    ids: List<String>,
+    selectedId: String,
+    label: (String) -> String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Starts scrolled to the selected chip (the race, last in the row, is the default).
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = sessions.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
+        initialFirstVisibleItemIndex = ids.indexOf(selectedId).coerceAtLeast(0)
     )
 
     LazyRow(
@@ -49,13 +62,13 @@ internal fun SessionChips(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(sessions, key = { it.id }) { session ->
-            val isSelected = session.id == selectedId
+        items(ids, key = { it }) { id ->
+            val isSelected = id == selectedId
             val shape = RoundedCornerShape(14.dp)
             Box(
                 modifier = Modifier
                     .clip(shape)
-                    .expressiveBounceClickable { onSelect(session.id) }
+                    .expressiveBounceClickable { onSelect(id) }
                     .semantics {
                         selected = isSelected
                         role = Role.Tab
@@ -71,7 +84,7 @@ internal fun SessionChips(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = session.displayShortName(),
+                    text = label(id),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
                 )

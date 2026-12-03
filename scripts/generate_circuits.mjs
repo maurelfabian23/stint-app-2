@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Builds the circuit outlines bundled with the app from the GPS positions published by OpenF1.
 //
-//   node generate_circuits.mjs [--year 2026] [--only monza,spa]
+//   node generate_circuits.mjs [--year 2026] [--only monza,spa] [--missing-only]
+//
+// Older seasons are added with --year 2025 --missing-only: it keeps the newer outlines and only
+// builds the circuits that have none.
 //
 // For every circuit of the season's calendar it takes the fastest qualifying laps of different
 // drivers, averages their positions into one closed outline, marks where sectors 2 and 3 start and
@@ -10,7 +13,7 @@
 //
 // Read-only public APIs, no credentials. OpenF1 data is licensed CC BY-NC-SA 4.0.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +34,7 @@ const args = process.argv.slice(2);
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const season = Number(option('--year') ?? new Date().getUTCFullYear());
 const only = option('--only')?.split(',');
+const missingOnly = args.includes('--missing-only');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -242,6 +246,7 @@ let missing = 0;
 for (const race of calendar) {
   const circuitId = race.Circuit.circuitId;
   if (only && !only.includes(circuitId)) continue;
+  if (missingOnly && existsSync(join(OUT_DIR, `${circuitId}.json`))) continue;
   try {
     if (!(await build(circuitId, race.date))) missing++;
   } catch (error) {

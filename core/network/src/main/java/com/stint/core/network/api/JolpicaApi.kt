@@ -27,6 +27,11 @@ class JolpicaApi(
         client.get("$BASE/current.json") { parameter("limit", 100) }.body()
     }
 
+    /** Calendar of any [season]. */
+    suspend fun seasonCalendar(season: String): JolpicaRaceResponse = limiter.limited {
+        client.get("$BASE/$season.json") { parameter("limit", 100) }.body()
+    }
+
     suspend fun driverStandings(limit: Int): JolpicaDriverStandingsResponse = limiter.limited {
         client.get("$BASE/current/driverStandings.json") { parameter("limit", limit) }.body()
     }

@@ -188,6 +188,44 @@ class ResultsViewModelTest {
     }
 
     @Test
+    fun seasons_goFromTheCurrentOneBackTo2023() = runTest {
+        val vm = ResultsViewModel(FakeResultsRepository())
+
+        assertEquals(listOf("2026", "2025", "2024", "2023"), vm.seasons.value)
+        assertNull(vm.selectedSeason.value)
+    }
+
+    @Test
+    fun anotherSeason_isUsedForItsListAndItsRaces() = runTest {
+        val repository = FakeResultsRepository(weekends = { listOf(weekend(5)) }, classification = { race(it) })
+        val vm = ResultsViewModel(repository)
+        vm.openWeekend(22)
+
+        vm.selectSeason("2024")
+        assertNull("changing season closes the opened Grand Prix", vm.selectedRound.value)
+        vm.openWeekend(5)
+
+        assertEquals(listOf(null, "2024"), repository.listSeasons)
+        assertEquals(listOf(null, "2024"), repository.classificationSeasons)
+
+        vm.selectSeason("2026")
+        assertNull("the current season is stored as none", vm.selectedSeason.value)
+    }
+
+    @Test
+    fun aRoundAskedByAnotherScreen_isOfTheCurrentSeason() = runTest {
+        val repository = FakeResultsRepository(classification = { race(it) })
+        val vm = ResultsViewModel(repository)
+        vm.selectSeason("2023")
+
+        vm.openCurrentSeasonWeekend(22)
+
+        assertNull(vm.selectedSeason.value)
+        assertEquals(22, vm.selectedRound.value)
+        assertEquals(listOf<String?>(null), repository.classificationSeasons)
+    }
+
+    @Test
     fun openedWeekend_survivesProcessDeath() = runTest {
         val savedState = SavedStateHandle(mapOf("selected_round" to 7))
 

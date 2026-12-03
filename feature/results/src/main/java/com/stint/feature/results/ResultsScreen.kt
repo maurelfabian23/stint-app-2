@@ -54,6 +54,7 @@ import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.RaceWeekendSummary
 import com.stint.feature.results.component.RaceDetailContent
 import com.stint.feature.results.component.RaceFlowContent
+import com.stint.feature.results.component.SelectionChips
 import com.stint.feature.results.component.SessionChips
 import com.stint.feature.results.component.SessionResultsTable
 import com.stint.feature.results.component.WeekendCard
@@ -81,10 +82,12 @@ fun ResultsRoute(
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val lapChartState by viewModel.lapChartState.collectAsStateWithLifecycle()
+    val seasons by viewModel.seasons.collectAsStateWithLifecycle()
+    val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
 
     LaunchedEffect(requestedRound) {
         if (requestedRound != null) {
-            viewModel.openWeekend(requestedRound)
+            viewModel.openCurrentSeasonWeekend(requestedRound)
             onRequestedRoundHandled()
         }
     }
@@ -100,6 +103,9 @@ fun ResultsRoute(
         selectedTab = selectedTab,
         lapChartState = lapChartState,
         onSelectTab = viewModel::selectTab,
+        seasons = seasons,
+        selectedSeason = selectedSeason,
+        onSelectSeason = viewModel::selectSeason,
         onOpenWeekend = viewModel::openWeekend,
         onCloseWeekend = viewModel::closeWeekend,
         onRefresh = viewModel::refresh,
@@ -126,7 +132,10 @@ fun ResultsContent(
     onSelectSession: (String) -> Unit = {},
     selectedTab: DetailTab = DetailTab.RESULTS,
     lapChartState: LapChartUiState = LapChartUiState.Loading,
-    onSelectTab: (DetailTab) -> Unit = {}
+    onSelectTab: (DetailTab) -> Unit = {},
+    seasons: List<String> = emptyList(),
+    selectedSeason: String? = null,
+    onSelectSeason: (String) -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     RefreshErrorSnackbar(
@@ -134,8 +143,8 @@ fun ResultsContent(
         snackbarHostState = snackbarHostState,
         onShown = onRefreshErrorShown
     )
-    // Hoisted above the list/detail switch so coming back keeps the scroll position.
-    val listState = rememberLazyListState()
+    // Hoisted above the list/detail switch so coming back keeps the scroll position (per season).
+    val listState = key(selectedSeason) { rememberLazyListState() }
     val selected = (uiState as? ResultsUiState.Success)?.weekends?.firstOrNull { it.round == selectedRound }
 
     Scaffold(
@@ -245,19 +254,25 @@ fun ResultsContent(
                 }
             }
         } else {
-            PullToRefreshBox(
-                isRefreshing = (uiState as? ResultsUiState.Success)?.isRefreshing == true,
-                onRefresh = onRefresh,
-                modifier = contentModifier
-            ) {
-                when (uiState) {
-                    ResultsUiState.Loading -> LoadingBox(Modifier.fillMaxSize())
-                    is ResultsUiState.Error ->
-                        ErrorBox(uiState.error.userMessage(), onRefresh, Modifier.fillMaxSize())
-                    is ResultsUiState.Success -> if (uiState.weekends.isEmpty()) {
-                        MessageBox(stringResource(R.string.results_empty), Modifier.fillMaxSize())
-                    } else {
-                        WeekendList(uiState.weekends, listState, onOpenWeekend)
+            Column(modifier = contentModifier) {
+                // Above the list, so another season can be chosen even if this one failed to load.
+                if (seasons.size > 1) {
+                    SelectionChips(seasons, selectedSeason ?: seasons.first(), { it }, onSelectSeason)
+                }
+                PullToRefreshBox(
+                    isRefreshing = (uiState as? ResultsUiState.Success)?.isRefreshing == true,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    when (uiState) {
+                        ResultsUiState.Loading -> LoadingBox(Modifier.fillMaxSize())
+                        is ResultsUiState.Error ->
+                            ErrorBox(uiState.error.userMessage(), onRefresh, Modifier.fillMaxSize())
+                        is ResultsUiState.Success -> if (uiState.weekends.isEmpty()) {
+                            MessageBox(stringResource(R.string.results_empty), Modifier.fillMaxSize())
+                        } else {
+                            WeekendList(uiState.weekends, listState, onOpenWeekend)
+                        }
                     }
                 }
             }

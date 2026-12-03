@@ -55,8 +55,19 @@ internal class FakeResultsRepository(
         return sessionRows(session.id)
     }
 
-    override suspend fun getCompletedWeekends(forceRefresh: Boolean) = weekends()
-    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean) = classification(round)
+    /** Season of every list and classification asked for (`null` = current). */
+    val listSeasons = mutableListOf<String?>()
+    val classificationSeasons = mutableListOf<String?>()
+
+    override suspend fun getCompletedWeekends(season: String?, forceRefresh: Boolean): List<RaceWeekendSummary> {
+        listSeasons += season
+        return weekends()
+    }
+
+    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
+        classificationSeasons += season
+        return classification(round)
+    }
 
     override fun getHomeDashboardStream(): Flow<Result<HomeDashboardData>> = emptyFlow()
     override fun getDriverStandingsStream(): Flow<Result<List<DriverStanding>>> = emptyFlow()

@@ -46,7 +46,7 @@ class IoDispatchedF1RepositoryTest {
         repo.getLastRaceSummary(forceRefresh = true)
         repo.getPastRaces(season = "2025", forceRefresh = true)
         repo.getPastRace(round = 3, season = "2025", forceRefresh = false)
-        repo.getCompletedWeekends(forceRefresh = true)
+        repo.getCompletedWeekends(season = "2024", forceRefresh = true)
         repo.getRaceClassification(round = 4, season = "2026", forceRefresh = true)
         repo.getWeekendSessionKeys(grandPrix)
         repo.getLapChart(round = 6, season = "2026", forceRefresh = false)
@@ -70,7 +70,7 @@ class IoDispatchedF1RepositoryTest {
                 "getLastRaceSummary:true",
                 "getPastRaces:2025:true",
                 "getPastRace:3:2025:false",
-                "getCompletedWeekends:true",
+                "getCompletedWeekends:2024:true",
                 "getRaceClassification:4:2026:true",
                 "getWeekendSessionKeys:5",
                 "getLapChart:6:2026:false",

@@ -28,6 +28,8 @@ enum class TeamId(val color: Color, @DrawableRes val logo: Int) {
     companion object {
         /** Whole-string spellings that a substring rule could not tell apart (e.g. the bare "rb"). */
         private val exactAliases: Map<String, TeamId> = mapOf(
+            // Jolpica id of Alfa Romeo (2023), the Sauber team.
+            "alfa" to SAUBER,
             "rb" to RB,
             "rb f1 team" to RB,
             "kick" to SAUBER,
@@ -46,7 +48,8 @@ enum class TeamId(val color: Color, @DrawableRes val logo: Int) {
                 id.contains("aston") -> ASTON_MARTIN
                 id.contains("alpine") -> ALPINE
                 id.contains("williams") -> WILLIAMS
-                id.contains("sauber") || id.contains("kick") || id.contains("stake") -> SAUBER
+                id.contains("sauber") || id.contains("kick") || id.contains("stake") ||
+                    id.contains("alfa romeo") || id.contains("alfa_romeo") -> SAUBER
                 id.contains("haas") -> HAAS
                 id.contains("audi") -> AUDI
                 id.contains("cadillac") -> CADILLAC

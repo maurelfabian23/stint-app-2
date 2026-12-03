@@ -116,8 +116,8 @@ internal class RecordingF1Repository : F1Repository {
         return null
     }
 
-    override suspend fun getCompletedWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> {
-        record("getCompletedWeekends:$forceRefresh")
+    override suspend fun getCompletedWeekends(season: String?, forceRefresh: Boolean): List<RaceWeekendSummary> {
+        record("getCompletedWeekends:$season:$forceRefresh")
         return emptyList()
     }
 

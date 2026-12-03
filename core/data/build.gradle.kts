@@ -25,4 +25,7 @@ dependencies {
     testImplementation(libs.bundles.ktor)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlinx.serialization.json)
+    // The offline behaviour is tested against a real (in-memory) Room database.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

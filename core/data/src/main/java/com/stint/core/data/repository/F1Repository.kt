@@ -38,11 +38,12 @@ interface F1Repository {
     suspend fun getPastRace(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
 
     /**
-     * Grands Prix of the current season whose race has already started, most recent first.
-     * Throws when neither Jolpica nor the Firestore backup can say who won; with [forceRefresh] a
-     * Jolpica failure always throws, so the caller keeps what it already shows.
+     * Grands Prix of [season] (`null` = the current one) whose race has already started, most recent
+     * first. Without network it serves the stored list; throws when there is none. With
+     * [forceRefresh] a Jolpica failure always throws, so the caller keeps what it already shows.
      */
-    suspend fun getCompletedWeekends(forceRefresh: Boolean = false): List<RaceWeekendSummary> = emptyList()
+    suspend fun getCompletedWeekends(season: String? = null, forceRefresh: Boolean = false): List<RaceWeekendSummary> =
+        emptyList()
 
     /** Full race classification of one round; `null` when there are no official results (yet). */
     suspend fun getRaceClassification(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null

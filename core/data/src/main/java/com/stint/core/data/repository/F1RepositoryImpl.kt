@@ -347,14 +347,60 @@ class F1RepositoryImpl internal constructor(
         return pastRacesDataSource.getPastRaceByRound(round, season ?: getCurrentSeason(), forceRefresh = forceRefresh)
     }
 
-    override suspend fun getCompletedWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> {
+    override suspend fun getCompletedWeekends(season: String?, forceRefresh: Boolean): List<RaceWeekendSummary> =
+        if (season == null || season == getCurrentSeason()) {
+            currentSeasonWeekends(forceRefresh)
+        } else {
+            pastSeasonWeekends(season, forceRefresh)
+        }
+
+    private suspend fun currentSeasonWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> {
         // getSeasonCalendar hides failures behind an empty list: ask again so the real cause surfaces
         // instead of claiming that no race has been run.
         val calendar = getSeasonCalendar(forceRefresh).ifEmpty { fetchSeasonCalendarFromNetwork() }
         val season = calendar.firstOrNull()?.season ?: return emptyList()
-        val winners = seasonWinners(season, forceRefresh)
-        val currentTime = now()
+        val db = databaseProvider()
 
+        val winners = try {
+            seasonWinners(season, forceRefresh)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            // Offline: the last list seen is better than the (manually seeded) Firestore backup.
+            db?.raceDocumentsDao?.getSeason(season, final = false)?.let { return it }
+            val backup = pastRacesDataSource.getPastRaces(season).toWinnersByRound().ifEmpty { throw e }
+            return completedWeekends(calendar, backup)
+        }
+        return completedWeekends(calendar, winners)
+            .also { persist { db?.raceDocumentsDao?.saveSeason(season, it, final = false) } }
+    }
+
+    /** A season that is over does not change: once complete it is served from Room. */
+    private suspend fun pastSeasonWeekends(season: String, forceRefresh: Boolean): List<RaceWeekendSummary> {
+        val db = databaseProvider()
+        if (!forceRefresh) db?.raceDocumentsDao?.getSeason(season, final = true)?.let { return it }
+
+        return try {
+            val calendar = jolpica.seasonCalendar(season).MRData.RaceTable.Races
+                .map { mapToGrandPrix(it) }
+            val weekends = completedWeekends(calendar, seasonWinners(season, forceRefresh))
+            if (weekends.all { it.winner != null }) {
+                persist { db?.raceDocumentsDao?.saveSeason(season, weekends, final = true) }
+            }
+            weekends
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            // The snapshot taken while that season was the current one.
+            db?.raceDocumentsDao?.getSeason(season, final = false) ?: throw e
+        }
+    }
+
+    private fun completedWeekends(
+        calendar: List<GrandPrix>,
+        winners: Map<Int, PastRaceResult>
+    ): List<RaceWeekendSummary> {
+        val currentTime = now()
         return calendar
             .map { gp -> RaceWeekendSummary(gp, winners[gp.round.toIntOrNull()]) }
             .filter { it.winner != null || it.grandPrix.raceInstant?.isBefore(currentTime) == true }
@@ -363,16 +409,10 @@ class F1RepositoryImpl internal constructor(
 
     private suspend fun seasonWinners(season: String, forceRefresh: Boolean): Map<Int, PastRaceResult> {
         if (!forceRefresh) seasonWinnersCache[season]?.let { return it }
-        return try {
-            jolpica.seasonWinners(season).MRData.RaceTable.Races
-                .map { it.toPastRace() }
-                .toWinnersByRound()
-                .also { if (it.isNotEmpty()) seasonWinnersCache[season] = it }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            if (forceRefresh) throw e
-            pastRacesDataSource.getPastRaces(season).toWinnersByRound().ifEmpty { throw e }
-        }
+        return jolpica.seasonWinners(season).MRData.RaceTable.Races
+            .map { it.toPastRace() }
+            .toWinnersByRound()
+            .also { if (it.isNotEmpty()) seasonWinnersCache[season] = it }
     }
 
     private fun List<PastRace>.toWinnersByRound(): Map<Int, PastRaceResult> =
@@ -790,7 +830,7 @@ class F1RepositoryImpl internal constructor(
             )
         }
 
-        dto.SprintQualifying?.let {
+        (dto.SprintQualifying ?: dto.SprintShootout)?.let {
             sessions.add(
                 Session(
                     id = "sq",
@@ -1553,7 +1593,9 @@ class F1RepositoryImpl internal constructor(
             name.contains("audi") -> "audi"
             name.contains("cadillac") -> "cadillac"
             name.contains("racing bulls") || name.contains("alphatauri") || name.contains("vcarb") || name.contains("cash app") || name == "rb" -> "rb"
-            name.contains("sauber") || name.contains("kick") || name.contains("stake") -> "audi"
+            // The 2023-2025 name of the team that became Audi: earlier seasons keep their own colours.
+            name.contains("sauber") || name.contains("kick") || name.contains("stake") ||
+                name.contains("alfa romeo") -> "sauber"
             else -> name.replace(" ", "_")
         }
     }

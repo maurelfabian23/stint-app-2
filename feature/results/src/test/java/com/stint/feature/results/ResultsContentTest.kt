@@ -41,7 +41,9 @@ class ResultsContentTest {
         onSelectSession: (String) -> Unit = {},
         selectedTab: DetailTab = DetailTab.RESULTS,
         lapChartState: LapChartUiState = LapChartUiState.Loading,
-        onSelectTab: (DetailTab) -> Unit = {}
+        onSelectTab: (DetailTab) -> Unit = {},
+        seasons: List<String> = emptyList(),
+        onSelectSeason: (String) -> Unit = {}
     ) {
         compose.setContent {
             StintTheme {
@@ -59,7 +61,9 @@ class ResultsContentTest {
                     onSelectSession = onSelectSession,
                     selectedTab = selectedTab,
                     lapChartState = lapChartState,
-                    onSelectTab = onSelectTab
+                    onSelectTab = onSelectTab,
+                    seasons = seasons,
+                    onSelectSeason = onSelectSeason
                 )
             }
         }
@@ -158,6 +162,17 @@ class ResultsContentTest {
 
         compose.onNodeWithContentDescription(context.getString(R.string.results_circuit_description, "Circuit 22"))
             .assertExists()
+    }
+
+    @Test
+    fun list_offersEarlierSeasons() {
+        var chosen: String? = null
+        render(seasons = listOf("2026", "2025", "2024", "2023"), onSelectSeason = { chosen = it })
+
+        compose.onNodeWithText("2024").performClick()
+        compose.waitForIdle()
+
+        assertEquals("2024", chosen)
     }
 
     @Test

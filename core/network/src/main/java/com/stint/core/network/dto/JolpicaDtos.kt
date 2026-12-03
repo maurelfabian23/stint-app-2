@@ -32,7 +32,9 @@ data class RaceDto(
     val ThirdPractice: SessionTimeDto? = null,
     val Qualifying: SessionTimeDto? = null,
     val Sprint: SessionTimeDto? = null,
-    val SprintQualifying: SessionTimeDto? = null
+    val SprintQualifying: SessionTimeDto? = null,
+    /** What the 2023 calendar called the sprint qualifying. */
+    val SprintShootout: SessionTimeDto? = null
 )
 
 @Serializable

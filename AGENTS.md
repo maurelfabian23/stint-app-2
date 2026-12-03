@@ -115,6 +115,7 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
   * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
   * `/{season}/{round}/laps.json` y `/pitstops.json` (paginados, máx. 100 por página: ~12 peticiones por carrera): flujo de carrera. Solo se guardan en Room (`race_documents`) si las vueltas del ganador están completas.
+  * `/{season}.json`: calendario de temporadas pasadas (pestaña Resultados, desde 2023). La lista de una temporada terminada se guarda en Room y se sirve de ahí; la de la temporada en curso se pide a la red y Room es el respaldo sin conexión.
   * `/{season}/results/1.json?limit=100`: ganador de cada ronda disputada en una sola petición (pestaña Resultados; Firestore queda como respaldo).
 
 ### 4.1.1 Límites, reintentos y errores tipados (regla)
@@ -144,7 +145,7 @@ Ubicado en `com.stint.core.designsystem.motion`:
 * `core/data/src/main/assets/circuits/<circuitId de Jolpica>.json`, generados con `node scripts/generate_circuits.mjs [--year N]` a partir del GPS de OpenF1 (`/location` de las vueltas rápidas de clasificación). Datos **CC BY-NC-SA 4.0**: mantener la atribución en pantalla y el uso no comercial.
 * Sin archivo para un circuito → no se dibuja nada (`getCircuitOutline` devuelve `null`). **Nunca** un trazado genérico ni dibujado a mano.
 * Cada archivo guarda la transformación (`transform`) que sitúa las coordenadas del feed en vivo sobre el contorno.
-* Al añadir una temporada o un circuito nuevo, vuelve a ejecutar el script y sube los JSON.
+* Al añadir una temporada o un circuito nuevo, vuelve a ejecutar el script y sube los JSON (`--year 2025 --missing-only` añade solo los que faltan de una temporada anterior).
 
 ### 4.3 Preservación de Estado y Caché en Live Timing
 * **Preservación de Pestaña**: En `LiveTimingViewModel`, `refresh()` **nunca** debe sobreescribir `selectedSessionId` con `completed.lastOrNull()`. Si el usuario estaba visualizando FP1, debe permanecer en FP1 tras el refresco.
