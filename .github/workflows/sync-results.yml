@@ -1,0 +1,83 @@
+# Copies finished race results to Firestore (races_<season>), where the app reads them as backup.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (the service account key, as JSON).
+name: Sync race results to Firestore
+
+on:
+  schedule:
+    # Sunday and Monday every 6 hours: results appear a few hours after the race.
+    - cron: '23 */6 * * 0,1'
+    # Wednesday: penalties decided after the race change classifications.
+    - cron: '23 8 * * 3'
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: 'Temporadas (p. ej. "2024 2025") o "all" (desde 2023). Vacío = la actual.'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Solo mostrar qué se escribiría'
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-results
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync race results
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install dependencies and test
+        working-directory: scripts
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
+      # The key is only given to this step. Inputs travel through env, never inside the script text.
+      - name: Sync results
+        working-directory: scripts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SEASONS: ${{ inputs.seasons }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=()
+          if [ "$SEASONS" = "all" ]; then
+            args+=(--all)
+          elif [ -n "$SEASONS" ]; then
+            read -r -a args <<< "$SEASONS"
+          fi
+
+          if [ "$DRY_RUN" = "true" ]; then
+            node seed_races.mjs "${args[@]}" --dry-run
+            exit 0
+          fi
+
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            message="Falta el secreto FIREBASE_SERVICE_ACCOUNT: no se ha sincronizado nada."
+            # A scheduled run only warns, so that it does not fail several times a week until set up.
+            if [ "$EVENT" = "schedule" ]; then echo "::warning::$message"; exit 0; fi
+            echo "::error::$message"
+            exit 1
+          fi
+
+          key="$RUNNER_TEMP/firebase-key.json"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key")
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node seed_races.mjs "${args[@]}"
