@@ -2,6 +2,7 @@ package com.stint.core.data.repository
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
@@ -122,6 +123,11 @@ internal class RecordingF1Repository : F1Repository {
 
     override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
         record("getRaceClassification:$round:$season:$forceRefresh")
+        return null
+    }
+
+    override suspend fun getCircuitOutline(circuitId: String): CircuitOutline? {
+        record("getCircuitOutline:$circuitId")
         return null
     }
 

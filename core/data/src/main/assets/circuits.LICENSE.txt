@@ -1,0 +1,4 @@
+The circuit outlines in the circuits/ folder were generated with scripts/generate_circuits.mjs from
+positions published by OpenF1 (https://openf1.org), licensed under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/). They are shared under the same license and
+are meant for non-commercial use. Changes: laps averaged, rotated and rescaled.

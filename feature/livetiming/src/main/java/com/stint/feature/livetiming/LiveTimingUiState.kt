@@ -1,6 +1,7 @@
 package com.stint.feature.livetiming
 
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.CircuitSpecs
 import com.stint.core.model.DataError
 import com.stint.core.model.DriverLiveTiming
@@ -46,6 +47,8 @@ sealed interface LiveTimingUiState {
         val sessionData: LiveSessionData,
         val circuitName: String,
         val circuitId: String = "",
+        /** Outline bundled with the app; `null` when there is none for this circuit. */
+        val circuit: CircuitOutline? = null,
         val isLive: Boolean = true,
         val connectionState: RealtimeConnectionState = RealtimeConnectionState.CONNECTED,
         val selectedDriver: DriverLiveTiming? = null,

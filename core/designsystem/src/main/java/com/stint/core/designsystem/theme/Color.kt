@@ -28,6 +28,19 @@ object StatusColors {
     val FastestLap = Color(0xFFBA68C8)
 }
 
+/** Timing sectors on circuit maps. */
+object SectorColors {
+    val S1 = Color(0xFF00E5FF)
+    val S2 = Color(0xFFFFD600)
+    val S3 = Color(0xFFE040FB)
+}
+
+/** Layers of the drawn track. */
+object TrackColors {
+    val Bed = Color(0xFF1E212B)
+    val Surface = Color(0xFF2C2F3D)
+}
+
 // Team Colors (2024 - 2026 Grid)
 object TeamColors {
     val Ferrari = Color(0xFFE80020)

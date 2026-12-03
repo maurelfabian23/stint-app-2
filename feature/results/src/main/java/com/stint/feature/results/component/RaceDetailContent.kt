@@ -48,6 +48,7 @@ import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.StatusColors
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.PastRace
 import com.stint.core.model.PastRaceResult
 import com.stint.feature.results.R
@@ -58,7 +59,7 @@ internal fun formatPoints(points: Float): String =
 
 /** Race detail: header, podium, fastest lap and the full classification. */
 @Composable
-internal fun RaceDetailContent(race: PastRace, modifier: Modifier = Modifier) {
+internal fun RaceDetailContent(race: PastRace, modifier: Modifier = Modifier, circuit: CircuitOutline? = null) {
     val podium = remember(race) { race.podium }
     val fastestLap = remember(race) { race.fastestLap }
 
@@ -107,6 +108,12 @@ internal fun RaceDetailContent(race: PastRace, modifier: Modifier = Modifier) {
 
         items(race.results, key = { "${it.driverId}_${it.permanentNumber}_${it.driverCode}" }) { result ->
             RaceResultRow(result = result)
+        }
+
+        if (circuit != null) {
+            item(key = "circuit") {
+                CircuitCard(race, circuit, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import com.stint.core.database.StintDatabase
 import com.stint.core.database.policy.CachePolicy
 import com.stint.core.model.CarPositionPoint
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.DriverStanding
@@ -71,7 +72,8 @@ class F1RepositoryImpl internal constructor(
         if (StintDatabase.hasInstance()) StintDatabase.getInstance() else null
     },
     private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource(),
-    private val now: () -> Instant = Instant::now
+    private val now: () -> Instant = Instant::now,
+    private val circuitOutlines: CircuitOutlineSource = CircuitOutlineSource { null }
 ) : F1Repository {
 
     private var cachedSeasonCalendar: List<GrandPrix>? = null
@@ -402,6 +404,8 @@ class F1RepositoryImpl internal constructor(
             db?.raceDocumentsDao?.getClassification(effectiveSeason, round) ?: backup() ?: throw e
         }
     }
+
+    override suspend fun getCircuitOutline(circuitId: String): CircuitOutline? = circuitOutlines.load(circuitId)
 
     override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
         val effectiveSeason = season ?: getCurrentSeason()

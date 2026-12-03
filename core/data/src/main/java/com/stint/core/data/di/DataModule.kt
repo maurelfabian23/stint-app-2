@@ -1,5 +1,7 @@
 package com.stint.core.data.di
 
+import android.content.Context
+import com.stint.core.data.repository.AssetCircuitOutlines
 import com.stint.core.data.repository.F1Repository
 import com.stint.core.data.repository.F1RepositoryImpl
 import com.stint.core.data.repository.IoDispatchedF1Repository
@@ -13,6 +15,7 @@ import com.stint.core.network.datasource.PastRacesDataSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
@@ -30,9 +33,16 @@ object DataModule {
         jolpica: JolpicaApi,
         openF1: OpenF1Api,
         pastRaces: PastRacesDataSource,
-        database: StintDatabase
+        database: StintDatabase,
+        @ApplicationContext context: Context
     ): F1Repository = IoDispatchedF1Repository(
-        F1RepositoryImpl(jolpica, openF1, databaseProvider = { database }, pastRacesDataSource = pastRaces)
+        F1RepositoryImpl(
+            jolpica,
+            openF1,
+            databaseProvider = { database },
+            pastRacesDataSource = pastRaces,
+            circuitOutlines = AssetCircuitOutlines(context)
+        )
     )
 
     @Provides

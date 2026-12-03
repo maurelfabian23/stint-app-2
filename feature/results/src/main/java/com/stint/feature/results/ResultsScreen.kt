@@ -221,7 +221,8 @@ fun ResultsContent(
                     if (session == null) {
                         when (detailState) {
                             RaceDetailUiState.Loading -> LoadingBox(bodyModifier)
-                            is RaceDetailUiState.Content -> RaceDetailContent(detailState.race, bodyModifier)
+                            is RaceDetailUiState.Content ->
+                                RaceDetailContent(detailState.race, bodyModifier, detailState.circuit)
                             RaceDetailUiState.NoResults ->
                                 MessageBox(stringResource(R.string.results_no_classification), bodyModifier)
                             is RaceDetailUiState.Error ->

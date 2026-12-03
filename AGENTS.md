@@ -140,6 +140,12 @@ Ubicado en `com.stint.core.designsystem.motion`:
     * los campos que la API no aporta (neumático, vueltas, total de vueltas) son `null`/`0` y la UI los oculta o muestra "—".
     * Solo se persiste en SQLite lo que viene de una respuesta real y no vacía. Los tests (`F1RepositoryHonestDataTest`) fijan este contrato con `MockEngine`.
 
+### 4.2.1 Trazados de circuitos (incluidos en la app)
+* `core/data/src/main/assets/circuits/<circuitId de Jolpica>.json`, generados con `node scripts/generate_circuits.mjs [--year N]` a partir del GPS de OpenF1 (`/location` de las vueltas rápidas de clasificación). Datos **CC BY-NC-SA 4.0**: mantener la atribución en pantalla y el uso no comercial.
+* Sin archivo para un circuito → no se dibuja nada (`getCircuitOutline` devuelve `null`). **Nunca** un trazado genérico ni dibujado a mano.
+* Cada archivo guarda la transformación (`transform`) que sitúa las coordenadas del feed en vivo sobre el contorno.
+* Al añadir una temporada o un circuito nuevo, vuelve a ejecutar el script y sube los JSON.
+
 ### 4.3 Preservación de Estado y Caché en Live Timing
 * **Preservación de Pestaña**: En `LiveTimingViewModel`, `refresh()` **nunca** debe sobreescribir `selectedSessionId` con `completed.lastOrNull()`. Si el usuario estaba visualizando FP1, debe permanecer en FP1 tras el refresco.
 * **Caché en Memoria y SQLite (`session_results`)**: Las sesiones concluidas se consultan primero en la caché local (`sessionResultsCache` y `SessionResultsDao`), evitando parpadeos de red y garantizando funcionamiento offline.

@@ -42,4 +42,9 @@
         <item quantity="one">%1$d vuelta</item>
         <item quantity="other">%1$d vueltas</item>
     </plurals>
+    <string name="results_circuit_laps">%1$d vueltas · %2$s</string>
+    <string name="results_circuit_clockwise">Sentido horario</string>
+    <string name="results_circuit_counterclockwise">Sentido antihorario</string>
+    <string name="results_circuit_description">Trazado de %1$s</string>
+    <string name="results_circuit_attribution">Trazado a partir del GPS de OpenF1 (temporada %1$d) · CC BY-NC-SA 4.0</string>
 </resources>

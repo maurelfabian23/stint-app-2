@@ -3,6 +3,9 @@ package com.stint.feature.results
 import com.stint.core.common.result.Result
 import com.stint.core.data.repository.F1Repository
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
+import com.stint.core.model.CircuitPoint
+import com.stint.core.model.CircuitTransform
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
@@ -29,6 +32,9 @@ internal class FakeResultsRepository(
     var lapChart: () -> LapChart? = { null }
 ) : F1Repository {
     var lapChartRequests = 0
+    var circuit: CircuitOutline? = null
+
+    override suspend fun getCircuitOutline(circuitId: String) = circuit
 
     override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
         lapChartRequests++
@@ -113,4 +119,14 @@ internal fun sampleChart() = LapChart(
             pitLaps = emptyList(), finalPosition = 2, finished = true, status = "Finished"
         )
     )
+)
+
+internal fun sampleCircuit() = CircuitOutline(
+    circuitId = "c22", width = 1000f, height = 700f,
+    points = List(16) { i ->
+        val angle = i * 2 * Math.PI / 16
+        CircuitPoint((500 + 480 * Math.cos(angle)).toFloat(), (350 + 330 * Math.sin(angle)).toFloat())
+    },
+    sectorStarts = listOf(0, 5, 10), sourceSeason = 2026,
+    transform = CircuitTransform(0f, 0f, 0f, 1f)
 )

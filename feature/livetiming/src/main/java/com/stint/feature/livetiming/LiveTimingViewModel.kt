@@ -499,6 +499,13 @@ class LiveTimingViewModel(
             connectionState = RealtimeConnectionState.CONNECTED
         )
 
+        effectiveScope.launch {
+            val circuit = repository.getCircuitOutline(circuitId)
+            (_uiState.value as? LiveTimingUiState.LiveSession)
+                ?.takeIf { it.circuitId == circuitId }
+                ?.let { _uiState.value = it.copy(circuit = circuit) }
+        }
+
         if (canStream) {
             effectiveScope.launch {
                 liveTimingRepository.startRealtimeStreaming(sessionKey)

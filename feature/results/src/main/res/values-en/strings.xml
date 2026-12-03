@@ -42,4 +42,9 @@
         <item quantity="one">%1$d lap</item>
         <item quantity="other">%1$d laps</item>
     </plurals>
+    <string name="results_circuit_laps">%1$d laps · %2$s</string>
+    <string name="results_circuit_clockwise">Clockwise</string>
+    <string name="results_circuit_counterclockwise">Counterclockwise</string>
+    <string name="results_circuit_description">Layout of %1$s</string>
+    <string name="results_circuit_attribution">Layout built from OpenF1 GPS (%1$d season) · CC BY-NC-SA 4.0</string>
 </resources>

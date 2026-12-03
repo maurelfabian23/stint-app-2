@@ -142,7 +142,7 @@ class ResultsViewModel @Inject constructor(
         detailJob = viewModelScope.launch {
             _detailState.value = try {
                 repository.getRaceClassification(round)
-                    ?.let { RaceDetailUiState.Content(it) }
+                    ?.let { RaceDetailUiState.Content(it, repository.getCircuitOutline(it.circuitId)) }
                     ?: RaceDetailUiState.NoResults
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

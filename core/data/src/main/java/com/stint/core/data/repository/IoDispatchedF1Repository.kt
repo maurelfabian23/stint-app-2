@@ -2,6 +2,7 @@ package com.stint.core.data.repository
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
@@ -80,6 +81,9 @@ internal class IoDispatchedF1Repository(
 
     override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? =
         withContext(dispatcher) { delegate.getRaceClassification(round, season, forceRefresh) }
+
+    override suspend fun getCircuitOutline(circuitId: String): CircuitOutline? =
+        withContext(dispatcher) { delegate.getCircuitOutline(circuitId) }
 
     override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? =
         withContext(dispatcher) { delegate.getLapChart(round, season, forceRefresh) }

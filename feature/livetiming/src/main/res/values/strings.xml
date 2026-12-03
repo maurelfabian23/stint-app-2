@@ -20,6 +20,7 @@
     <string name="livetiming_weather_wind">VIENTO</string>
     <string name="livetiming_race_control_notice">CONTROL DE CARRERA: %1$s</string>
     <string name="livetiming_map_title">RADAR EN VIVO 2D - FORMULA 1</string>
+    <string name="livetiming_map_unavailable">Trazado no disponible para este circuito</string>
     <string name="livetiming_map_direction">Sentido de carrera</string>
     <string name="livetiming_map_clockwise">SENTIDO HORARIO</string>
     <string name="livetiming_map_counterclockwise">SENTIDO ANTIHORARIO</string>

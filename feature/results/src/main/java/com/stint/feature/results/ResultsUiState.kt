@@ -1,5 +1,6 @@
 package com.stint.feature.results
 
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.DataError
 import com.stint.core.model.LapChart
 import com.stint.core.model.PastRace
@@ -23,7 +24,8 @@ sealed interface ResultsUiState {
 /** The classification of the opened Grand Prix. */
 sealed interface RaceDetailUiState {
     data object Loading : RaceDetailUiState
-    data class Content(val race: PastRace) : RaceDetailUiState
+    /** [circuit] is `null` when the app ships no outline for it. */
+    data class Content(val race: PastRace, val circuit: CircuitOutline? = null) : RaceDetailUiState
     /** The API answered and has no official results for this race. */
     data object NoResults : RaceDetailUiState
     data class Error(val error: DataError) : RaceDetailUiState

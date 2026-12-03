@@ -177,6 +177,17 @@ class ResultsViewModelTest {
     }
 
     @Test
+    fun openedWeekend_carriesItsCircuitOutline() = runTest {
+        val repository = FakeResultsRepository(classification = { race(it) })
+        repository.circuit = sampleCircuit()
+        val vm = ResultsViewModel(repository)
+
+        vm.openWeekend(22)
+
+        assertEquals(sampleCircuit(), (vm.detailState.value as RaceDetailUiState.Content).circuit)
+    }
+
+    @Test
     fun openedWeekend_survivesProcessDeath() = runTest {
         val savedState = SavedStateHandle(mapOf("selected_round" to 7))
 

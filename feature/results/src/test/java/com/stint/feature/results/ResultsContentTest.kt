@@ -2,12 +2,17 @@ package com.stint.feature.results
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.stint.core.designsystem.theme.StintTheme
 import org.junit.Assert.assertEquals
@@ -140,6 +145,19 @@ class ResultsContentTest {
         compose.waitForIdle()
 
         compose.onNodeWithText(context.getString(R.string.results_flow_all_teams)).assertDoesNotExist()
+    }
+
+    @Test
+    fun detail_showsTheCircuitBelowTheClassification() {
+        render(selectedRound = 22, detailState = RaceDetailUiState.Content(race(22), sampleCircuit()))
+
+        // The vertical list (the session chips are a horizontal one).
+        compose.onNode(
+            hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        ).performScrollToNode(hasText(context.getString(R.string.results_circuit_attribution, 2026)))
+
+        compose.onNodeWithContentDescription(context.getString(R.string.results_circuit_description, "Circuit 22"))
+            .assertExists()
     }
 
     @Test

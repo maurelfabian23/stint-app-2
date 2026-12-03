@@ -2,6 +2,7 @@ package com.stint.core.data.repository
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
@@ -45,6 +46,9 @@ interface F1Repository {
 
     /** Full race classification of one round; `null` when there are no official results (yet). */
     suspend fun getRaceClassification(round: Int, season: String? = null, forceRefresh: Boolean = false): PastRace? = null
+
+    /** Outline bundled with the app; `null` when there is none for this circuit. */
+    suspend fun getCircuitOutline(circuitId: String): CircuitOutline? = null
 
     /** Lap-by-lap positions of a race; `null` when none have been published. */
     suspend fun getLapChart(round: Int, season: String? = null, forceRefresh: Boolean = false): LapChart? = null
