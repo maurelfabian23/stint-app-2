@@ -2,15 +2,18 @@ package com.stint.core.data.repository
 
 import com.stint.core.common.result.Result
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
+import com.stint.core.model.LapChart
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.PastRace
 import com.stint.core.model.RaceResult
+import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.Session
 import com.stint.core.model.SessionResultRow
 import com.stint.core.model.TeamRadioClip
@@ -111,6 +114,31 @@ internal class RecordingF1Repository : F1Repository {
     override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
         record("getPastRace:$round:$season:$forceRefresh")
         return null
+    }
+
+    override suspend fun getCompletedWeekends(season: String?, forceRefresh: Boolean): List<RaceWeekendSummary> {
+        record("getCompletedWeekends:$season:$forceRefresh")
+        return emptyList()
+    }
+
+    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
+        record("getRaceClassification:$round:$season:$forceRefresh")
+        return null
+    }
+
+    override suspend fun getCircuitOutline(circuitId: String): CircuitOutline? {
+        record("getCircuitOutline:$circuitId")
+        return null
+    }
+
+    override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
+        record("getLapChart:$round:$season:$forceRefresh")
+        return null
+    }
+
+    override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> {
+        record("getWeekendSessionKeys:${grandPrix.round}")
+        return emptyMap()
     }
 
     override suspend fun getLiveSessionData(sessionKey: Long): LiveSessionData {

@@ -68,6 +68,7 @@ dependencies {
     implementation(project(":feature:livetiming"))
     implementation(project(":feature:calendar"))
     implementation(project(":feature:standings"))
+    implementation(project(":feature:results"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.compose)

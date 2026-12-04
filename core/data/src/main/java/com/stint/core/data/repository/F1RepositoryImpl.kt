@@ -9,6 +9,7 @@ import com.stint.core.database.StintDatabase
 import com.stint.core.database.policy.CachePolicy
 import com.stint.core.model.CarPositionPoint
 import com.stint.core.model.CarTelemetry
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverLiveTiming
 import com.stint.core.model.DriverStanding
@@ -16,9 +17,13 @@ import com.stint.core.model.GrandPrix
 import com.stint.core.model.HomeDashboardData
 import com.stint.core.model.LiveSessionData
 import com.stint.core.model.LiveSessionInfo
+import com.stint.core.model.LapChart
 import com.stint.core.model.LiveTimingStatus
 import com.stint.core.model.PastRace
+import com.stint.core.model.PastRaceResult
+import com.stint.core.model.RaceWeekendSummary
 import com.stint.core.model.RaceControlEvent
+import com.stint.core.model.RaceLapData
 import com.stint.core.model.RaceResult
 import com.stint.core.model.SectorColor
 import com.stint.core.model.Session
@@ -29,6 +34,7 @@ import com.stint.core.model.TrackWeather
 import com.stint.core.model.TyreCompound
 import com.stint.core.network.api.JolpicaApi
 import com.stint.core.network.api.OpenF1Api
+import com.stint.core.network.client.ApiException
 import com.stint.core.network.datasource.FirestorePastRacesDataSource
 import com.stint.core.network.datasource.PastRacesDataSource
 import com.stint.core.network.dto.JolpicaConstructorStandingsResponse
@@ -57,6 +63,7 @@ import kotlinx.coroutines.flow.flow
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 class F1RepositoryImpl internal constructor(
     private val jolpica: JolpicaApi,
@@ -64,7 +71,9 @@ class F1RepositoryImpl internal constructor(
     private val databaseProvider: () -> StintDatabase? = {
         if (StintDatabase.hasInstance()) StintDatabase.getInstance() else null
     },
-    private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource()
+    private val pastRacesDataSource: PastRacesDataSource = FirestorePastRacesDataSource(),
+    private val now: () -> Instant = Instant::now,
+    private val circuitOutlines: CircuitOutlineSource = CircuitOutlineSource { null }
 ) : F1Repository {
 
     private var cachedSeasonCalendar: List<GrandPrix>? = null
@@ -72,6 +81,12 @@ class F1RepositoryImpl internal constructor(
     @Volatile
     private var cachedSeason: String? = null
     private var cachedPolePositions: Pair<Map<String, Int>, Map<String, Int>>? = null
+    private val seasonWinnersCache = ConcurrentHashMap<String, Map<Int, PastRaceResult>>()
+    private val classificationCache = ConcurrentHashMap<String, PastRace>()
+    private val openF1SessionsByYear = ConcurrentHashMap<Int, List<OpenF1SessionDto>>()
+    private val lapDataCache = ConcurrentHashMap<String, RaceLapData>()
+    /** A race's laps take a dozen requests: never download them twice at the same time. */
+    private val lapDataMutex = Mutex()
 
     private companion object {
         /** Shown when the API gave no value; never replaced by an invented one. */
@@ -330,6 +345,179 @@ class F1RepositoryImpl internal constructor(
 
     override suspend fun getPastRace(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
         return pastRacesDataSource.getPastRaceByRound(round, season ?: getCurrentSeason(), forceRefresh = forceRefresh)
+    }
+
+    override suspend fun getCompletedWeekends(season: String?, forceRefresh: Boolean): List<RaceWeekendSummary> =
+        if (season == null || season == getCurrentSeason()) {
+            currentSeasonWeekends(forceRefresh)
+        } else {
+            pastSeasonWeekends(season, forceRefresh)
+        }
+
+    private suspend fun currentSeasonWeekends(forceRefresh: Boolean): List<RaceWeekendSummary> {
+        // getSeasonCalendar hides failures behind an empty list: ask again so the real cause surfaces
+        // instead of claiming that no race has been run.
+        val calendar = getSeasonCalendar(forceRefresh).ifEmpty { fetchSeasonCalendarFromNetwork() }
+        val season = calendar.firstOrNull()?.season ?: return emptyList()
+        val db = databaseProvider()
+
+        val winners = try {
+            seasonWinners(season, forceRefresh)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            // Offline: the last list seen is better than the (manually seeded) Firestore backup.
+            db?.raceDocumentsDao?.getSeason(season, final = false)?.let { return it }
+            val backup = pastRacesDataSource.getPastRaces(season).toWinnersByRound().ifEmpty { throw e }
+            return completedWeekends(calendar, backup)
+        }
+        return completedWeekends(calendar, winners)
+            .also { persist { db?.raceDocumentsDao?.saveSeason(season, it, final = false) } }
+    }
+
+    /** A season that is over does not change: once complete it is served from Room. */
+    private suspend fun pastSeasonWeekends(season: String, forceRefresh: Boolean): List<RaceWeekendSummary> {
+        val db = databaseProvider()
+        if (!forceRefresh) db?.raceDocumentsDao?.getSeason(season, final = true)?.let { return it }
+
+        return try {
+            val calendar = jolpica.seasonCalendar(season).MRData.RaceTable.Races
+                .map { mapToGrandPrix(it) }
+            val weekends = completedWeekends(calendar, seasonWinners(season, forceRefresh))
+            if (weekends.all { it.winner != null }) {
+                persist { db?.raceDocumentsDao?.saveSeason(season, weekends, final = true) }
+            }
+            weekends
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            // The snapshot taken while that season was the current one.
+            db?.raceDocumentsDao?.getSeason(season, final = false) ?: throw e
+        }
+    }
+
+    private fun completedWeekends(
+        calendar: List<GrandPrix>,
+        winners: Map<Int, PastRaceResult>
+    ): List<RaceWeekendSummary> {
+        val currentTime = now()
+        return calendar
+            .map { gp -> RaceWeekendSummary(gp, winners[gp.round.toIntOrNull()]) }
+            .filter { it.winner != null || it.grandPrix.raceInstant?.isBefore(currentTime) == true }
+            .sortedByDescending { it.round }
+    }
+
+    private suspend fun seasonWinners(season: String, forceRefresh: Boolean): Map<Int, PastRaceResult> {
+        if (!forceRefresh) seasonWinnersCache[season]?.let { return it }
+        return jolpica.seasonWinners(season).MRData.RaceTable.Races
+            .map { it.toPastRace() }
+            .toWinnersByRound()
+            .also { if (it.isNotEmpty()) seasonWinnersCache[season] = it }
+    }
+
+    private fun List<PastRace>.toWinnersByRound(): Map<Int, PastRaceResult> =
+        mapNotNull { race -> race.results.firstOrNull { it.position == 1 }?.let { race.round to it } }.toMap()
+
+    override suspend fun getRaceClassification(round: Int, season: String?, forceRefresh: Boolean): PastRace? {
+        val effectiveSeason = season ?: getCurrentSeason()
+        val key = "$effectiveSeason/$round"
+        if (!forceRefresh) classificationCache[key]?.let { return it }
+
+        suspend fun backup(): PastRace? =
+            pastRacesDataSource.getPastRaceByRound(round, effectiveSeason)?.takeIf { it.results.isNotEmpty() }
+
+        // Network first: stewards can change a classification after the race. Room is the offline copy.
+        val db = databaseProvider()
+        return try {
+            val race = jolpica.raceResults(effectiveSeason, round.toString()).MRData.RaceTable.Races
+                .firstOrNull()
+                ?.takeIf { it.Results.isNotEmpty() }
+                ?.toPastRace()
+            if (race != null) {
+                classificationCache[key] = race
+                persist { db?.raceDocumentsDao?.saveClassification(race) }
+            }
+            race ?: backup()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (forceRefresh) throw e
+            db?.raceDocumentsDao?.getClassification(effectiveSeason, round) ?: backup() ?: throw e
+        }
+    }
+
+    override suspend fun getCircuitOutline(circuitId: String): CircuitOutline? = circuitOutlines.load(circuitId)
+
+    override suspend fun getLapChart(round: Int, season: String?, forceRefresh: Boolean): LapChart? {
+        val effectiveSeason = season ?: getCurrentSeason()
+        val race = getRaceClassification(round, effectiveSeason) ?: return null
+        val laps = lapData(race, effectiveSeason, round, forceRefresh) ?: return null
+        return buildLapChart(race, laps)
+    }
+
+    private suspend fun lapData(race: PastRace, season: String, round: Int, forceRefresh: Boolean): RaceLapData? =
+        lapDataMutex.withLock {
+            val key = "$season/$round"
+            val db = databaseProvider()
+            fun stored(): RaceLapData? = lapDataCache[key] ?: db?.raceDocumentsDao?.getLapData(season, round)
+
+            if (!forceRefresh) stored()?.let { lapDataCache[key] = it; return@withLock it }
+            try {
+                val fetched = fetchLapData(season, round.toString())
+                // Partial data (published while the race is being processed) is shown but not kept.
+                if (fetched != null && fetched.isCompleteFor(race)) {
+                    lapDataCache[key] = fetched
+                    persist { db?.raceDocumentsDao?.saveLapData(season, round, fetched) }
+                }
+                fetched
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (forceRefresh) throw e
+                stored() ?: throw e
+            }
+        }
+
+    /** Every page of laps and pit stops; `null` when no lap has been published. */
+    private suspend fun fetchLapData(season: String, round: String): RaceLapData? {
+        val positions = mutableMapOf<String, MutableMap<Int, Int>>()
+        var offset = 0
+        do {
+            val page = jolpica.laps(season, round, offset).MRData
+            page.RaceTable.Races.firstOrNull()?.Laps.orEmpty().forEach { lap ->
+                val number = lap.number.toIntOrNull() ?: return@forEach
+                lap.Timings.forEach { timing ->
+                    timing.position?.toIntOrNull()?.let { positions.getOrPut(timing.driverId) { mutableMapOf() }[number] = it }
+                }
+            }
+            offset += JolpicaApi.PAGE_SIZE
+        } while (offset < (page.total.toIntOrNull() ?: 0))
+        if (positions.isEmpty()) return null
+
+        val pitLaps = mutableMapOf<String, MutableList<Int>>()
+        offset = 0
+        do {
+            val page = jolpica.pitStops(season, round, offset).MRData
+            page.RaceTable.Races.firstOrNull()?.PitStops.orEmpty().forEach { stop ->
+                stop.lap.toIntOrNull()?.let { pitLaps.getOrPut(stop.driverId) { mutableListOf() }.add(it) }
+            }
+            offset += JolpicaApi.PAGE_SIZE
+        } while (offset < (page.total.toIntOrNull() ?: 0))
+
+        return RaceLapData(
+            // Consecutive laps from the first one: a hole would shift every later position.
+            positions = positions.mapValues { (_, byLap) ->
+                generateSequence(1) { it + 1 }.map { byLap[it] }.takeWhile { it != null }.filterNotNull().toList()
+            },
+            pitLaps = pitLaps
+        )
+    }
+
+    /** Caching must never turn a successful answer into a failure. */
+    private inline fun persist(write: () -> Unit) {
+        try {
+            write()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
     }
 
     private suspend fun fallbackToFirestoreLastRace(db: StintDatabase?): Pair<String, List<RaceResult>>? {
@@ -642,7 +830,7 @@ class F1RepositoryImpl internal constructor(
             )
         }
 
-        dto.SprintQualifying?.let {
+        (dto.SprintQualifying ?: dto.SprintShootout)?.let {
             sessions.add(
                 Session(
                     id = "sq",
@@ -714,6 +902,18 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun getWeekendSessionKeys(grandPrix: GrandPrix): Map<String, Long> {
+        val year = grandPrix.season.toIntOrNull() ?: return emptyMap()
+        // One request lists every session of the year: reused by all the Grands Prix.
+        val sessions = openF1SessionsByYear[year] ?: try {
+            openF1.sessions(countryName = null, year = year)
+                .also { if (it.isNotEmpty()) openF1SessionsByYear[year] = it }
+        } catch (e: ApiException.NotFound) {
+            emptyList()
+        }
+        return matchSessionKeys(grandPrix.sessions, sessions)
+    }
+
     private fun OpenF1SessionDto.toDomain() = LiveSessionInfo(
         sessionKey = session_key,
         name = session_name,
@@ -781,6 +981,8 @@ class F1RepositoryImpl internal constructor(
             // Network failure: serve what we previously stored, otherwise surface the error.
             val cachedFallback = db?.sessionResultsDao?.getSessionResults(grandPrix.season, grandPrix.round, session.id)
             if (!cachedFallback.isNullOrEmpty()) return cachedFallback
+            // OpenF1 answers 404 for "no data": that is an empty classification, not a failure.
+            if (e is ApiException.NotFound) return emptyList()
             throw e
         }
 
@@ -1217,7 +1419,8 @@ class F1RepositoryImpl internal constructor(
                     timeOrGap = displayTime,
                     bestLapTime = item.FastestLap?.Time?.time,
                     laps = laps,
-                    tyreCompound = null
+                    tyreCompound = null,
+                    points = item.points?.toFloatOrNull()
                 )
             }
         } catch (e: Exception) {
@@ -1262,7 +1465,8 @@ class F1RepositoryImpl internal constructor(
                     timeOrGap = displayTime,
                     bestLapTime = item.FastestLap?.Time?.time,
                     laps = laps,
-                    tyreCompound = null
+                    tyreCompound = null,
+                    points = item.points?.toFloatOrNull()
                 )
             }
         } catch (e: Exception) {
@@ -1271,7 +1475,24 @@ class F1RepositoryImpl internal constructor(
         }
     }
 
+    /**
+     * Practice classification: the official one from `/session_result` (two small requests), or, when
+     * OpenF1 has none, ranked by best lap from every lap of the session.
+     */
     private suspend fun fetchPracticeResultsFromOpenF1(sessionKey: Long): List<SessionResultRow> {
+        val official = try {
+            openF1.sessionResult(sessionKey)
+        } catch (e: ApiException.NotFound) {
+            emptyList()
+        }
+        if (official.none { it.duration != null }) return practiceResultsFromLaps(sessionKey)
+
+        val drivers = openF1.drivers(sessionKey)
+        if (drivers.isEmpty()) return emptyList()
+        return mapOpenF1PracticeResults(official, drivers, ::resolveConstructorId)
+    }
+
+    private suspend fun practiceResultsFromLaps(sessionKey: Long): List<SessionResultRow> {
         // Independent requests: ask for both at once (the API classes space them out if needed).
         val (laps: List<OpenF1LapDto>, rawDrivers: List<OpenF1DriverDto>) = coroutineScope {
             val lapsDeferred = async { openF1.laps(sessionKey) }
@@ -1372,7 +1593,9 @@ class F1RepositoryImpl internal constructor(
             name.contains("audi") -> "audi"
             name.contains("cadillac") -> "cadillac"
             name.contains("racing bulls") || name.contains("alphatauri") || name.contains("vcarb") || name.contains("cash app") || name == "rb" -> "rb"
-            name.contains("sauber") || name.contains("kick") || name.contains("stake") -> "audi"
+            // The 2023-2025 name of the team that became Audi: earlier seasons keep their own colours.
+            name.contains("sauber") || name.contains("kick") || name.contains("stake") ||
+                name.contains("alfa romeo") -> "sauber"
             else -> name.replace(" ", "_")
         }
     }

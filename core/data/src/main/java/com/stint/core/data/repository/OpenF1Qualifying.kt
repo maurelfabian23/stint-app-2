@@ -22,9 +22,16 @@ internal data class PhaseWindow(val start: Instant, val end: Instant) {
  * grid is not 22 cars or a car does not set a time.
  */
 internal fun qualifyingPhaseWindows(raceControl: List<OpenF1RaceControlDto>): Map<Int, PhaseWindow> {
-    val byPhase = raceControl.groupBy { it.qualifying_phase?.toIntOrNull() }
+    val byPhase = raceControl.groupBy { it.qualifying_phase }
+    val secondStart = byPhase[2].orEmpty().mapNotNull { it.date?.let(TimeUtils::parseIsoInstant) }.minOrNull()
+    // Some sessions (Miami 2026) leave the messages of the first part untagged: those sent before
+    // the second part began belong to it.
+    val firstPart = byPhase[1] ?: byPhase[null].orEmpty().filter { event ->
+        val time = event.date?.let(TimeUtils::parseIsoInstant)
+        secondStart != null && time != null && time < secondStart
+    }
     return (1..3).mapNotNull { phase ->
-        val events = byPhase[phase].orEmpty()
+        val events = if (phase == 1) firstPart else byPhase[phase].orEmpty()
         fun times(predicate: (OpenF1RaceControlDto) -> Boolean) = events.filter(predicate)
             .mapNotNull { e -> e.date?.let { TimeUtils.parseIsoInstant(it) } }
 

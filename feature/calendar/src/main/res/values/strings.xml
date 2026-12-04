@@ -20,20 +20,9 @@
     <string name="calendar_view_details">Ver detalles</string>
     <string name="calendar_grand_prix_date">Gran Premio: %1$s</string>
 
-    <!-- Shared by both bottom sheets -->
+    <!-- Session detail sheet header -->
     <string name="calendar_round">RONDA %1$s</string>
     <string name="calendar_close_modal">Cerrar modal</string>
-
-    <!-- Past race results sheet -->
-    <string name="calendar_official_results">RESULTADOS OFICIALES</string>
-    <string name="calendar_podium">PODIO</string>
-    <string name="calendar_race_classification">CLASIFICACIÓN DE CARRERA (%1$d)</string>
-    <string name="calendar_no_detailed_results">No se encontraron resultados detallados para esta carrera.</string>
-    <string name="calendar_fastest_lap">Vuelta rápida</string>
-    <string name="calendar_fastest_lap_caps">VUELTA RÁPIDA</string>
-    <string name="calendar_positions_gained">Posiciones ganadas</string>
-    <string name="calendar_positions_lost">Posiciones perdidas</string>
-    <string name="calendar_no_change">Sin cambios</string>
 
     <!-- Session detail sheet -->
     <string name="calendar_season">TEMPORADA %1$s</string>
@@ -50,5 +39,4 @@
     <string name="calendar_universal_time">Tiempo Universal</string>
     <string name="calendar_winner_named">Ganador: %1$s</string>
     <string name="calendar_race_finished">Carrera finalizada</string>
-    <string name="calendar_winner">Ganador</string>
 </resources>

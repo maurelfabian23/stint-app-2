@@ -179,6 +179,8 @@ class PastRaceTest {
         val pitStart = sampleResults[0].copy(grid = 0, position = 10, status = "Finished")
 
         assertEquals(0, dns.positionsGained)
+        val withdrawn = sampleResults[0].copy(grid = 5, position = 22, positionText = "W", status = "Did not start")
+        assertEquals(0, withdrawn.positionsGained)
         assertEquals(0, pitStart.positionsGained)
     }
 

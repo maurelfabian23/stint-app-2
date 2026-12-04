@@ -91,7 +91,10 @@ internal fun buildQualifyingRows(entries: List<QualifyingEntry>): List<SessionRe
                 bestLapTime = bestLap,
                 // The qualifying APIs provide neither lap count nor tyres: 0 = unknown, null = unknown.
                 laps = 0,
-                tyreCompound = null
+                tyreCompound = null,
+                q1 = e.q1,
+                q2 = e.q2,
+                q3 = e.q3
             )
         }
 }

@@ -227,7 +227,7 @@ fun LiveTimingScreen(
                                 onDriverClicked = viewModel::selectDriver,
                                 onDriverDismissed = viewModel::dismissDriverDetails,
                                 circuitName = state.circuitName,
-                                circuitId = state.circuitId,
+                                circuit = state.circuit,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }

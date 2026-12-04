@@ -20,6 +20,7 @@
     <string name="livetiming_weather_wind">WIND</string>
     <string name="livetiming_race_control_notice">RACE CONTROL: %1$s</string>
     <string name="livetiming_map_title">LIVE 2D RADAR - FORMULA 1</string>
+    <string name="livetiming_map_unavailable">No track map available for this circuit</string>
     <string name="livetiming_map_direction">Race direction</string>
     <string name="livetiming_map_clockwise">CLOCKWISE</string>
     <string name="livetiming_map_counterclockwise">COUNTERCLOCKWISE</string>

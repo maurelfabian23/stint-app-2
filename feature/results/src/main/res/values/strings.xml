@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="results_title">RESULTADOS</string>
+    <string name="results_refresh">Refrescar resultados</string>
+    <string name="results_back">Volver a la lista de carreras</string>
+    <string name="results_loading">Cargando resultados...</string>
+    <string name="results_error_title">No se pudieron cargar los resultados</string>
+    <string name="results_empty">Todavía no se ha disputado ninguna carrera esta temporada.</string>
+    <string name="results_no_classification">Aún no hay resultados oficiales de esta carrera.</string>
+    <string name="results_pending">Resultados aún no publicados</string>
+    <string name="results_round">RONDA %1$d</string>
+    <string name="results_sprint">SPRINT</string>
+    <string name="results_podium">PODIO</string>
+    <string name="results_race_classification">CLASIFICACIÓN DE CARRERA (%1$d)</string>
+    <string name="results_points_header">PTS</string>
+    <string name="results_points_gained">+%1$s pts</string>
+    <string name="results_winner">Ganador</string>
+    <string name="results_fastest_lap">Vuelta rápida</string>
+    <string name="results_fastest_lap_caps">VUELTA RÁPIDA</string>
+    <string name="results_positions_gained">Posiciones ganadas</string>
+    <string name="results_positions_lost">Posiciones perdidas</string>
+    <string name="results_no_change">Sin cambio de posición</string>
+    <string name="results_no_session_times">No hay tiempos disponibles para esta sesión ahora mismo.</string>
+    <string name="results_col_position">POS</string>
+    <string name="results_col_driver">PILOTO</string>
+    <string name="results_col_laps">VTAS</string>
+    <string name="results_col_best">MEJOR</string>
+    <string name="results_col_gap">GAP</string>
+    <string name="results_col_time">TIEMPO</string>
+    <string name="results_no_time">Sin tiempo</string>
+    <string name="results_tab_results">Resultados</string>
+    <string name="results_tab_flow">Flujo de carrera</string>
+    <string name="results_no_lap_data">No hay datos vuelta a vuelta de esta carrera.</string>
+    <string name="results_flow_start">SAL</string>
+    <string name="results_flow_legend">○ Parada en boxes · ✕ Abandono · Línea discontinua: segundo piloto del equipo. Toca una línea o un piloto para resaltarlo.</string>
+    <string name="results_flow_summary">POSICIONES GANADAS Y PERDIDAS</string>
+    <string name="results_flow_all_teams">Todos los equipos</string>
+    <string name="results_flow_custom_selection">Selección propia</string>
+    <string name="results_flow_pit_lane">Boxes</string>
+    <string name="results_flow_description">Gráfico de posiciones por vuelta: %1$s, %2$d pilotos. Ganador: %3$s.</string>
+    <plurals name="results_laps">
+        <item quantity="one">%1$d vuelta</item>
+        <item quantity="other">%1$d vueltas</item>
+    </plurals>
+    <string name="results_circuit_laps">%1$d vueltas · %2$s</string>
+    <string name="results_circuit_clockwise">Sentido horario</string>
+    <string name="results_circuit_counterclockwise">Sentido antihorario</string>
+    <string name="results_circuit_description">Trazado de %1$s</string>
+    <string name="results_circuit_attribution">Trazado a partir del GPS de OpenF1 (temporada %1$d) · CC BY-NC-SA 4.0</string>
+</resources>

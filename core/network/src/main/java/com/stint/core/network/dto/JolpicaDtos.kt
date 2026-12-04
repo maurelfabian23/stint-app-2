@@ -32,7 +32,9 @@ data class RaceDto(
     val ThirdPractice: SessionTimeDto? = null,
     val Qualifying: SessionTimeDto? = null,
     val Sprint: SessionTimeDto? = null,
-    val SprintQualifying: SessionTimeDto? = null
+    val SprintQualifying: SessionTimeDto? = null,
+    /** What the 2023 calendar called the sprint qualifying. */
+    val SprintShootout: SessionTimeDto? = null
 )
 
 @Serializable
@@ -264,3 +266,36 @@ data class SprintRaceDto(
 )
 
 
+
+@Serializable
+data class JolpicaLapsResponse(val MRData: LapsMRData)
+
+@Serializable
+data class LapsMRData(val total: String, val RaceTable: LapsRaceTableDto)
+
+@Serializable
+data class LapsRaceTableDto(val Races: List<LapsRaceDto> = emptyList())
+
+@Serializable
+data class LapsRaceDto(val Laps: List<JolpicaLapDto> = emptyList())
+
+@Serializable
+data class JolpicaLapDto(val number: String, val Timings: List<LapTimingDto> = emptyList())
+
+@Serializable
+data class LapTimingDto(val driverId: String, val position: String? = null)
+
+@Serializable
+data class JolpicaPitStopsResponse(val MRData: PitStopsMRData)
+
+@Serializable
+data class PitStopsMRData(val total: String, val RaceTable: PitStopsRaceTableDto)
+
+@Serializable
+data class PitStopsRaceTableDto(val Races: List<PitStopsRaceDto> = emptyList())
+
+@Serializable
+data class PitStopsRaceDto(val PitStops: List<PitStopDto> = emptyList())
+
+@Serializable
+data class PitStopDto(val driverId: String, val lap: String)

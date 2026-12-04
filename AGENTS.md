@@ -25,6 +25,7 @@ El proyecto sigue una estructura multi-módulo modularizada por funcionalidad (*
 :feature:standings       -> Pantalla de clasificaciones (Pestañas Pilotos y Equipos, Coil headshots, poles, victorias).
 :feature:calendar        -> Calendario de la temporada y sesiones por GP.
 :feature:livetiming      -> Live timing, sesiones inter-sesión y telemetría en tiempo real.
+:feature:results         -> GPs ya disputados (lista y resultados de todas las sesiones; las que no son la carrera se cargan al abrirlas) y flujo de carrera (`RaceFlowChart`, en `:core:designsystem`). Otras pantallas piden abrir una ronda a través de `:app` (`requestedRound`).
 :core:common             -> Utilidades de tiempo (TimeUtils), motor de cuenta regresiva (CountdownEngine), Result<T>.
 :core:model              -> Modelos de dominio inmutables (DriverStanding, ConstructorStanding, GrandPrix, SessionResultRow).
 :core:database          -> Room (`stint_room.db`): entidades internas y DAOs fachada que exponen modelos de dominio. Solo lo usa :core:data.
@@ -113,6 +114,9 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/current/driverStandings.json?limit=100`: Tabla completa de posiciones de pilotos con puntos y victorias.
   * `/current/constructorStandings.json?limit=100`: Tabla de posiciones de constructores con puntos y victorias.
   * `/current/qualifying/1.json?limit=100`: P1 de todas las rondas para poles.
+  * `/{season}/{round}/laps.json` y `/pitstops.json` (paginados, máx. 100 por página: ~12 peticiones por carrera): flujo de carrera. Solo se guardan en Room (`race_documents`) si las vueltas del ganador están completas.
+  * `/{season}.json`: calendario de temporadas pasadas (pestaña Resultados, desde 2023). La lista de una temporada terminada se guarda en Room y se sirve de ahí; la de la temporada en curso se pide a la red y Room es el respaldo sin conexión.
+  * `/{season}/results/1.json?limit=100`: ganador de cada ronda disputada en una sola petición (pestaña Resultados; Firestore queda como respaldo).
 
 ### 4.1.1 Límites, reintentos y errores tipados (regla)
 * **Límites reales**: Jolpica permite **4 peticiones/s (ráfaga) y 500/hora** y responde `429`; OpenF1 no documenta límites, pero el histórico (desde 2023) es gratuito y los **datos en tiempo real requieren suscripción de pago**, así que durante una sesión en directo puede responder `401/403`.
@@ -128,13 +132,20 @@ Ubicado en `com.stint.core.designsystem.motion`:
   * `/drivers?session_key=...`, `/position?session_key=...` y `/laps?session_key=...`: Datos de pilotos, posiciones oficiales y tiempos de vueltas.
   * **Clasificación vía OpenF1 (Sprint Shootout o sin datos de Jolpica)**: las ventanas de Q1/Q2/Q3 salen de `race_control` (`qualifying_phase` 1/2/3 con "SESSION STARTED" → "SESSION FINISHED"; una fase con bandera roja abarca varios inicios). Una vuelta pertenece a la parte en la que **empezó**; se descartan vueltas de salida de boxes y las **anuladas** por los comisarios (mensajes `CAR n (XXX) TIME m:ss.mmm DELETED` / `LAP DELETED … LAP k`). El gap se mide contra el mejor tiempo **de la misma parte**.
   * **Reglas de ordenamiento**:
-    * En **Prácticas Libres** (FP1, FP2, FP3), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
+    * En **Prácticas Libres** (FP1, FP2, FP3) se usa la clasificación oficial de `/session_result`; si OpenF1 no la tiene (responde `404`), las posiciones se calculan por **`best_lap_duration ASC`** (descartando vueltas de salida de pits).
+    * Las `session_key` de un fin de semana se casan con el calendario por **tipo de sesión y fecha cercana** (±2 días), no solo por hora: una carrera puede adelantarse (Miami 2026, 3 h).
     * En **Clasificación y Sprint Shootout**, las posiciones se determinan por el **ordenamiento oficial FIA** obtenido de `/position` (o `QualifyingResults` en Jolpica). Esto asegura que los tiempos de Q3 determinen el Top 10, los de Q2 el P11–P16 y los de Q1 el P17–P22 (evitando que una vuelta más rápida en Q2 coloque erróneamente a un piloto por delante de los tiempos de Q3).
   * **Política de datos honestos (regla estricta)**: la app **nunca fabrica** resultados, tiempos, telemetría, radios, clima ni horarios. Si OpenF1 o Jolpica devuelven `403`/`429`, fallan o no tienen datos:
     * los resultados de sesión se sirven desde la caché local si existe; si no, se devuelve una lista vacía ("aún no hay tiempos oficiales") o se propaga el error (`InterSession.resultsError`, "no se pudieron cargar");
     * la telemetría sin muestra es `null` y la UI muestra "sin telemetría disponible"; las radios sin grabación se omiten;
     * los campos que la API no aporta (neumático, vueltas, total de vueltas) son `null`/`0` y la UI los oculta o muestra "—".
     * Solo se persiste en SQLite lo que viene de una respuesta real y no vacía. Los tests (`F1RepositoryHonestDataTest`) fijan este contrato con `MockEngine`.
+
+### 4.2.1 Trazados de circuitos (incluidos en la app)
+* `core/data/src/main/assets/circuits/<circuitId de Jolpica>.json`, generados con `node scripts/generate_circuits.mjs [--year N]` a partir del GPS de OpenF1 (`/location` de las vueltas rápidas de clasificación). Datos **CC BY-NC-SA 4.0**: mantener la atribución en pantalla y el uso no comercial.
+* Sin archivo para un circuito → no se dibuja nada (`getCircuitOutline` devuelve `null`). **Nunca** un trazado genérico ni dibujado a mano.
+* Cada archivo guarda la transformación (`transform`) que sitúa las coordenadas del feed en vivo sobre el contorno.
+* Al añadir una temporada o un circuito nuevo, vuelve a ejecutar el script y sube los JSON (`--year 2025 --missing-only` añade solo los que faltan de una temporada anterior).
 
 ### 4.3 Preservación de Estado y Caché en Live Timing
 * **Preservación de Pestaña**: En `LiveTimingViewModel`, `refresh()` **nunca** debe sobreescribir `selectedSessionId` con `completed.lastOrNull()`. Si el usuario estaba visualizando FP1, debe permanecer en FP1 tras el refresco.
@@ -149,7 +160,7 @@ Ubicado en `com.stint.core.designsystem.motion`:
 3. **Aislamiento de Secretos y Keystores**: Ninguna clave de firma (`.keystore`, `.jks`), contraseña o secreto de API debe ser versionada en Git. El firmado de producción se gestiona exclusivamente mediante variables de entorno en GitHub Actions.
 4. **Hardening de Componentes**: Todas las actividades, servicios y receptores que no sean puntos de entrada externos deben tener `android:exported="false"`.
 5. **Copias de seguridad**: `android:allowBackup="false"`; la app solo guarda caché reconstruible y no debe salir del dispositivo.
-6. **Reglas de Firestore**: `firestore.rules` (versionado, con `firebase.json`) permite solo lectura pública de `races_<año>` y deniega toda escritura de clientes. El script `scripts/seed_races.mjs` escribe con el Admin SDK y toma las credenciales únicamente de `GOOGLE_APPLICATION_CREDENTIALS` (el JSON vive fuera del repositorio). Restringe además la API key en GCP (paquete + SHA-1) y valora App Check.
+6. **Reglas de Firestore**: `firestore.rules` (versionado, con `firebase.json`) permite solo lectura pública de `races_<año>` y deniega toda escritura de clientes. El script `scripts/seed_races.mjs` escribe con el Admin SDK y toma las credenciales únicamente de `GOOGLE_APPLICATION_CREDENTIALS` (el JSON vive fuera del repositorio). **La app nunca escribe en Firestore**: los resultados los sube el workflow `sync-results.yml` (domingo y lunes cada 6 h, y los miércoles por las sanciones; también a mano con temporadas concretas o `all`), con la clave en el secreto `FIREBASE_SERVICE_ACCOUNT`. Solo escribe carreras nuevas o cambiadas y nunca sustituye una clasificación por otra más corta. Jolpica entrega como máximo 100 filas por petición: hay que paginar (`scripts/lib/races.mjs`, tests con `npm test` en `scripts/`). Restringe además la API key en GCP (paquete + SHA-1) y valora App Check.
 7. **R8**: las builds de release usan `isMinifyEnabled` + `isShrinkResources`. Las reglas están en `app/proguard-rules.pro` y se añaden solo ante un fallo real de R8 o un crash. `PR Checks` ejecuta `:app:minifyReleaseWithR8` (en AGP 9 R8 también reduce recursos; no necesita clave de firma) para detectar errores antes del merge.
 8. **Versionado**: `versionCode` = `GITHUB_RUN_NUMBER` y `versionName` = `1.0.<run>` en CI; en local `1` y `1.0.0`.
 

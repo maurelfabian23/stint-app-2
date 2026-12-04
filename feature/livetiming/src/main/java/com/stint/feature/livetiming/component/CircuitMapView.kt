@@ -45,45 +45,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stint.core.designsystem.component.OutlineFit
+import com.stint.core.designsystem.component.drawCircuitTrack
 import com.stint.core.designsystem.theme.F1Carbon
+import com.stint.core.designsystem.theme.SectorColors
 import com.stint.core.designsystem.theme.F1CardBorderDark
 import com.stint.core.designsystem.theme.F1DarkAsphalt
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.CarPositionPoint
+import com.stint.core.model.CircuitOutline
 import com.stint.core.model.DriverLiveTiming
-import com.stint.feature.livetiming.component.circuit.CircuitLayout
-import com.stint.feature.livetiming.component.circuit.CircuitLayoutRegistry
-import com.stint.feature.livetiming.component.circuit.TrackPoint
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
-
-val DefaultCircuitCoordinates: List<TrackPoint> get() = CircuitLayoutRegistry.DefaultLayout.trackPoints
 
 /**
  * 2D Canvas-based circuit map for live telemetry tracking.
  *
- * Renders the track layout with realistic sectors and DRS zones, animates car positions
- * smoothly along the circuit, highlights the race leader and selected driver with glowing/pulsing halos,
+ * Renders the real outline of the circuit by sectors, animates the car positions, highlights the race leader and selected driver with glowing/pulsing halos,
  * and enables interactive tap gestures to inspect driver details.
  */
 @Composable
@@ -94,13 +83,9 @@ fun CircuitMapView(
     onDriverClicked: (DriverLiveTiming) -> Unit = {},
     onDriverDismissed: () -> Unit = {},
     circuitName: String = "Circuito Internacional",
-    circuitId: String = "",
+    circuit: CircuitOutline? = null,
     modifier: Modifier = Modifier
 ) {
-    val circuitLayout = remember(circuitId, circuitName) {
-        CircuitLayoutRegistry.forCircuit(circuitId, circuitName)
-    }
-    val activeTrackPoints = circuitLayout.trackPoints
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
@@ -126,68 +111,38 @@ fun CircuitMapView(
         label = "pulse_alpha"
     )
 
-    // Compute raw OpenF1 bounding box for normalization fallback
-    val rawBounds = remember(carPositions) {
-        val nonZero = carPositions.values.filter { it.normalizedX == 0f && (it.x != 0f || it.y != 0f) }
-        if (nonZero.size >= 3) {
-            val minX = nonZero.minOf { it.x }
-            val maxX = nonZero.maxOf { it.x }
-            val minY = nonZero.minOf { it.y }
-            val maxY = nonZero.maxOf { it.y }
-            RawBounds(minX, maxX, minY, maxY)
-        } else {
-            null
-        }
-    }
-
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(F1DarkAsphalt)
             .border(1.dp, F1CardBorderDark, RoundedCornerShape(16.dp))
     ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize()
+        if (circuit == null) {
+            // No outline for this circuit: say so instead of drawing a made-up one.
+            Text(
+                text = stringResource(R.string.livetiming_map_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp)
+            )
+        } else BoxWithConstraints(
+            // Keeps the track clear of the title and the legend drawn over the map.
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 44.dp, bottom = 36.dp)
         ) {
             val widthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
             val heightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
 
             // Inner padding to ensure markers and track strokes are never clipped
-            val paddingPx = with(density) { 36.dp.toPx() }
-
-            val minX = remember(activeTrackPoints) { activeTrackPoints.minOfOrNull { it.x } ?: 0.07f }
-            val maxX = remember(activeTrackPoints) { activeTrackPoints.maxOfOrNull { it.x } ?: 0.87f }
-            val minY = remember(activeTrackPoints) { activeTrackPoints.minOfOrNull { it.y } ?: 0.12f }
-            val maxY = remember(activeTrackPoints) { activeTrackPoints.maxOfOrNull { it.y } ?: 0.84f }
-
-            val trackW = (maxX - minX).coerceAtLeast(0.01f)
-            val trackH = (maxY - minY).coerceAtLeast(0.01f)
-
-            val availW = (widthPx - 2 * paddingPx).coerceAtLeast(1f)
-            val availH = (heightPx - 2 * paddingPx).coerceAtLeast(1f)
-
-            val scale = minOf(availW / trackW, availH / trackH)
-            val offsetX = paddingPx + (availW - trackW * scale) / 2f - minX * scale
-            val offsetY = paddingPx + (availH - trackH * scale) / 2f - minY * scale
-
-            fun toCanvasOffset(normX: Float, normY: Float): Offset {
-                return Offset(normX * scale + offsetX, normY * scale + offsetY)
+            val paddingPx = with(density) { 20.dp.toPx() }
+            val fit = remember(widthPx, heightPx, circuit) {
+                OutlineFit(circuit, Size(widthPx, heightPx), paddingPx)
             }
-
-            // Map track points to canvas pixel offsets
-            val canvasTrackPoints = remember(widthPx, heightPx, activeTrackPoints) {
-                activeTrackPoints.map { toCanvasOffset(it.x, it.y) }
-            }
-
-            // Smooth track path
-            val trackPath = remember(canvasTrackPoints) {
-                buildCatmullRomClosedPath(canvasTrackPoints)
-            }
-
-            // DRS paths
-            val drsPaths = remember(canvasTrackPoints, activeTrackPoints) {
-                findDrsSubPaths(activeTrackPoints, canvasTrackPoints)
-            }
+            val canvasTrackPoints = remember(fit) { circuit.points.map(fit::toOffset) }
 
             // Smooth animated pixel positions for each driver using animateFloatAsState for X and Y
             // remember: a new map on every recomposition would also restart the tap detector below
@@ -196,13 +151,9 @@ fun CircuitMapView(
 
             drivers.forEach { driver ->
                 key(driver.driverNumber) {
-                    val rawTarget = calculateTargetCoordinate(
-                        driver = driver,
-                        carPosition = carPositions[driver.driverNumber],
-                        rawBounds = rawBounds,
-                        circuitLayout = circuitLayout
+                    val targetPx = fit.toOffset(
+                        calculateTargetCoordinate(driver, carPositions[driver.driverNumber], circuit)
                     )
-                    val targetPx = toCanvasOffset(rawTarget.first, rawTarget.second)
 
                     val animX = animateFloatAsState(
                         targetValue = targetPx.x,
@@ -221,7 +172,7 @@ fun CircuitMapView(
 
             // Canvas drawing layer
             val mapDescription = pluralStringResource(
-                R.plurals.livetiming_map_description, drivers.size, circuitLayout.name, drivers.size
+                R.plurals.livetiming_map_description, drivers.size, circuitName, drivers.size
             )
             Canvas(
                 modifier = Modifier
@@ -250,80 +201,9 @@ fun CircuitMapView(
                         }
                     }
             ) {
-                // 1. Draw track bed (charcoal gravel run-off & track base)
-                drawPath(
-                    path = trackPath,
-                    color = TrackAsphaltBed,
-                    style = Stroke(
-                        width = 18.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
-                )
+                drawCircuitTrack(circuit, canvasTrackPoints, textMeasurer)
 
-                // 2. Draw asphalt surface
-                drawPath(
-                    path = trackPath,
-                    color = TrackAsphaltSurface,
-                    style = Stroke(
-                        width = 12.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
-                )
-
-                // 3. Draw subtle sector boundary coloring along track
-                drawSectorOverlays(
-                    points = canvasTrackPoints,
-                    meta = activeTrackPoints
-                )
-
-                // 4. Draw DRS Zones with luminous glow
-                drsPaths.forEach { drsPath ->
-                    // Ambient glow
-                    drawPath(
-                        path = drsPath,
-                        color = DrsZoneGlow.copy(alpha = 0.35f),
-                        style = Stroke(
-                            width = 16.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        )
-                    )
-                    // Core neon line
-                    drawPath(
-                        path = drsPath,
-                        color = DrsZoneGlow,
-                        style = Stroke(
-                            width = 4.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        )
-                    )
-                }
-
-                // 5. Centerline
-                drawPath(
-                    path = trackPath,
-                    color = TrackCenterlineColor,
-                    style = Stroke(
-                        width = 1.2.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
-                )
-
-                // 6. Draw Start/Finish Line & Sector Split Badges
-                drawSectorDivisionMarkers(
-                    canvasPoints = canvasTrackPoints,
-                    meta = activeTrackPoints,
-                    textMeasurer = textMeasurer
-                )
-
-                // 7. Draw track direction arrow
-                drawTrackDirectionArrow(canvasTrackPoints)
-
-                // 8. Draw Cars (Non-selected first, then P1 leader, then selected driver on top)
+                // Cars: (Non-selected first, then P1 leader, then selected driver on top)
                 val sortedDrivers = drivers.sortedWith(
                     compareBy<DriverLiveTiming> { it.driverNumber == selectedDriverNumber }
                         .thenBy { it.position == 1 }
@@ -358,9 +238,15 @@ fun CircuitMapView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+            ) {
                 Text(
-                    text = circuitLayout.name.uppercase(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    text = circuitName.uppercase(),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFlexFamily,
                         fontWeight = FontWeight.Bold,
@@ -380,74 +266,69 @@ fun CircuitMapView(
             }
 
             // Direction & Status Pill
-            Surface(
-                color = F1Carbon.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, F1CardBorderDark)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+            if (circuit != null) {
+                Surface(
+                    color = F1Carbon.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, F1CardBorderDark)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Navigation,
-                        contentDescription = stringResource(R.string.livetiming_map_direction),
-                        tint = DrsZoneGlow,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = stringResource(if (circuitLayout.isClockwise) R.string.livetiming_map_clockwise else R.string.livetiming_map_counterclockwise),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Navigation,
+                            contentDescription = stringResource(R.string.livetiming_map_direction),
+                            tint = SectorColors.S1,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (circuit.isClockwise) {
+                                    R.string.livetiming_map_clockwise
+                                } else {
+                                    R.string.livetiming_map_counterclockwise
+                                }
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }
 
-        // Bottom Left Legend Overlay (DRS, S1, S2, S3)
-        Surface(
-            color = F1Carbon.copy(alpha = 0.90f),
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, F1CardBorderDark),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 12.dp, bottom = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+        // Bottom Left Legend Overlay (S1, S2, S3) and where the shape comes from
+        if (circuit != null) {
+            Surface(
+                color = F1Carbon.copy(alpha = 0.90f),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, F1CardBorderDark),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 12.dp, bottom = 12.dp)
             ) {
-                // DRS Indicator
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 14.dp, height = 4.dp)
-                            .background(DrsZoneGlow, CircleShape)
-                    )
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    if (circuit.sectorStarts.size == 3) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            LegendSectorDot(color = SectorColors.S1, label = "S1")
+                            LegendSectorDot(color = SectorColors.S2, label = "S2")
+                            LegendSectorDot(color = SectorColors.S3, label = "S3")
+                        }
+                    }
                     Text(
-                        text = "DRS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        color = DrsZoneGlow
+                        text = "OpenF1 · CC BY-NC-SA 4.0",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-
-                // Sector 1
-                LegendSectorDot(color = Sector1Color, label = "S1")
-                // Sector 2
-                LegendSectorDot(color = Sector2Color, label = "S2")
-                // Sector 3
-                LegendSectorDot(color = Sector3Color, label = "S3")
             }
         }
 

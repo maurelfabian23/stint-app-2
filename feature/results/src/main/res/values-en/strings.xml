@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="results_title">RESULTS</string>
+    <string name="results_refresh">Refresh results</string>
+    <string name="results_back">Back to the race list</string>
+    <string name="results_loading">Loading results...</string>
+    <string name="results_error_title">Results could not be loaded</string>
+    <string name="results_empty">No race has been run yet this season.</string>
+    <string name="results_no_classification">There are no official results for this race yet.</string>
+    <string name="results_pending">Results not published yet</string>
+    <string name="results_round">ROUND %1$d</string>
+    <string name="results_sprint">SPRINT</string>
+    <string name="results_podium">PODIUM</string>
+    <string name="results_race_classification">RACE CLASSIFICATION (%1$d)</string>
+    <string name="results_points_header">PTS</string>
+    <string name="results_points_gained">+%1$s pts</string>
+    <string name="results_winner">Winner</string>
+    <string name="results_fastest_lap">Fastest lap</string>
+    <string name="results_fastest_lap_caps">FASTEST LAP</string>
+    <string name="results_positions_gained">Positions gained</string>
+    <string name="results_positions_lost">Positions lost</string>
+    <string name="results_no_change">No position change</string>
+    <string name="results_no_session_times">No times are available for this session right now.</string>
+    <string name="results_col_position">POS</string>
+    <string name="results_col_driver">DRIVER</string>
+    <string name="results_col_laps">LAPS</string>
+    <string name="results_col_best">BEST</string>
+    <string name="results_col_gap">GAP</string>
+    <string name="results_col_time">TIME</string>
+    <string name="results_no_time">No time</string>
+    <string name="results_tab_results">Results</string>
+    <string name="results_tab_flow">Race flow</string>
+    <string name="results_no_lap_data">There is no lap-by-lap data for this race.</string>
+    <string name="results_flow_start">ST</string>
+    <string name="results_flow_legend">○ Pit stop · ✕ Retirement · Dashed line: second driver of the team. Tap a line or a driver to highlight it.</string>
+    <string name="results_flow_summary">POSITIONS GAINED AND LOST</string>
+    <string name="results_flow_all_teams">All teams</string>
+    <string name="results_flow_custom_selection">Custom selection</string>
+    <string name="results_flow_pit_lane">Pit lane</string>
+    <string name="results_flow_description">Position chart by lap: %1$s, %2$d drivers. Winner: %3$s.</string>
+    <plurals name="results_laps">
+        <item quantity="one">%1$d lap</item>
+        <item quantity="other">%1$d laps</item>
+    </plurals>
+    <string name="results_circuit_laps">%1$d laps · %2$s</string>
+    <string name="results_circuit_clockwise">Clockwise</string>
+    <string name="results_circuit_counterclockwise">Counterclockwise</string>
+    <string name="results_circuit_description">Layout of %1$s</string>
+    <string name="results_circuit_attribution">Layout built from OpenF1 GPS (%1$d season) · CC BY-NC-SA 4.0</string>
+</resources>

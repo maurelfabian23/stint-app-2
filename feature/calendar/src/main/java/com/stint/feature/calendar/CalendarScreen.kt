@@ -56,11 +56,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.stint.core.designsystem.theme.F1Red
 import com.stint.core.model.GrandPrix
-import com.stint.core.model.PastRace
 import com.stint.feature.calendar.component.GrandPrixWeekendCard
 import com.stint.feature.calendar.component.MonthCalendarGrid
 import com.stint.feature.calendar.component.MonthSelectorBar
-import com.stint.feature.calendar.component.PastRaceResultsBottomSheet
 import com.stint.feature.calendar.component.SessionDetailBottomSheet
 import com.stint.feature.calendar.util.CalendarDateUtils
 import java.time.LocalDate
@@ -69,6 +67,7 @@ import java.time.YearMonth
 @Composable
 fun CalendarScreen(
     modifier: Modifier = Modifier,
+    onOpenRaceResults: (Int) -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +77,7 @@ fun CalendarScreen(
         onMonthSelected = viewModel::selectMonth,
         onRefresh = viewModel::refresh,
         onRefreshErrorShown = viewModel::onRefreshErrorShown,
+        onOpenRaceResults = onOpenRaceResults,
         modifier = modifier
     )
 }
@@ -92,7 +92,8 @@ fun CalendarContent(
     onMonthSelected: (YearMonth) -> Unit,
     onRefresh: () -> Unit,
     onRefreshErrorShown: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenRaceResults: (Int) -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     RefreshErrorSnackbar(
@@ -105,7 +106,6 @@ fun CalendarContent(
     // the GP / race itself is looked up again in the current state.
     var selectedGpRound by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGpEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
-    var selectedPastRaceRound by rememberSaveable { mutableStateOf<Int?>(null) }
     fun openGp(gp: GrandPrix, date: LocalDate?) {
         selectedGpRound = gp.round
         selectedGpEpochDay = date?.toEpochDay()
@@ -315,9 +315,7 @@ fun CalendarContent(
                                                 openGp(clickedGp, date)
                                             },
                                             pastRace = pastRace,
-                                            onViewResults = { race ->
-                                                selectedPastRaceRound = race.round
-                                            },
+                                            onViewResults = { race -> onOpenRaceResults(race.round) },
                                             modifier = Modifier.animateItem()
                                         )
                                     }
@@ -340,21 +338,9 @@ fun CalendarContent(
                                     pastRace = pastRace,
                                     onViewResults = { race ->
                                         closeGp()
-                                        selectedPastRaceRound = race.round
+                                        onOpenRaceResults(race.round)
                                     },
                                     onDismissRequest = { closeGp() }
-                                )
-                            }
-                        }
-
-                        // Modal Bottom Sheet when past race results are selected
-                        selectedPastRaceRound?.let { state.pastRaces[it] }?.let { pastRace ->
-                            key(pastRace.round) {
-                                PastRaceResultsBottomSheet(
-                                    pastRace = pastRace,
-                                    onDismissRequest = {
-                                        selectedPastRaceRound = null
-                                    }
                                 )
                             }
                         }

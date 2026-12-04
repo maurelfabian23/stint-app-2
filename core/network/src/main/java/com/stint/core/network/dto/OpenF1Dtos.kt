@@ -99,7 +99,8 @@ data class OpenF1RaceControlDto(
     val flag: String? = null,
     val lap_number: Int? = null,
     val message: String? = null,
-    val qualifying_phase: String? = null,
+    /** OpenF1 sends a number; declaring it as text made the whole `race_control` answer unreadable. */
+    val qualifying_phase: Int? = null,
     val scope: String? = null,
     val sector: Int? = null,
     val session_key: Long? = null
@@ -124,4 +125,17 @@ data class OpenF1TeamRadioDto(
     val driver_number: Int? = null,
     val recording_url: String? = null,
     val session_key: Long? = null
+)
+
+/**
+ * `/session_result` of a practice session. Not usable for qualifying-type sessions, where
+ * `duration` and `gap_to_leader` are lists (one value per part).
+ */
+@Serializable
+data class OpenF1SessionResultDto(
+    val position: Int? = null,
+    val driver_number: Int? = null,
+    val number_of_laps: Int? = null,
+    val duration: Float? = null,
+    val gap_to_leader: Float? = null
 )

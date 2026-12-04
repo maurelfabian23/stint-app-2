@@ -131,6 +131,20 @@ internal data class SessionResultEntity(
     @ColumnInfo(name = "best_lap_time") val bestLapTime: String?,
     val laps: Int,
     @ColumnInfo(name = "tyre_compound") val tyreCompound: String?,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    val q1: String?,
+    val q2: String?,
+    val q3: String?,
+    val points: Float?
+)
+
+/** A whole API answer about one race, stored as JSON (read and written as a unit). */
+@Entity(tableName = "race_documents", primaryKeys = ["season", "round", "kind"])
+internal data class RaceDocumentEntity(
+    val season: String,
+    val round: Int,
+    val kind: String,
+    val json: String,
     @ColumnInfo(name = "updated_at") val updatedAt: Long
 )
 

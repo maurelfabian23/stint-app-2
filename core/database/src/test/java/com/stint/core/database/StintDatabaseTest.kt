@@ -4,6 +4,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
+import com.stint.core.model.PastRace
+import com.stint.core.model.PastRaceResult
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.RaceResult
 import com.stint.core.model.Session
@@ -228,5 +230,28 @@ class StintDatabaseTest {
 
         dao.invalidate("k")
         assertFalse(dao.isCacheValid("k", nowMillis = 20_001L))
+    }
+
+    // ---- race documents ----------------------------------------------------------------------
+
+    @Test
+    fun raceDocuments_roundTripTheClassification_perSeasonAndRound() {
+        val result = PastRaceResult(
+            position = 1, positionText = "1", points = 25f, driverId = "norris", permanentNumber = "1",
+            driverCode = "NOR", givenName = "Lando", familyName = "Norris", fullName = "Lando Norris",
+            constructorId = "mclaren", constructorName = "McLaren", grid = 3, laps = 57, status = "Finished",
+            time = "1:30:00.000", fastestLapRank = 1, fastestLapTime = "1:20.000"
+        )
+        val race = PastRace(
+            season = "2026", round = 4, raceName = "Miami GP", circuitId = "miami", circuitName = "Miami",
+            country = "USA", locality = "Miami", date = "2026-05-03", resultsCount = 1, results = listOf(result)
+        )
+
+        db.raceDocumentsDao.saveClassification(race)
+        db.raceDocumentsDao.saveClassification(race.copy(results = emptyList()))
+
+        assertEquals("an empty answer never replaces a stored one", race, db.raceDocumentsDao.getClassification("2026", 4))
+        assertNull(db.raceDocumentsDao.getClassification("2026", 5))
+        assertNull(db.raceDocumentsDao.getLapData("2026", 4))
     }
 }
