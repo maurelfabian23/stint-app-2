@@ -119,23 +119,13 @@ fun CalendarContent(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.calendar_title),
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
+                    Text(
+                        text = stringResource(R.string.calendar_title),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "F1",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                color = F1Red
-                            )
-                        )
-                    }
+                    )
                 },
                 actions = {
                     IconButton(onClick = onRefresh) {
@@ -274,7 +264,7 @@ fun CalendarContent(
                                         Text(
                                             text = pluralStringResource(R.plurals.calendar_races_count, state.racesForSelectedMonth.size, state.racesForSelectedMonth.size),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

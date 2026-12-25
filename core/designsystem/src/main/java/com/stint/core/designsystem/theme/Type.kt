@@ -54,6 +54,7 @@ val GoogleSansFlexFamily = FontFamily(
     ),
     Font(
         resId = R.font.google_sans_flex,
+        // unslop-anything-ignore heavy-weight — registers the 900 axis for the STINT. wordmark
         weight = FontWeight.Black,
         variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Black.weight))
     )

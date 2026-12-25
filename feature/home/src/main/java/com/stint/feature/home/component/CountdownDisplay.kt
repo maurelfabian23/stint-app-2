@@ -26,6 +26,8 @@ import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.designsystem.component.rememberCountdown
 import java.time.Instant
 import com.stint.core.designsystem.motion.RollingDigitsText
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 
 /**
  * Countdown blocks that tick on their own. The per-second state is read HERE, so only these four
@@ -99,6 +101,8 @@ private fun TimeUnitBox(
             text = value,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 19.sp
             ),
             color = MaterialTheme.colorScheme.onSurface

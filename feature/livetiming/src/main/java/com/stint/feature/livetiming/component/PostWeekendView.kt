@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -116,7 +118,7 @@ fun PostWeekendView(
                 Text(
                     text = stringResource(R.string.livetiming_final_classification),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -184,7 +186,7 @@ private fun GrandPrixConcludedHeader(
                     Text(
                         text = stringResource(R.string.livetiming_race_finished),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
                         ),
                         color = StatusColors.Positive
@@ -245,8 +247,8 @@ private fun OfficialPodiumCard(
                 Text(
                     text = stringResource(R.string.livetiming_official_podium),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
                     ),
                     color = F1GoldAccent
                 )
@@ -360,7 +362,7 @@ private fun PodiumStep(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(stepHeight)
+                .heightIn(min = stepHeight)
                 .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
                 .border(
                     width = 1.dp,
@@ -371,7 +373,7 @@ private fun PodiumStep(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -379,7 +381,7 @@ private fun PodiumStep(
                 Text(
                     text = "P$position",
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
                         fontFeatureSettings = TABULAR_NUMBERS,
                         fontSize = if (isWinner) 28.sp else 22.sp
@@ -408,14 +410,14 @@ private fun FastestLapCard(
     fastestLap: RaceResult,
     modifier: Modifier = Modifier
 ) {
-    val purpleFastest = Color(0xFF9333EA)
+    val purpleFastest = StatusColors.FastestLap
     val teamColor = TeamColors.forConstructor(fastestLap.constructorId)
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, purpleFastest.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+            .border(1.dp, purpleFastest.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = F1Carbon)
     ) {
@@ -425,7 +427,7 @@ private fun FastestLapCard(
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            purpleFastest.copy(alpha = 0.2f),
+                            purpleFastest.copy(alpha = 0.16f),
                             Color.Transparent
                         )
                     )
@@ -438,20 +440,12 @@ private fun FastestLapCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(purpleFastest),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Timer,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Timer,
+                        contentDescription = null,
+                        tint = purpleFastest,
+                        modifier = Modifier.size(20.dp)
+                    )
 
                     Spacer(modifier = Modifier.width(10.dp))
 
@@ -459,7 +453,7 @@ private fun FastestLapCard(
                         Text(
                             text = stringResource(R.string.livetiming_fastest_lap_point),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Black,
+                                fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp
                             ),
                             color = purpleFastest
@@ -481,7 +475,7 @@ private fun FastestLapCard(
                 Text(
                     text = fastestLap.fastestLapTime ?: "-",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
                         fontFeatureSettings = TABULAR_NUMBERS
                     ),
@@ -582,7 +576,7 @@ private fun PostWeekendResultRowItem(
                 Text(
                     text = result.positionText,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
                         fontFeatureSettings = TABULAR_NUMBERS
                     ),
@@ -618,11 +612,11 @@ private fun PostWeekendResultRowItem(
                     )
                     if (isFastestLapDriver) {
                         Spacer(modifier = Modifier.width(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF9333EA))
+                        Icon(
+                            imageVector = Icons.Default.Speed,
+                            contentDescription = stringResource(R.string.livetiming_fastest_lap),
+                            modifier = Modifier.size(13.dp),
+                            tint = StatusColors.FastestLap
                         )
                     }
                 }
@@ -669,7 +663,7 @@ private fun PostWeekendResultRowItem(
                         Text(
                             text = "${result.points.toInt()}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Black,
+                                fontWeight = FontWeight.ExtraBold,
                                 fontFamily = GoogleSansFlexFamily,
                                 fontFeatureSettings = TABULAR_NUMBERS
                             ),

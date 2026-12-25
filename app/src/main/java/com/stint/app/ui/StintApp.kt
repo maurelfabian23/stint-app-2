@@ -93,7 +93,7 @@ fun StintApp(
                         )
                         Icon(
                             imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                            contentDescription = stringResource(destination.titleRes),
+                            contentDescription = null,
                             tint = if (isSelected) F1Red else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.scale(iconScale)
                         )
@@ -122,6 +122,7 @@ fun StintApp(
                 StintDestination.HOME -> HomeRoute(
                     onOpenLive = { goTo(StintDestination.LIVE) },
                     onOpenCalendar = { goTo(StintDestination.CALENDAR) },
+                    onOpenResults = { goTo(StintDestination.RESULTS) },
                     onOpenStandings = { goTo(StintDestination.STANDINGS) },
                     modifier = Modifier.fillMaxSize()
                 )

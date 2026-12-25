@@ -228,7 +228,7 @@ private fun DriverTelemetryHeader(
                 Text(
                     text = driver.fullName.ifEmpty { "${driver.firstName} ${driver.familyName}" },
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface,

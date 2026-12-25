@@ -193,6 +193,7 @@ fun LiveTimingScreen(
                         selectedSessionResults = state.selectedSessionResults,
                         selectedSessionId = state.selectedSessionId,
                         onSelectSession = viewModel::selectCompletedSession,
+                        onRetryResults = viewModel::refresh,
                         isLoadingResults = state.isLoadingResults,
                         resultsError = state.resultsError,
                         modifier = Modifier.fillMaxSize()

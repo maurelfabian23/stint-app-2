@@ -8,7 +8,7 @@
     <string name="error_not_found">Todavía no hay datos disponibles.</string>
     <string name="error_server">El servidor de datos tiene problemas. Inténtalo más tarde.</string>
     <string name="error_network">Sin conexión. Comprueba tu red e inténtalo de nuevo.</string>
-    <string name="error_unknown">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="error_unknown">No se pudieron cargar los datos. Inténtalo de nuevo.</string>
 
     <!-- Common actions -->
     <string name="action_refresh">Actualizar</string>

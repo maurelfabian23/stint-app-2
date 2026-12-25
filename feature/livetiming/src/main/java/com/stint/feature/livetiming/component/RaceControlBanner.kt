@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.annotation.StringRes
@@ -217,17 +218,9 @@ fun RaceControlBanner(
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(flagStyle.color)
-                            .alpha(if (flagStyle.shouldAnimatePulse) pulseAlpha else 1f)
-                    )
-                    Spacer(modifier = Modifier.width(7.dp))
                     Icon(
                         imageVector = flagStyle.icon,
-                        contentDescription = stringResource(flagStyle.titleRes),
+                        contentDescription = null,
                         tint = flagStyle.color,
                         modifier = Modifier.size(15.dp)
                     )
@@ -262,7 +255,7 @@ fun RaceControlBanner(
                     Text(
                         text = lapOrTimeString.ifEmpty { stringResource(R.string.livetiming_in_progress) },
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             fontFamily = GoogleSansFlexFamily,
                             fontFeatureSettings = TABULAR_NUMBERS,
                             letterSpacing = 0.5.sp
@@ -352,7 +345,8 @@ fun RaceControlBanner(
                             fontSize = 11.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -374,7 +368,7 @@ private fun WeatherPill(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
+            contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = iconTint
         )
@@ -386,7 +380,7 @@ private fun WeatherPill(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = value,

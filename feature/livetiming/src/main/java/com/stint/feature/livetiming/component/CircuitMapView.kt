@@ -279,7 +279,7 @@ fun CircuitMapView(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Navigation,
-                            contentDescription = stringResource(R.string.livetiming_map_direction),
+                            contentDescription = null,
                             tint = SectorColors.S1,
                             modifier = Modifier.size(12.dp)
                         )
@@ -356,6 +356,7 @@ private fun LegendSectorDot(color: Color, label: String) {
     ) {
         Box(
             modifier = Modifier
+                // unslop-anything-ignore status-dot — track sector legend swatch
                 .size(6.dp)
                 .background(color, CircleShape)
         )

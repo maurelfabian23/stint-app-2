@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +54,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.stint.core.common.time.CountdownDisplayData
 import com.stint.core.designsystem.component.rememberCountdown
 import com.stint.core.designsystem.motion.RollingDigitsText
+import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1Carbon
 import com.stint.core.designsystem.theme.F1CardBorderDark
 import com.stint.core.designsystem.theme.F1DarkAsphalt
@@ -86,6 +94,7 @@ fun InterSessionView(
     onSelectSession: (String) -> Unit,
     isLoadingResults: Boolean = false,
     resultsError: DataError? = null,
+    onRetryResults: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -152,11 +161,11 @@ fun InterSessionView(
             }
         } else if (selectedSessionResults.isEmpty()) {
             item {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 32.dp),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = when {
@@ -166,8 +175,18 @@ fun InterSessionView(
                             else -> stringResource(R.string.livetiming_results_empty)
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
+                    if (resultsError != null && onRetryResults != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onRetryResults,
+                            colors = ButtonDefaults.buttonColors(containerColor = F1Red)
+                        ) {
+                            Text(stringResource(com.stint.core.designsystem.R.string.action_retry))
+                        }
+                    }
                 }
             }
         } else {
@@ -225,7 +244,7 @@ private fun NextSessionBanner(
                     Text(
                         text = stringResource(R.string.livetiming_next_session),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
                         ),
                         color = F1Red
@@ -301,14 +320,19 @@ private fun CompletedSessionsSelectorRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
+                    .expressiveBounceClickable { onSelectSession(session.id) }
+                    .semantics {
+                        selected = isSelected
+                        role = Role.Tab
+                    }
                     .background(if (isSelected) F1Red else F1Carbon)
                     .border(
                         1.dp,
                         if (isSelected) F1Red else F1CardBorderDark,
                         RoundedCornerShape(10.dp)
                     )
-                    .clickable { onSelectSession(session.id) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -381,7 +405,7 @@ private fun SessionWinnerCard(
                             Text(
                                 text = stringResource(R.string.livetiming_session_leader),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Black,
+                                    fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp
                                 ),
                                 color = F1GoldAccent
@@ -405,7 +429,7 @@ private fun SessionWinnerCard(
                     Text(
                         text = winner.bestLapTime ?: displayTimeOrGap(winner.timeOrGap),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             fontFamily = GoogleSansFlexFamily,
                             fontFeatureSettings = TABULAR_NUMBERS
                         ),
@@ -429,7 +453,7 @@ private fun ClassificationHeader(sessionName: String) {
         Text(
             text = stringResource(R.string.livetiming_classification_header, sessionName).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -516,7 +540,7 @@ private fun SessionResultRowItem(row: SessionResultRow) {
                 Text(
                     text = "${row.position}",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
                         fontFeatureSettings = TABULAR_NUMBERS
                     ),

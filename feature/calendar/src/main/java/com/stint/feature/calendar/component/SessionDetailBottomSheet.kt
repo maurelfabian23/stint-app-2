@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Public
@@ -65,6 +66,9 @@ import com.stint.core.designsystem.theme.F1DarkAsphalt
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1GreenLive
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
 import com.stint.core.model.Session
@@ -107,6 +111,7 @@ fun SessionDetailBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier
     ) {
+        // unslop-anything-ignore unvirtualized-list — bounded to 1-3 F1 sessions per day in a bottom sheet
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -224,18 +229,12 @@ fun SessionDetailBottomSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(F1GoldAccent.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "🏆",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = F1GoldAccent
+                            )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
@@ -329,11 +328,9 @@ fun SessionDetailBottomSheet(
 
             if (selectedDate != null) {
                 Text(
-                    text = CalendarDateUtils.formatFullDate(selectedDate).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        fontSize = 11.sp
+                    text = CalendarDateUtils.formatFullDate(selectedDate),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -432,7 +429,7 @@ private fun SessionCard(
 
     val iconColor: Color = when {
         session.id == "race" -> F1Red
-        session.id.contains("sprint") -> Color(0xFFBA68C8)
+        session.id.contains("sprint") -> StatusColors.FastestLap
         session.id.contains("qualy") -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -472,20 +469,12 @@ private fun SessionCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(iconColor.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = sessionIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = iconColor
-                        )
-                    }
+                    Icon(
+                        imageVector = sessionIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = iconColor
+                    )
 
                     Spacer(modifier = Modifier.width(10.dp))
 
@@ -623,6 +612,8 @@ private fun SessionCard(
                         text = localTime,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 15.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface
@@ -639,6 +630,8 @@ private fun SessionCard(
                         text = utcTime,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.Medium,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 12.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -646,7 +639,7 @@ private fun SessionCard(
                     Text(
                         text = stringResource(R.string.calendar_universal_time),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

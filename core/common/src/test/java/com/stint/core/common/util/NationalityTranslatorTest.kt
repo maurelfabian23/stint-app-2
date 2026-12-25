@@ -2,6 +2,7 @@ package com.stint.core.common.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.Locale
 
 class NationalityTranslatorTest {
 
@@ -46,5 +47,23 @@ class NationalityTranslatorTest {
     @Test
     fun toSpanish_unknownNationality_returnsOriginalString() {
         assertEquals("Martian", NationalityTranslator.toSpanish("Martian"))
+    }
+
+    @Test
+    fun localize_spanishLocale_translatesToSpanish() {
+        assertEquals("Británico", NationalityTranslator.localize("British", Locale("es", "ES")))
+        assertEquals("Italiano", NationalityTranslator.localize("Italian", Locale("es")))
+    }
+
+    @Test
+    fun localize_nonSpanishLocale_keepsEnglish() {
+        assertEquals("British", NationalityTranslator.localize(" British ", Locale.ENGLISH))
+        assertEquals("Dutch", NationalityTranslator.localize("Dutch", Locale.US))
+    }
+
+    @Test
+    fun localize_nullOrBlank_returnsEmptyString() {
+        assertEquals("", NationalityTranslator.localize(null, Locale.ENGLISH))
+        assertEquals("", NationalityTranslator.localize("  ", Locale("es")))
     }
 }

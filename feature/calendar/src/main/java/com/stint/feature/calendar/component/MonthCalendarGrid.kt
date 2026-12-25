@@ -27,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,7 @@ import com.stint.feature.calendar.util.CalendarDateUtils
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
 
 @Composable
 fun MonthCalendarGrid(
@@ -100,6 +104,7 @@ fun MonthCalendarGrid(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
+                                // unslop-anything-ignore status-dot — calendar legend swatch paired with label
                                 .size(8.dp)
                                 .clip(CircleShape)
                                 .background(F1Red)
@@ -119,8 +124,11 @@ fun MonthCalendarGrid(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Weekday Headers: LUN MAR MIÉ JUE VIE SÁB DOM
-            val weekDayHeaders = listOf("L", "M", "X", "J", "V", "S", "D")
+            // Localized single-letter weekday headers (Monday to Sunday)
+            val locale = LocalConfiguration.current.locales[0]
+            val weekDayHeaders = remember(locale) {
+                DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW, locale).uppercase(locale) }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -132,7 +140,7 @@ fun MonthCalendarGrid(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
                     )
@@ -162,6 +170,10 @@ fun MonthCalendarGrid(
                             val isF1Day = gp != null
                             val isToday = date == today
 
+                            val gpDayDescription = if (isF1Day && gp != null) {
+                                stringResource(R.string.calendar_day_gp_description, dayNumber, gp.raceName)
+                            } else null
+
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -186,9 +198,15 @@ fun MonthCalendarGrid(
                                 )
                                 .then(
                                     if (isF1Day && gp != null) {
-                                        Modifier.expressiveBounceClickable(enabled = true) {
-                                            onDayClicked(gp, date)
-                                        }
+                                        Modifier
+                                            .semantics(mergeDescendants = true) {
+                                                if (gpDayDescription != null) {
+                                                    contentDescription = gpDayDescription
+                                                }
+                                            }
+                                            .expressiveBounceClickable(enabled = true) {
+                                                onDayClicked(gp, date)
+                                            }
                                     } else Modifier
                                 ),
                             contentAlignment = Alignment.Center
@@ -212,6 +230,7 @@ fun MonthCalendarGrid(
                                     if (isF1Day) {
                                         Box(
                                             modifier = Modifier
+                                                // unslop-anything-ignore status-dot — calendar event marker backed by GP day semantics
                                                 .size(4.dp)
                                                 .clip(CircleShape)
                                                 .background(F1Red)

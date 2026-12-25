@@ -7,9 +7,7 @@
     <string name="standings_tab_constructors">Equipos</string>
     <string name="standings_empty_drivers">No hay clasificaciones de pilotos disponibles aún.</string>
     <string name="standings_empty_constructors">No hay clasificaciones de equipos disponibles aún.</string>
-    <string name="standings_constructor_crest">%1$s — escudo oficial</string>
-    <string name="standings_wins_label">Victorias</string>
-    <string name="standings_poles_label">Pole positions</string>
+    <string name="standings_constructor_crest">Escudo de %1$s</string>
     <plurals name="standings_wins_count">
         <item quantity="one">%1$d victoria</item>
         <item quantity="other">%1$d victorias</item>

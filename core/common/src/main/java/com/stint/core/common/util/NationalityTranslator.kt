@@ -1,8 +1,10 @@
 package com.stint.core.common.util
 
+import java.util.Locale
+
 /**
- * Utility to translate driver and constructor nationalities/demonyms
- * from English (as returned by Jolpica/Ergast API) to Spanish.
+ * Utility to localize driver and constructor nationalities/demonyms
+ * returned in English by the Jolpica/Ergast API.
  */
 object NationalityTranslator {
 
@@ -51,5 +53,18 @@ object NationalityTranslator {
         if (nationality.isNullOrBlank()) return ""
         val normalized = nationality.trim().lowercase()
         return NATIONALITY_MAP[normalized] ?: nationality.trim()
+    }
+
+    /**
+     * Localizes an English demonym/nationality for [locale]: translates to Spanish when the
+     * locale language is Spanish, otherwise returns the trimmed English value.
+     */
+    fun localize(nationality: String?, locale: Locale = Locale.getDefault()): String {
+        if (nationality.isNullOrBlank()) return ""
+        return if (locale.language.equals("es", ignoreCase = true)) {
+            toSpanish(nationality)
+        } else {
+            nationality.trim()
+        }
     }
 }

@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.sp
 import com.stint.core.common.util.countryFlagEmoji
 import com.stint.core.designsystem.component.PositionBadge
 import com.stint.core.designsystem.theme.F1GoldAccent
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
 import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
 import com.stint.core.model.CircuitOutline
@@ -212,7 +214,7 @@ private fun PodiumCard(
             Text(
                 text = result.driverCode,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -237,6 +239,8 @@ private fun PodiumCard(
                 text = result.time ?: (if (result.position == 1) stringResource(R.string.results_winner) else "+--"),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontWeight = FontWeight.Bold
                 ),
                 color = teamColor,
@@ -268,20 +272,12 @@ private fun FastestLapBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(purpleColor.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Timer,
-                        contentDescription = stringResource(R.string.results_fastest_lap),
-                        modifier = Modifier.size(16.dp),
-                        tint = purpleColor
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Timer,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = purpleColor
+                )
 
                 Spacer(modifier = Modifier.width(10.dp))
 
@@ -310,6 +306,8 @@ private fun FastestLapBanner(
                 text = fastestLap.fastestLapTime ?: "---",
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
+                    fontFamily = GoogleSansFlexFamily,
+                    fontFeatureSettings = TABULAR_NUMBERS,
                     fontSize = 14.sp
                 ),
                 color = purpleColor
@@ -440,6 +438,8 @@ private fun RaceResultRow(
                         text = timeOrStatus,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontWeight = FontWeight.Medium,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 11.sp
                         ),
                         color = when {
@@ -455,6 +455,8 @@ private fun RaceResultRow(
                             text = stringResource(R.string.results_points_gained, formatPoints(result.points)),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.ExtraBold,
+                                fontFamily = GoogleSansFlexFamily,
+                                fontFeatureSettings = TABULAR_NUMBERS,
                                 fontSize = 11.sp
                             ),
                             color = MaterialTheme.colorScheme.primary
@@ -518,7 +520,7 @@ internal fun DeltaIndicator(
                         imageVector = Icons.Default.Remove,
                         contentDescription = stringResource(R.string.results_no_change),
                         modifier = Modifier.size(12.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

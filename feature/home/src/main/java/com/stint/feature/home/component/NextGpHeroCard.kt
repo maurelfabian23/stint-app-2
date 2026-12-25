@@ -106,10 +106,9 @@ fun NextGpHeroCard(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = grandPrix.country.uppercase(),
+                            text = grandPrix.country,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
+                                fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -192,10 +191,9 @@ fun NextGpHeroCard(
                                 sessionTargetName
                             )
                             Text(
-                                text = countdownTitle.uppercase(),
+                                text = countdownTitle,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.primary
                             )

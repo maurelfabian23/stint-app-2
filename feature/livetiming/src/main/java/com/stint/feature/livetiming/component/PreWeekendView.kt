@@ -126,8 +126,8 @@ fun PreWeekendView(
                 Text(
                     text = stringResource(R.string.livetiming_weekend_schedule),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -185,7 +185,7 @@ private fun CircuitHeroCard(
                     Text(
                         text = stringResource(R.string.livetiming_round, grandPrix.round),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.5.sp
                         ),
                         color = Color.White
@@ -345,23 +345,14 @@ private fun OpeningSessionCountdownCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(F1Red)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.livetiming_countdown),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp
-                        ),
-                        color = F1Red
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.livetiming_countdown),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    ),
+                    color = F1Red
+                )
 
                 Text(
                     text = nextSession.displayName(),
@@ -381,13 +372,29 @@ private fun OpeningSessionCountdownCard(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CountdownTimeBlock(value = countdown.formattedDays, label = stringResource(R.string.livetiming_unit_days))
+                CountdownTimeBlock(
+                    value = countdown.formattedDays,
+                    label = stringResource(R.string.livetiming_unit_days),
+                    modifier = Modifier.weight(1f)
+                )
                 CountdownDivider()
-                CountdownTimeBlock(value = countdown.formattedHours, label = stringResource(R.string.livetiming_unit_hours))
+                CountdownTimeBlock(
+                    value = countdown.formattedHours,
+                    label = stringResource(R.string.livetiming_unit_hours),
+                    modifier = Modifier.weight(1f)
+                )
                 CountdownDivider()
-                CountdownTimeBlock(value = countdown.formattedMinutes, label = stringResource(R.string.livetiming_unit_minutes))
+                CountdownTimeBlock(
+                    value = countdown.formattedMinutes,
+                    label = stringResource(R.string.livetiming_unit_minutes),
+                    modifier = Modifier.weight(1f)
+                )
                 CountdownDivider()
-                CountdownTimeBlock(value = countdown.formattedSeconds, label = stringResource(R.string.livetiming_unit_seconds))
+                CountdownTimeBlock(
+                    value = countdown.formattedSeconds,
+                    label = stringResource(R.string.livetiming_unit_seconds),
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -405,20 +412,21 @@ private fun CountdownTimeBlock(
     ) {
         Box(
             modifier = Modifier
-                .defaultMinSize(minWidth = 62.dp, minHeight = 52.dp)
-                .padding(horizontal = 4.dp)
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(F1DarkAsphalt)
-                .border(1.dp, F1CardBorderDark, RoundedCornerShape(10.dp)),
+                .border(1.dp, F1CardBorderDark, RoundedCornerShape(10.dp))
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             RollingDigitsText(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.ExtraBold,
                     fontFamily = GoogleSansFlexFamily,
                     fontFeatureSettings = TABULAR_NUMBERS,
-                    fontSize = 24.sp
+                    fontSize = 22.sp
                 ),
                 color = Color.White
             )

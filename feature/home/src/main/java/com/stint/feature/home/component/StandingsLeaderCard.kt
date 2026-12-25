@@ -31,11 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.util.NationalityTranslator
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.ConstructorStanding
 import com.stint.core.model.DriverStanding
@@ -145,6 +148,8 @@ fun DriverLeaderCard(
                     text = "${leader?.points?.toInt() ?: 0} PTS",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         color = MaterialTheme.colorScheme.primary
                     )
                 )
@@ -189,32 +194,22 @@ fun ConstructorLeaderCard(
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Security,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = teamColor
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.home_leader_constructors),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(teamColor)
+                Icon(
+                    imageVector = Icons.Default.Security,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = teamColor
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.home_leader_constructors),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -231,8 +226,9 @@ fun ConstructorLeaderCard(
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                val locale = LocalConfiguration.current.locales[0]
                 Text(
-                    text = NationalityTranslator.toSpanish(leader?.nationality).ifEmpty { "---" },
+                    text = NationalityTranslator.localize(leader?.nationality, locale).ifEmpty { "---" },
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -252,6 +248,8 @@ fun ConstructorLeaderCard(
                     text = "${leader?.points?.toInt() ?: 0} PTS",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS,
                         color = MaterialTheme.colorScheme.primary
                     )
                 )

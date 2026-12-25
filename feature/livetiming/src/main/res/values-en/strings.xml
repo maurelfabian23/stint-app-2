@@ -21,7 +21,6 @@
     <string name="livetiming_race_control_notice">RACE CONTROL: %1$s</string>
     <string name="livetiming_map_title">LIVE 2D RADAR - FORMULA 1</string>
     <string name="livetiming_map_unavailable">No track map available for this circuit</string>
-    <string name="livetiming_map_direction">Race direction</string>
     <string name="livetiming_map_clockwise">CLOCKWISE</string>
     <string name="livetiming_map_counterclockwise">COUNTERCLOCKWISE</string>
     <string name="livetiming_rev_limiter">REV LIMITER</string>
@@ -30,9 +29,7 @@
     <string name="livetiming_drs_closed">DRS CLOSED</string>
     <string name="livetiming_pedals_telemetry">PEDAL TELEMETRY</string>
     <string name="livetiming_pedal_throttle">THR</string>
-    <string name="livetiming_pedal_throttle_full">THROTTLE</string>
     <string name="livetiming_pedal_brake">BRK</string>
-    <string name="livetiming_pedal_brake_full">BRAKE</string>
     <string name="livetiming_team_radio">TEAM RADIO</string>
     <string name="livetiming_radio_empty">No radio messages available for this session.</string>
     <string name="livetiming_radio_play">Play</string>
@@ -53,7 +50,9 @@
     <string name="livetiming_race_finished">RACE FINISHED</string>
     <string name="livetiming_official_podium">OFFICIAL FIA PODIUM</string>
     <string name="livetiming_points_gained">+%1$d PTS</string>
-    <string name="livetiming_fastest_lap_point">FASTEST LAP • +1 POINT</string>
+    <string name="livetiming_fastest_lap_point">FASTEST LAP</string>
+    <string name="livetiming_fastest_lap">Fastest lap</string>
+    <string name="livetiming_in_pit">In pit</string>
     <string name="livetiming_weekend_schedule">WEEKEND SCHEDULE</string>
     <string name="livetiming_round">ROUND %1$s</string>
     <string name="livetiming_spec_length">LENGTH</string>

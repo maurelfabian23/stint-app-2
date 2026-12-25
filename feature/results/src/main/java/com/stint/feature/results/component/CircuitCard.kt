@@ -76,6 +76,7 @@ private fun SectorLegend(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
+                // unslop-anything-ignore status-dot — track sector legend swatch
                 .size(8.dp)
                 .background(color, CircleShape)
         )

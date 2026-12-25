@@ -7,6 +7,7 @@
     <string name="calendar_gp_weekends">GRAND PRIX WEEKENDS</string>
     <string name="calendar_empty_month">No Grands Prix in %1$s</string>
     <string name="calendar_gp_days">GP days</string>
+    <string name="calendar_day_gp_description">Day %1$d, %2$s</string>
     <plurals name="calendar_races_count">
         <item quantity="one">%1$d race</item>
         <item quantity="other">%1$d races</item>

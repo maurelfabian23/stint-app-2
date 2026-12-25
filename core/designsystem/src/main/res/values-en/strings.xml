@@ -6,7 +6,7 @@
     <string name="error_not_found">No data is available yet.</string>
     <string name="error_server">The data server is having problems. Please try again later.</string>
     <string name="error_network">No connection. Check your network and try again.</string>
-    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_unknown">Could not load the data. Please try again.</string>
 
     <string name="action_refresh">Refresh</string>
     <string name="action_retry">Retry</string>

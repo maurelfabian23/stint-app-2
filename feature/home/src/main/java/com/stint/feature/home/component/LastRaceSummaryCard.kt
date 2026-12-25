@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.component.PositionBadge
 import com.stint.core.designsystem.theme.F1GoldAccent
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.RaceResult
 
@@ -136,7 +138,10 @@ fun LastRaceWinnerCard(
                 )
                 Text(
                     text = winner?.time ?: "P1",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFlexFamily,
+                        fontFeatureSettings = TABULAR_NUMBERS
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -240,8 +245,9 @@ private fun PodiumRow(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
+                    .width(3.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(1.5.dp))
                     .background(teamColor)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -259,7 +265,10 @@ private fun PodiumRow(
                 1 -> item?.time ?: stringResource(R.string.home_leader)
                 else -> item?.time ?: "+--"
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS
+            ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )

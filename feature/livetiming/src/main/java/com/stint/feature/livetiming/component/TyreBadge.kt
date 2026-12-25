@@ -104,7 +104,7 @@ fun TyreCircleIcon(
         Text(
             text = style.letter,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.ExtraBold,
                 fontFamily = GoogleSansFlexFamily,
                 fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = (size.value * 0.55f).sp

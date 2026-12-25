@@ -10,10 +10,9 @@ import androidx.core.view.WindowCompat
 
 @Composable
 fun StintTheme(
-    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    // Material You dynamic coloring removed: Enforce official F1 / Stint branding
+    // Stint is intentionally dark-only: enforce the official F1 / Stint asphalt palette.
     val colorScheme = StintDarkColorScheme
 
     val view = LocalView.current

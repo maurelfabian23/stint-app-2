@@ -18,12 +18,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -186,7 +188,7 @@ internal fun RpmLedBar(
                 Text(
                     text = "$formattedRpm RPM",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
                         fontFeatureSettings = TABULAR_NUMBERS,
                         letterSpacing = 0.5.sp
@@ -210,7 +212,7 @@ internal fun SpeedAndGearDisplay(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -218,13 +220,16 @@ internal fun SpeedAndGearDisplay(
         Surface(
             modifier = Modifier
                 .weight(1.4f)
-                .height(118.dp)
+                .fillMaxHeight()
+                .heightIn(min = 118.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
             color = F1DarkAsphalt
         ) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 // Arc Gauge Background
@@ -242,7 +247,7 @@ internal fun SpeedAndGearDisplay(
                     Text(
                         text = "$speed",
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             fontFamily = GoogleSansFlexFamily,
                             fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 44.sp,
@@ -269,7 +274,8 @@ internal fun SpeedAndGearDisplay(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .height(118.dp),
+                .fillMaxHeight()
+                .heightIn(min = 118.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Gear Box
@@ -284,7 +290,7 @@ internal fun SpeedAndGearDisplay(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 10.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -309,7 +315,7 @@ internal fun SpeedAndGearDisplay(
                     Text(
                         text = gearText,
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             fontFamily = GoogleSansFlexFamily,
                             fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 32.sp
@@ -320,36 +326,29 @@ internal fun SpeedAndGearDisplay(
             }
 
             // DRS Indicator
-            val drsColor = if (drsActive) Color(0xFF00F0FF) else Color(0xFF4B5563)
+            val drsColor = if (drsActive) Color(0xFF00F0FF) else MaterialTheme.colorScheme.onSurfaceVariant
             val drsBg = if (drsActive) Color(0xFF00F0FF).copy(alpha = 0.2f) else F1DarkAsphalt
-            val drsBorder = if (drsActive) Color(0xFF00F0FF) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+            val drsBorder = if (drsActive) Color(0xFF00F0FF) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
+                    .heightIn(min = 42.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .border(1.dp, drsBorder, RoundedCornerShape(10.dp)),
                 color = drsBg
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 8.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(drsColor)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(if (drsActive) R.string.livetiming_drs_active else R.string.livetiming_drs_closed),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             fontFamily = GoogleSansFlexFamily,
                             fontFeatureSettings = TABULAR_NUMBERS,
                             letterSpacing = 0.8.sp,
@@ -461,7 +460,6 @@ internal fun PedalInputsSection(
             // Throttle Bar
             PedalBar(
                 name = stringResource(R.string.livetiming_pedal_throttle),
-                fullName = stringResource(R.string.livetiming_pedal_throttle_full),
                 percent = throttlePercent,
                 color = StatusColors.Positive
             )
@@ -469,7 +467,6 @@ internal fun PedalInputsSection(
             // Brake Bar
             PedalBar(
                 name = stringResource(R.string.livetiming_pedal_brake),
-                fullName = stringResource(R.string.livetiming_pedal_brake_full),
                 percent = brakePercent,
                 color = StatusColors.Negative
             )
@@ -480,7 +477,6 @@ internal fun PedalInputsSection(
 @Composable
 private fun PedalBar(
     name: String,
-    fullName: String,
     percent: Float,
     color: Color,
     modifier: Modifier = Modifier
@@ -489,25 +485,17 @@ private fun PedalBar(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.width(54.dp)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Black,
-                    fontFamily = GoogleSansFlexFamily,
-                    fontFeatureSettings = TABULAR_NUMBERS,
-                    fontSize = 11.sp
-                ),
-                color = color
-            )
-            Text(
-                text = fullName,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            )
-        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS,
+                fontSize = 11.sp
+            ),
+            color = color,
+            modifier = Modifier.width(54.dp)
+        )
 
         Spacer(modifier = Modifier.width(8.dp))
 

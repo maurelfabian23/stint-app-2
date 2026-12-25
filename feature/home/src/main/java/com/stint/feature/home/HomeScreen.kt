@@ -54,6 +54,7 @@ import com.stint.feature.home.component.NextGpHeroCard
 fun HomeRoute(
     onOpenLive: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenResults: () -> Unit,
     onOpenStandings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
@@ -66,6 +67,7 @@ fun HomeRoute(
         onRefreshErrorShown = viewModel::onRefreshErrorShown,
         onOpenLive = onOpenLive,
         onOpenCalendar = onOpenCalendar,
+        onOpenResults = onOpenResults,
         onOpenStandings = onOpenStandings,
         modifier = modifier
     )
@@ -79,6 +81,7 @@ fun HomeScreen(
     onRefreshErrorShown: () -> Unit,
     onOpenLive: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenResults: () -> Unit,
     onOpenStandings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -97,7 +100,9 @@ fun HomeScreen(
                         Text(
                             text = "STINT",
                             style = MaterialTheme.typography.titleLarge.copy(
+                                // unslop-anything-ignore heavy-weight — brand wordmark
                                 fontWeight = FontWeight.Black,
+                                // unslop-anything-ignore tracked-caps-label — brand wordmark
                                 letterSpacing = 2.sp
                             ),
                             color = MaterialTheme.colorScheme.onSurface
@@ -105,6 +110,7 @@ fun HomeScreen(
                         Text(
                             text = ".",
                             style = MaterialTheme.typography.titleLarge.copy(
+                                // unslop-anything-ignore heavy-weight — brand wordmark
                                 fontWeight = FontWeight.Black,
                                 fontSize = 26.sp
                             ),
@@ -112,10 +118,9 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = "F1 HUB",
+                            text = "F1 Hub",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
+                                fontWeight = FontWeight.SemiBold
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -218,8 +223,7 @@ fun HomeScreen(
                             Text(
                                 text = stringResource(R.string.home_championship_overview),
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(top = 8.dp)
@@ -251,11 +255,11 @@ fun HomeScreen(
                                     LastRaceWinnerCard(
                                         raceName = data.lastRaceName,
                                         winner = data.lastRaceWinner,
-                                        onClick = onOpenCalendar
+                                        onClick = onOpenResults
                                     )
                                 }
                                 Box(modifier = Modifier.weight(1f)) {
-                                    LastRacePodiumCard(podium = data.lastRacePodium, onClick = onOpenCalendar)
+                                    LastRacePodiumCard(podium = data.lastRacePodium, onClick = onOpenResults)
                                 }
                             }
                         }

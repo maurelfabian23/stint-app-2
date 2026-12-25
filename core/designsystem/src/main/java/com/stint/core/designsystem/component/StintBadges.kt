@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.theme.F1GreenLive
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,6 +72,7 @@ fun LiveBadge(
     ) {
         Box(
             modifier = Modifier
+                // unslop-anything-ignore status-dot — live broadcast indicator paired with LIVE text
                 .size(8.dp)
                 .graphicsLayer {
                     scaleX = dotScale
@@ -137,6 +140,8 @@ fun PositionBadge(
             text = "P$position",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.ExtraBold,
+                fontFamily = GoogleSansFlexFamily,
+                fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 11.sp
             ),
             color = textColor,

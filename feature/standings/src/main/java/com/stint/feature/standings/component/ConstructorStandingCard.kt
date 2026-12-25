@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stint.core.common.util.NationalityTranslator
 import com.stint.core.designsystem.theme.F1GoldAccent
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.designsystem.theme.TeamLogos
 import com.stint.core.model.ConstructorStanding
@@ -64,9 +67,7 @@ fun ConstructorStandingCard(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-        contentPadding = 0.dp,
-        rippleColor = teamColor,
-        onClick = { }
+        contentPadding = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -103,6 +104,8 @@ fun ConstructorStandingCard(
                         text = constructor.positionText.ifEmpty { constructor.position.toString() },
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 14.sp
                         ),
                         color = positionTextColor
@@ -144,8 +147,9 @@ fun ConstructorStandingCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (constructor.nationality.isNotEmpty()) {
+                        val locale = LocalConfiguration.current.locales[0]
                         Text(
-                            text = NationalityTranslator.toSpanish(constructor.nationality),
+                            text = NationalityTranslator.localize(constructor.nationality, locale),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -168,7 +172,9 @@ fun ConstructorStandingCard(
                     Text(
                         text = pointsDisplay,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS
                         ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -193,64 +199,45 @@ fun ConstructorStandingCard(
             // Footer: Victorias y Pole Positions
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = stringResource(R.string.standings_wins_label),
-                        modifier = Modifier.size(13.dp),
-                        tint = F1GoldAccent
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = pluralStringResource(R.plurals.standings_wins_count, constructor.wins, constructor.wins),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "•",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.Default.Timer,
-                        contentDescription = stringResource(R.string.standings_poles_label),
-                        modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = pluralStringResource(R.plurals.standings_poles_count, constructor.poles, constructor.poles),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(teamColor.copy(alpha = 0.12f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "F1",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        ),
-                        color = teamColor
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.EmojiEvents,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                    tint = F1GoldAccent
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = pluralStringResource(R.plurals.standings_wins_count, constructor.wins, constructor.wins),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "•",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Timer,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = pluralStringResource(R.plurals.standings_poles_count, constructor.poles, constructor.poles),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

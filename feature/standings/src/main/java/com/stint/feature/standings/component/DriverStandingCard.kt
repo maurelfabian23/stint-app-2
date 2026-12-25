@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +47,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.stint.core.common.util.NationalityTranslator
 import com.stint.core.designsystem.theme.F1GoldAccent
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.DriverStanding
 
@@ -67,9 +70,7 @@ fun DriverStandingCard(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-        contentPadding = 0.dp,
-        rippleColor = teamColor,
-        onClick = { }
+        contentPadding = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -106,6 +107,8 @@ fun DriverStandingCard(
                         text = driver.positionText.ifEmpty { driver.position.toString() },
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS,
                             fontSize = 14.sp
                         ),
                         color = positionTextColor
@@ -174,16 +177,18 @@ fun DriverStandingCard(
                                 text = "#${driver.permanentNumber}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
+                                    fontFamily = GoogleSansFlexFamily,
+                                    fontFeatureSettings = TABULAR_NUMBERS,
                                     fontSize = 11.sp
                                 ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     Text(
                         text = driver.familyName.uppercase(),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.5.sp
                         ),
                         maxLines = 1,
@@ -218,7 +223,9 @@ fun DriverStandingCard(
                     Text(
                         text = pointsDisplay,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = GoogleSansFlexFamily,
+                            fontFeatureSettings = TABULAR_NUMBERS
                         ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -249,7 +256,7 @@ fun DriverStandingCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = stringResource(R.string.standings_wins_label),
+                        contentDescription = null,
                         modifier = Modifier.size(13.dp),
                         tint = F1GoldAccent
                     )
@@ -271,7 +278,7 @@ fun DriverStandingCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Default.Timer,
-                        contentDescription = stringResource(R.string.standings_poles_label),
+                        contentDescription = null,
                         modifier = Modifier.size(13.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -287,12 +294,13 @@ fun DriverStandingCard(
                 }
 
                 if (driver.nationality.isNotEmpty()) {
+                    val locale = LocalConfiguration.current.locales[0]
                     Text(
-                        text = NationalityTranslator.toSpanish(driver.nationality),
+                        text = NationalityTranslator.localize(driver.nationality, locale),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

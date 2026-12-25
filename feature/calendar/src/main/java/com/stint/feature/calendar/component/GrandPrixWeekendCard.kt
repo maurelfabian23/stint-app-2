@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.SportsScore
@@ -43,6 +44,9 @@ import androidx.compose.ui.unit.sp
 import com.stint.core.designsystem.motion.expressiveBounceClickable
 import com.stint.core.designsystem.theme.F1GoldAccent
 import com.stint.core.designsystem.theme.F1Red
+import com.stint.core.designsystem.theme.GoogleSansFlexFamily
+import com.stint.core.designsystem.theme.StatusColors
+import com.stint.core.designsystem.theme.TABULAR_NUMBERS
 import com.stint.core.designsystem.theme.TeamColors
 import com.stint.core.model.GrandPrix
 import com.stint.core.model.PastRace
@@ -96,7 +100,9 @@ fun GrandPrixWeekendCard(
                         Text(
                             text = "R${grandPrix.round}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Black,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = GoogleSansFlexFamily,
+                                fontFeatureSettings = TABULAR_NUMBERS,
                                 fontSize = 11.sp
                             ),
                             color = Color.White
@@ -122,8 +128,8 @@ fun GrandPrixWeekendCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF2E7D32).copy(alpha = 0.2f))
-                                .border(1.dp, Color(0xFF4CAF50).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .background(StatusColors.Positive.copy(alpha = 0.18f))
+                                .border(1.dp, StatusColors.Positive.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -132,7 +138,7 @@ fun GrandPrixWeekendCard(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 ),
-                                color = Color(0xFF81C784)
+                                color = StatusColors.Positive
                             )
                         }
                     }
@@ -141,8 +147,8 @@ fun GrandPrixWeekendCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF673AB7).copy(alpha = 0.2f))
-                                .border(1.dp, Color(0xFF9575CD), RoundedCornerShape(6.dp))
+                                .background(StatusColors.FastestLap.copy(alpha = 0.18f))
+                                .border(1.dp, StatusColors.FastestLap.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -150,7 +156,7 @@ fun GrandPrixWeekendCard(
                                     imageVector = Icons.Default.FlashOn,
                                     contentDescription = null,
                                     modifier = Modifier.size(10.dp),
-                                    tint = Color(0xFFB39DDB)
+                                    tint = StatusColors.FastestLap
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
@@ -159,7 +165,7 @@ fun GrandPrixWeekendCard(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp
                                     ),
-                                    color = Color(0xFFD1C4E9)
+                                    color = StatusColors.FastestLap
                                 )
                             }
                         }
@@ -231,9 +237,11 @@ fun GrandPrixWeekendCard(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(
-                                text = "🏆",
-                                style = MaterialTheme.typography.bodyMedium
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = F1GoldAccent
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             if (winner != null) {
@@ -277,7 +285,7 @@ fun GrandPrixWeekendCard(
                             )
                             Icon(
                                 imageVector = Icons.Default.ChevronRight,
-                                contentDescription = stringResource(R.string.calendar_view_results),
+                                contentDescription = null,
                                 modifier = Modifier.size(13.dp),
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -298,10 +306,9 @@ fun GrandPrixWeekendCard(
                 text = stringResource(R.string.calendar_weekend_sessions),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.sp
+                    fontSize = 11.sp
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -360,6 +367,8 @@ fun GrandPrixWeekendCard(
                                         text = "• ${session.displayShortName()} ($localTimeStr)",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 11.sp,
+                                            fontFamily = GoogleSansFlexFamily,
+                                            fontFeatureSettings = TABULAR_NUMBERS,
                                             fontWeight = if (session.id == "race") FontWeight.Bold else FontWeight.Normal
                                         ),
                                         color = if (session.id == "race") F1Red else MaterialTheme.colorScheme.onSurface,

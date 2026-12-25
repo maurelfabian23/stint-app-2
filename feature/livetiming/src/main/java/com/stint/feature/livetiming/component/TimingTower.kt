@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,7 +95,7 @@ fun SectorBadge(
 
     Box(
         modifier = modifier
-            .size(width = 24.dp, height = 18.dp)
+            .defaultMinSize(minWidth = towerDp(24), minHeight = 18.dp)
             .clip(RoundedCornerShape(3.dp))
             .background(if (isInactive) F1DarkAsphalt else bgColor)
             .then(
@@ -103,18 +106,19 @@ fun SectorBadge(
                         shape = RoundedCornerShape(3.dp)
                     )
                 } else Modifier
-            ),
+            )
+            .padding(horizontal = 2.dp, vertical = 1.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = "S$sectorNumber",
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.ExtraBold,
                 fontFamily = GoogleSansFlexFamily,
                 fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 9.sp
             ),
-            color = if (isInactive) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else Color.White
+            color = if (isInactive) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else Color.White
         )
     }
 }
@@ -443,7 +447,7 @@ private fun DriverLeaderboardRow(
                 Text(
                     text = driver.code.ifEmpty { driver.familyName.take(3).uppercase() },
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = GoogleSansFlexFamily,
                         fontFeatureSettings = TABULAR_NUMBERS,
                         letterSpacing = 0.5.sp,
@@ -489,12 +493,18 @@ private fun DriverLeaderboardRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (driver.inPit) {
-                    Box(
+                    val pitLabel = stringResource(R.string.livetiming_in_pit)
+                    Text(
+                        text = "P",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 9.sp
+                        ),
+                        color = StatusColors.Warning,
                         modifier = Modifier
-                            .size(5.dp)
-                            .background(StatusColors.Warning, CircleShape)
+                            .semantics { contentDescription = pitLabel }
+                            .padding(end = 3.dp)
                     )
-                    Spacer(modifier = Modifier.width(towerDp(3)))
                 }
                 Text(
                     text = timeDisplay,
@@ -714,7 +724,7 @@ private fun StatusBadge(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.ExtraBold,
                 fontFamily = GoogleSansFlexFamily,
                 fontFeatureSettings = TABULAR_NUMBERS,
                 fontSize = 10.sp,

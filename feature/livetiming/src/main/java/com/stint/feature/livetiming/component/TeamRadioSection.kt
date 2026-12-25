@@ -108,7 +108,7 @@ internal fun TeamRadioSection(
                 Text(
                     text = stringResource(R.string.livetiming_team_radio),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface
@@ -137,7 +137,7 @@ internal fun TeamRadioSection(
                 Text(
                     text = stringResource(R.string.livetiming_radio_empty),
                     style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp),
                     textAlign = TextAlign.Center
                 )
